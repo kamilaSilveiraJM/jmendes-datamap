@@ -8,5 +8,5 @@ PRODUCT_NAME = "J. Mendes DataMap"
 [[d1_databases]]
 binding = "DB"
 database_name = "jmendes-datamap"
-database_id = "00000000-0000-0000-0000-000000000000"  # substituir pelo id retornado por `wrangler d1 create`
+database_id = "9e66ff39-fe3d-42c5-9d1e-a31ddba19a90"  # região ENAM; conta individual provisória (AV-23)
 migrations_dir = "../db/migrations"
