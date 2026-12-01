@@ -1,0 +1,140 @@
+import type { Context, MiddlewareHandler } from 'hono';
+import { type JWTPayload, type JWTVerifyGetKey, createRemoteJWKSet, jwtVerify } from 'jose';
+import type { AppEnv, Perfil, PerfilAtribuido, Usuario } from './tipos';
+
+/** Escopo delegado exposto pelo registro do app no Entra (api://<client-id>/acesso). */
+export const ESCOPO_API = 'acesso';
+
+const jwksPorTenant = new Map<string, JWTVerifyGetKey>();
+function jwksEntra(tenant: string): JWTVerifyGetKey {
+  let jwks = jwksPorTenant.get(tenant);
+  if (!jwks) {
+    jwks = createRemoteJWKSet(
+      new URL(`https://login.microsoftonline.com/${tenant}/discovery/v2.0/keys`),
+    );
+    jwksPorTenant.set(tenant, jwks);
+  }
+  return jwks;
+}
+
+type Erro = 'autenticacao_nao_configurada' | 'token_ausente' | 'token_invalido' | 'usuario_inativo';
+const falha = (c: Context<AppEnv>, status: 401 | 403 | 503, erro: Erro) => {
+  if (status === 401) c.header('WWW-Authenticate', 'Bearer');
+  return c.json({ erro }, status);
+};
+
+/**
+ * Valida o access token do Entra ID (assinatura, emissor, audiência, tenant e escopo),
+ * cadastra a pessoa no primeiro acesso (perfil CONSULTA) e carrega os perfis do D1.
+ */
+export function autenticar(opts: { jwks?: JWTVerifyGetKey } = {}): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    const { ENTRA_TENANT_ID: tenant, ENTRA_CLIENT_ID: cliente } = c.env;
+    if (!tenant || !cliente) return falha(c, 503, 'autenticacao_nao_configurada');
+
+    const [tipo, token] = (c.req.header('Authorization') ?? '').split(' ');
+    if (tipo !== 'Bearer' || !token) return falha(c, 401, 'token_ausente');
+
+    let payload: JWTPayload;
+    try {
+      ({ payload } = await jwtVerify(token, opts.jwks ?? jwksEntra(tenant), {
+        issuer: `https://login.microsoftonline.com/${tenant}/v2.0`,
+        audience: [cliente, `api://${cliente}`],
+        algorithms: ['RS256'],
+      }));
+    } catch {
+      return falha(c, 401, 'token_invalido');
+    }
+    const escopos = typeof payload.scp === 'string' ? payload.scp.split(' ') : [];
+    if (payload.tid !== tenant || typeof payload.oid !== 'string' || !escopos.includes(ESCOPO_API)) {
+      return falha(c, 401, 'token_invalido');
+    }
+
+    const usuario = await provisionar(c.env.DB, payload, c.env.ADMIN_INICIAL_OID);
+    if (!usuario) return falha(c, 403, 'usuario_inativo');
+    c.set('usuario', usuario);
+    await next();
+  };
+}
+
+const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);
+
+/** Cadastro just-in-time: só nome, e-mail e oid (mínimo necessário, LGPD). Devolve null se inativa. */
+export async function provisionar(
+  db: D1Database,
+  payload: JWTPayload,
+  adminInicialOid?: string,
+): Promise<Usuario | null> {
+  const oid = payload.oid as string;
+  const nome = texto(payload.name) ?? texto(payload.preferred_username) ?? 'Usuário';
+  const login = texto(payload.preferred_username) ?? texto(payload.email);
+  const email = login?.includes('@') ? login.toLowerCase() : null;
+
+  type Linha = { id: string; nome: string; email: string | null; ativo: number; entra_oid: string | null };
+  let pessoa = await db
+    .prepare('SELECT id, nome, email, ativo, entra_oid FROM pessoa WHERE entra_oid = ?')
+    .bind(oid)
+    .first<Linha>();
+
+  if (!pessoa && email) {
+    // Pessoa pré-cadastrada pelo Admin (sem oid): vincula pelo e-mail.
+    const pre = await db
+      .prepare('SELECT id, nome, email, ativo, entra_oid FROM pessoa WHERE email = ? AND entra_oid IS NULL')
+      .bind(email)
+      .first<Linha>();
+    if (pre) {
+      await db.prepare('UPDATE pessoa SET entra_oid = ? WHERE id = ?').bind(oid, pre.id).run();
+      pessoa = { ...pre, entra_oid: oid };
+    }
+  }
+
+  if (!pessoa) {
+    const id = crypto.randomUUID();
+    await db.batch([
+      db.prepare('INSERT INTO pessoa (id, entra_oid, nome, email) VALUES (?, ?, ?, ?)').bind(id, oid, nome, email),
+      db.prepare("INSERT INTO pessoa_perfil (pessoa_id, perfil, area_id) VALUES (?, 'CONSULTA', NULL)").bind(id),
+      db
+        .prepare(
+          "INSERT INTO auditoria (id, pessoa_id, acao, tipo_ativo, ativo_id, depois) VALUES (?, ?, 'INCLUSAO', 'PESSOA', ?, ?)",
+        )
+        .bind(crypto.randomUUID(), id, id, JSON.stringify({ origem: 'primeiro_acesso', perfil: 'CONSULTA' })),
+    ]);
+    pessoa = { id, nome, email, ativo: 1, entra_oid: oid };
+  }
+  if (!pessoa.ativo) return null;
+
+  if (adminInicialOid && oid === adminInicialOid) {
+    await db
+      .prepare(
+        "INSERT INTO pessoa_perfil (pessoa_id, perfil, area_id) SELECT ?, 'ADMIN', NULL WHERE NOT EXISTS (SELECT 1 FROM pessoa_perfil WHERE pessoa_id = ? AND perfil = 'ADMIN' AND area_id IS NULL)",
+      )
+      .bind(pessoa.id, pessoa.id)
+      .run();
+  }
+
+  const { results } = await db
+    .prepare('SELECT perfil, area_id FROM pessoa_perfil WHERE pessoa_id = ? ORDER BY perfil')
+    .bind(pessoa.id)
+    .all<PerfilAtribuido>();
+  return { id: pessoa.id, oid, nome: pessoa.nome, email: pessoa.email, perfis: results };
+}
+
+/** ADMIN acessa tudo; os demais perfis valem globalmente (area_id nulo) ou só na própria área. */
+export function temPerfil(usuario: Usuario, perfis: readonly Perfil[], areaId?: string | null): boolean {
+  return usuario.perfis.some(
+    (p) =>
+      p.perfil === 'ADMIN' ||
+      (perfis.includes(p.perfil) && (p.area_id === null || (areaId != null && p.area_id === areaId))),
+  );
+}
+
+/** Exige um dos perfis; `area` extrai da requisição a área do recurso, quando houver. */
+export function exigirPerfil(
+  perfis: readonly Perfil[],
+  area?: (c: Context<AppEnv>) => string | null | undefined,
+): MiddlewareHandler<AppEnv> {
+  return async (c, next) => {
+    if (!temPerfil(c.get('usuario'), perfis, area?.(c))) return c.json({ erro: 'acesso_negado' }, 403);
+    await next();
+  };
+}

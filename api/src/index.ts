@@ -1,11 +1,10 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import type { JWTVerifyGetKey } from 'jose';
+import { autenticar } from './auth';
+import type { AppEnv } from './tipos';
 
-export type AppEnv = {
-  Bindings: { DB: D1Database; PRODUCT_NAME: string; CORS_ORIGIN?: string };
-};
-
-export const app = new Hono<AppEnv>();
+export type { AppEnv } from './tipos';
 
 // CORS: libera só o front oficial (CORS_ORIGIN) e os previews dele (<hash>.<projeto>.pages.dev).
 export function origemPermitida(origem: string, permitida?: string): string | null {
@@ -17,26 +16,39 @@ export function origemPermitida(origem: string, permitida?: string): string | nu
     : null;
 }
 
-app.use('/api/*', (c, next) =>
-  cors({
-    origin: (origem) => origemPermitida(origem, c.env.CORS_ORIGIN),
-    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-    maxAge: 600,
-  })(c, next),
-);
+export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
+  const app = new Hono<AppEnv>();
 
-// Saúde da API e do banco (sem dados de negócio).
-app.get('/api/v1/health', async (c) => {
-  let db: 'ok' | 'erro' = 'ok';
-  try {
-    await c.env.DB.prepare('select 1').first();
-  } catch {
-    db = 'erro';
-  }
-  return c.json(
-    { status: db === 'ok' ? 'ok' : 'degradado', produto: c.env.PRODUCT_NAME, db },
-    db === 'ok' ? 200 : 503,
+  app.use('/api/*', (c, next) =>
+    cors({
+      origin: (origem) => origemPermitida(origem, c.env.CORS_ORIGIN),
+      allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      maxAge: 600,
+    })(c, next),
   );
-});
 
+  // Público: saúde da API e do banco (sem dados de negócio).
+  app.get('/api/v1/health', async (c) => {
+    let db: 'ok' | 'erro' = 'ok';
+    try {
+      await c.env.DB.prepare('select 1').first();
+    } catch {
+      db = 'erro';
+    }
+    return c.json(
+      { status: db === 'ok' ? 'ok' : 'degradado', produto: c.env.PRODUCT_NAME, db },
+      db === 'ok' ? 200 : 503,
+    );
+  });
+
+  // Protegido: tudo abaixo exige token do Entra ID. Perfis por rota com exigirPerfil().
+  const v1 = new Hono<AppEnv>();
+  v1.use('*', autenticar(opts));
+  v1.get('/me', (c) => c.json(c.get('usuario')));
+  app.route('/api/v1', v1);
+
+  return app;
+}
+
+export const app = criarApp();
 export default app;
