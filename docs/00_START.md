@@ -60,7 +60,7 @@ Não há na pasta: modelo de coleta em Excel, lista real de indicadores/sistemas
 | AV-08 | **Circularidade de regras** | RN-IND-005 (indicador exige dado) impede salvar rascunho incompleto | Validar obrigatórios na **submissão**, não no rascunho |
 | AV-09 | **RN-IND-001 e RN-IND-002** | Redundantes | Tratar como uma única regra |
 | AV-10 | **Fórmula do backlog** | Prioridade = Impacto + Frequência + Áreas − Esforço/2, com escalas 1–5 → intervalo real **0,5 a 14,5**; a faixa "Muito Alta (15–20)" é **inalcançável** e há lacuna entre 14 e 15 | Não implementar até definição; sugerir recalibrar faixas |
-| AV-11 | **Perfis de acesso** | Não definidos (apenas Dono, Curador, Resp. Técnico, Admin, Entrevistador) | Propor: Admin, Dono, Curador, Entrevistador, Consulta, Segurança/Privacidade |
+| AV-11 | **Perfis de acesso** | Não definidos (apenas Dono, Curador, Resp. Técnico, Admin, Entrevistador) | **Implementado na #10 (01/12/2026):** Admin, Dono, Curador, Entrevistador, Consulta, Segurança/Privacidade, por área ou globais; primeiro acesso = Consulta. Validar a matriz de permissões no workshop |
 | AV-12 | **Responsável do indicador** | RN-IND-004 exige "ao menos um responsável", sem dizer o papel | Aceitar qualquer papel de Pessoa |
 | AV-13 | **Área vs Gerência** | Dashboard "Por Gerência"; ondas por gerência; cadastro por Área | Hierarquia Gerência → Área? Modelar `parent_id` |
 | AV-14 | **Canal dos alertas** | E-mail? Teams? Não especificado | Notificação interna + e-mail (a confirmar) |
@@ -113,7 +113,7 @@ flowchart LR
 | 004 | **Drizzle ORM** + migrations SQL versionadas (Wrangler) | Compatível com D1 e Workers; revisão em PR | Prisma: suporte a D1 menos maduro |
 | 005 | **Entidades tipadas + view unificada de arestas** (`vw_grafo_arestas`) | Integridade referencial real (FKs) e um único ponto de leitura para o mapa; evita "tabelão genérico" frágil | Grafo genérico puro: perde integridade; banco de grafos: excesso para o volume esperado |
 | 006 | **Mapa com React Flow** (ou Cytoscape.js) + API de vizinhança `GET /grafo/{tipo}/{id}?profundidade=n` | Expansão/recolhimento (RN-MAP-001), início por qualquer elemento; vizinhança calculada por profundidade limitada (CTE recursiva com um passo por sentido) sobre tabela de arestas materializada e indexada, conforme POC #9 | Renderizar grafo inteiro: não escala |
-| 007 | **Entra ID via OIDC (MSAL no front; validação de JWT no Worker)**; perfis por grupos do Entra | RNF do BRD; sem senhas locais. Cloudflare Access fica como alternativa | — |
+| 007 | **Entra ID via OIDC (MSAL no front; validação de JWT no Worker)**; perfis na tabela `pessoa_perfil` do D1 (revisado em 01/12/2026, #10; ver `docs/entra_id.md`) | RNF do BRD; sem senhas locais. Perfis no D1 permitem escopo por área e gestão no próprio sistema (#12), sem depender da TI a cada mudança | Perfis por grupos/App Roles do Entra: sem escopo por área. Cloudflare Access fica como alternativa |
 | 008 | **Workflow como máquina de estados**: Rascunho → Submetido → Em Revisão → (Devolvido) → Aprovado → Publicado | BRD + AV-07; transições validadas no servidor com checagem de papel (Curador submete, Dono aprova) | — |
 | 009 | **Revisões por snapshot JSON (texto)** + `auditoria` append-only (quem, quando, o quê, antes/depois) | RN-WKF-003 e trilha de auditoria; item publicado é imutável | Soft versioning por coluna: difícil de auditar |
 | 010 | **Somente metadados; sem upload de arquivos no MVP** | Risco crítico do TAP (dado sensível copiado) | Anexos: só após revisão de privacidade |

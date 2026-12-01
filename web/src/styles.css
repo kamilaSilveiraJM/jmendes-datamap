@@ -3,3 +3,8 @@ body { margin: 0; font-family: system-ui, sans-serif; color: var(--preto); backg
 header { background: var(--azul-turquesa); color: var(--branco); padding: 16px 24px; }
 header h1 { margin: 0; font-size: 1.25rem; }
 main > p { padding: 0 24px; }
+header { display: flex; align-items: center; justify-content: space-between; }
+main > section, main > button { margin: 0 24px; }
+button { font: inherit; padding: 8px 16px; border: 1px solid var(--azul-turquesa); border-radius: 4px; background: var(--azul-turquesa); color: var(--branco); cursor: pointer; }
+header button { background: var(--branco); color: var(--azul-turquesa); }
+button:focus-visible { outline: 2px solid var(--preto); outline-offset: 2px; }
