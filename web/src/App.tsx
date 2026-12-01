@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 
+const API_URL = import.meta.env.VITE_API_URL ?? '';
+
 type Saude = { status: string; produto: string; db: string };
 
 export function App() {
   const [saude, setSaude] = useState<Saude | null>(null);
   const [erro, setErro] = useState(false);
   useEffect(() => {
-    fetch('/api/v1/health').then((r) => r.json()).then(setSaude).catch(() => setErro(true));
+    fetch(`${API_URL}/api/v1/health`).then((r) => r.json()).then(setSaude).catch(() => setErro(true));
   }, []);
   return (
     <main>
