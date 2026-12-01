@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Lint (Biome)
+        run: npm run lint
+
+      - name: Typecheck (api e web)
+        run: npm run typecheck
+
+      - name: Testes (api)
+        run: npm test
+
+      - name: Build (web)
+        run: npm run build -w web
+
+      # Python >= 3.11 (setlimit reproduz o limite de 5 termos do D1)
+      - name: Validar migrations
+        run: npm run db:check
+
+  # Preview do front (Cloudflare Pages) por PR.
+  # Só roda quando a variável CLOUDFLARE_PREVIEW = 'true' estiver configurada no repositório
+  # (pendente da aprovação da conta Cloudflare, AV-23) e nunca em PRs de forks (os secrets ficam protegidos).
+  # A API não ganha preview por enquanto, porque o D1 remoto é único e o preview gravaria nele.
+  preview:
+    needs: verificar
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      vars.CLOUDFLARE_PREVIEW == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: preview
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Instalar dependências
+        run: npm ci
+
+      - name: Build (web)
+        run: npm run build -w web
+
+      - name: Deploy de preview (Cloudflare Pages)
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'jmendes-datamap' }}
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          npx wrangler pages deploy web/dist --project-name="$PAGES_PROJECT" --branch="$BRANCH" | tee deploy.log
+          url=$(grep -oE 'https://[^ ]+\.pages\.dev' deploy.log | tail -1)
+          echo "### Preview: ${url:-URL não identificada, veja o log}" >> "$GITHUB_STEP_SUMMARY"

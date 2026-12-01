@@ -11,6 +11,7 @@
     "dev:web": "npm run dev -w web",
     "typecheck": "npm run typecheck -w api && npm run typecheck -w web",
     "test": "npm run test -w api",
+    "lint": "biome lint .",
     "db:migrate:local": "npm run db:migrate:local -w api",
     "db:check": "python3 -I scripts/check_migrations.py"
   },
@@ -18,5 +19,11 @@
     "esbuild@0.21.5": true,
     "esbuild@0.17.19": true,
     "workerd@1.20250718.0": true
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
