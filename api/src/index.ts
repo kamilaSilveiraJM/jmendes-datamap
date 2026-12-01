@@ -1,8 +1,29 @@
 import { Hono } from 'hono';
+import { cors } from 'hono/cors';
 
-export type AppEnv = { Bindings: { DB: D1Database; PRODUCT_NAME: string } };
+export type AppEnv = {
+  Bindings: { DB: D1Database; PRODUCT_NAME: string; CORS_ORIGIN?: string };
+};
 
 export const app = new Hono<AppEnv>();
+
+// CORS: libera só o front oficial (CORS_ORIGIN) e os previews dele (<hash>.<projeto>.pages.dev).
+export function origemPermitida(origem: string, permitida?: string): string | null {
+  if (!permitida || !origem) return null;
+  if (origem === permitida) return origem;
+  const base = permitida.replace(/^https:\/\//, '');
+  return base.endsWith('.pages.dev') && /^https:\/\/[a-z0-9-]+\./.test(origem) && origem.endsWith(`.${base}`)
+    ? origem
+    : null;
+}
+
+app.use('/api/*', (c, next) =>
+  cors({
+    origin: (origem) => origemPermitida(origem, c.env.CORS_ORIGIN),
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    maxAge: 600,
+  })(c, next),
+);
 
 // Saúde da API e do banco (sem dados de negócio).
 app.get('/api/v1/health', async (c) => {
@@ -12,7 +33,10 @@ app.get('/api/v1/health', async (c) => {
   } catch {
     db = 'erro';
   }
-  return c.json({ status: db === 'ok' ? 'ok' : 'degradado', produto: c.env.PRODUCT_NAME, db }, db === 'ok' ? 200 : 503);
+  return c.json(
+    { status: db === 'ok' ? 'ok' : 'degradado', produto: c.env.PRODUCT_NAME, db },
+    db === 'ok' ? 200 : 503,
+  );
 });
 
 export default app;
