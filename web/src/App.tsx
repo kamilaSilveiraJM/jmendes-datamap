@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { API_URL, apiAutenticada, authConfigurado, entrar, iniciarAuth, sair } from './auth';
+import { MENU, useRota } from './navegacao';
 
 type Saude = { status: string; produto: string; db: string };
 type Usuario = { nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[] };
@@ -18,6 +19,8 @@ export function App() {
   const [erroApi, setErroApi] = useState(false);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [estado, setEstado] = useState<'carregando' | 'anonimo' | 'logado' | 'erro'>('carregando');
+  const [menuAberto, setMenuAberto] = useState(false);
+  const rota = useRota();
 
   useEffect(() => {
     fetch(`${API_URL}/api/v1/health`)
@@ -33,41 +36,99 @@ export function App() {
       .catch(() => setEstado('erro'));
   }, []);
 
-  return (
-    <main>
-      <header>
-        <h1>J. Mendes DataMap</h1>
-        {estado === 'logado' && usuario && (
-          <button type="button" onClick={() => sair()}>
-            Sair
-          </button>
-        )}
-      </header>
-      <p>Mapa corporativo de informações — ambiente de desenvolvimento.</p>
-      <p>
-        API: {erroApi ? 'indisponível' : saude ? `${saude.status} (banco: ${saude.db})` : 'verificando…'}
-      </p>
+  // Fecha o menu no celular ao trocar de página.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reage só à troca de rota
+  useEffect(() => setMenuAberto(false), [rota]);
 
-      {!authConfigurado && <p>Login corporativo ainda não configurado (registro no Entra ID pendente).</p>}
-      {authConfigurado && estado === 'anonimo' && (
-        <button type="button" onClick={() => entrar()}>
-          Entrar com a conta J. Mendes
+  // Administração só aparece para Admin; a API valida o perfil em cada rota.
+  const admin = usuario?.perfis.some((p) => p.perfil === 'ADMIN') ?? false;
+  const itens = MENU.filter((p) => !p.somenteAdmin || admin);
+  const pagina = itens.find((p) => p.rota === rota);
+
+  return (
+    <div className="app">
+      <header className="topo">
+        <button
+          type="button"
+          className="botao-menu"
+          aria-expanded={menuAberto}
+          aria-controls="menu-principal"
+          onClick={() => setMenuAberto(!menuAberto)}
+        >
+          Menu
         </button>
-      )}
-      {estado === 'erro' && <p>Não foi possível concluir o login. Tente novamente.</p>}
-      {estado === 'logado' && usuario && (
-        <section>
-          <p>
-            Olá, <strong>{usuario.nome}</strong>
-          </p>
-          <p>
-            Perfis:{' '}
-            {usuario.perfis
-              .map((p) => ROTULO[p.perfil] + (p.area_id ? ` (área ${p.area_id})` : ''))
-              .join(', ')}
-          </p>
-        </section>
-      )}
-    </main>
+        <a className="marca" href="#/dashboard">
+          J. Mendes <strong>DataMap</strong>
+        </a>
+        <div className="sessao">
+          {estado === 'logado' && usuario && (
+            <>
+              <span className="nome">{usuario.nome}</span>
+              <button type="button" className="secundario" onClick={() => sair()}>
+                Sair
+              </button>
+            </>
+          )}
+          {authConfigurado && estado === 'anonimo' && (
+            <button type="button" className="secundario" onClick={() => entrar()}>
+              Entrar
+            </button>
+          )}
+        </div>
+      </header>
+
+      <nav id="menu-principal" className={menuAberto ? 'menu aberto' : 'menu'} aria-label="Menu principal">
+        <ul>
+          {itens.map((p) => (
+            <li key={p.rota}>
+              <a href={`#/${p.rota}`} aria-current={p.rota === rota ? 'page' : undefined}>
+                {p.titulo}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      <main className="conteudo">
+        {!pagina ? (
+          <>
+            <h1>Página não encontrada</h1>
+            <p>
+              Volte ao <a href="#/dashboard">Dashboard</a>.
+            </p>
+          </>
+        ) : (
+          <>
+            <h1>{pagina.titulo}</h1>
+            <p className="descricao">{pagina.descricao}</p>
+            {pagina.rota === 'dashboard' ? (
+              <section className="painel">
+                <h2>Ambiente</h2>
+                <p>
+                  API:{' '}
+                  {erroApi ? 'indisponível' : saude ? `${saude.status} (banco: ${saude.db})` : 'verificando…'}
+                </p>
+                {!authConfigurado && (
+                  <p>Login corporativo ainda não configurado (registro no Entra ID pendente).</p>
+                )}
+                {estado === 'erro' && <p>Não foi possível concluir o login. Tente novamente.</p>}
+                {estado === 'logado' && usuario && (
+                  <p>
+                    Seus perfis:{' '}
+                    {usuario.perfis
+                      .map((p) => ROTULO[p.perfil] + (p.area_id ? ` (área ${p.area_id})` : ''))
+                      .join(', ')}
+                  </p>
+                )}
+              </section>
+            ) : (
+              <section className="painel">
+                <p>Em construção.</p>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
   );
 }
