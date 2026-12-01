@@ -62,7 +62,7 @@ Não há na pasta: modelo de coleta em Excel, lista real de indicadores/sistemas
 | AV-10 | **Fórmula do backlog** | Prioridade = Impacto + Frequência + Áreas − Esforço/2, com escalas 1–5 → intervalo real **0,5 a 14,5**; a faixa "Muito Alta (15–20)" é **inalcançável** e há lacuna entre 14 e 15 | Não implementar até definição; sugerir recalibrar faixas |
 | AV-11 | **Perfis de acesso** | Não definidos (apenas Dono, Curador, Resp. Técnico, Admin, Entrevistador) | **Implementado na #10 (01/12/2026):** Admin, Dono, Curador, Entrevistador, Consulta, Segurança/Privacidade, por área ou globais; primeiro acesso = Consulta. Validar a matriz de permissões no workshop |
 | AV-12 | **Responsável do indicador** | RN-IND-004 exige "ao menos um responsável", sem dizer o papel | Aceitar qualquer papel de Pessoa |
-| AV-13 | **Área vs Gerência** | Dashboard "Por Gerência"; ondas por gerência; cadastro por Área | Hierarquia Gerência → Área? Modelar `parent_id` |
+| AV-13 | ~~Área vs Gerência~~ | **Resolvido (01/12/2026, #12):** dois níveis, Gerência no topo (sem pai) e Área opcionalmente ligada a uma Gerência ativa (`area.parent_id`) | — |
 | AV-14 | **Canal dos alertas** | E-mail? Teams? Não especificado | Notificação interna + e-mail (a confirmar) |
 | AV-15 | ~~Banco, hospedagem e ambiente~~ | **Resolvido (26/11/2026):** Cloudflare Pages/Workers/D1 | — |
 | AV-23 | **Aprovação corporativa do Cloudflare** | Conta, residência dos dados, aprovação de TI/Segurança/Privacidade e LGPD (metadados fora do ambiente Microsoft); resposta "sim" do usuário registrada, formalização pendente | Registrar aceite de risco no Gate de segurança |

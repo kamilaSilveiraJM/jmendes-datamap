@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
+import { rotasAdmin } from './admin';
 import { autenticar } from './auth';
 import type { AppEnv } from './tipos';
 
@@ -45,6 +46,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   const v1 = new Hono<AppEnv>();
   v1.use('*', autenticar(opts));
   v1.get('/me', (c) => c.json(c.get('usuario')));
+  v1.route('/admin', rotasAdmin());
   app.route('/api/v1', v1);
 
   return app;

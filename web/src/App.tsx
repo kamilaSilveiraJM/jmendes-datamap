@@ -1,18 +1,11 @@
 import { useEffect, useState } from 'react';
 import { API_URL, apiAutenticada, authConfigurado, entrar, iniciarAuth, sair } from './auth';
+import { Administracao } from './Administracao';
 import { MENU, useRota } from './navegacao';
+import { ROTULO_PERFIL } from './perfis';
 
 type Saude = { status: string; produto: string; db: string };
-type Usuario = { nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[] };
-
-const ROTULO: Record<string, string> = {
-  ADMIN: 'Administrador',
-  DONO: 'Dono',
-  CURADOR: 'Curador',
-  ENTREVISTADOR: 'Entrevistador',
-  CONSULTA: 'Consulta',
-  SEGURANCA_PRIVACIDADE: 'Segurança e Privacidade',
-};
+type Usuario = { id: string; nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[] };
 
 export function App() {
   const [saude, setSaude] = useState<Saude | null>(null);
@@ -116,11 +109,13 @@ export function App() {
                   <p>
                     Seus perfis:{' '}
                     {usuario.perfis
-                      .map((p) => ROTULO[p.perfil] + (p.area_id ? ` (área ${p.area_id})` : ''))
+                      .map((p) => ROTULO_PERFIL[p.perfil] + (p.area_id ? ` (área ${p.area_id})` : ''))
                       .join(', ')}
                   </p>
                 )}
               </section>
+            ) : pagina.rota === 'administracao' && usuario ? (
+              <Administracao meuId={usuario.id} />
             ) : (
               <section className="painel">
                 <p>Em construção.</p>
