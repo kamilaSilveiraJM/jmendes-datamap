@@ -1,0 +1,36 @@
+import { useEffect, useState } from 'react';
+
+export type Pagina = { rota: string; titulo: string; descricao: string; somenteAdmin?: boolean };
+
+/** Menu principal (BRD 7, Modelo de Navegação). */
+export const MENU: Pagina[] = [
+  { rota: 'dashboard', titulo: 'Dashboard', descricao: 'Visão geral do mapa corporativo de informações.' },
+  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.' },
+  { rota: 'indicadores', titulo: 'Indicadores', descricao: 'Indicadores, dados que os compõem e quem os consome.' },
+  { rota: 'dados', titulo: 'Dados', descricao: 'Dados de negócio e onde são usados.' },
+  { rota: 'sistemas', titulo: 'Sistemas', descricao: 'Sistemas de origem, destino e consumo dos dados.' },
+  { rota: 'processos', titulo: 'Processos', descricao: 'Processos que produzem e utilizam informações.' },
+  { rota: 'relatorios', titulo: 'Relatórios', descricao: 'Relatórios e dashboards publicados.' },
+  { rota: 'governanca', titulo: 'Governança', descricao: 'Responsáveis, revisões e fluxo de aprovação.' },
+  { rota: 'oportunidades', titulo: 'Oportunidades', descricao: 'Oportunidades de melhoria identificadas no mapeamento.' },
+  {
+    rota: 'administracao',
+    titulo: 'Administração',
+    descricao: 'Áreas, pessoas, perfis e listas controladas.',
+    somenteAdmin: true,
+  },
+];
+
+const INICIAL = MENU[0].rota;
+const lerRota = () => window.location.hash.replace(/^#\/?/, '') || INICIAL;
+
+/** Rota atual pelo hash (#/dados). Hash evita configurar fallback de SPA no Pages. */
+export function useRota(): string {
+  const [rota, setRota] = useState(lerRota);
+  useEffect(() => {
+    const ouvir = () => setRota(lerRota());
+    window.addEventListener('hashchange', ouvir);
+    return () => window.removeEventListener('hashchange', ouvir);
+  }, []);
+  return rota;
+}
