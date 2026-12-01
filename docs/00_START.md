@@ -66,7 +66,7 @@ Não há na pasta: modelo de coleta em Excel, lista real de indicadores/sistemas
 | AV-14 | **Canal dos alertas** | E-mail? Teams? Não especificado | Notificação interna + e-mail (a confirmar) |
 | AV-15 | ~~Banco, hospedagem e ambiente~~ | **Resolvido (26/11/2026):** Cloudflare Pages/Workers/D1 | — |
 | AV-23 | **Aprovação corporativa do Cloudflare** | Conta, residência dos dados, aprovação de TI/Segurança/Privacidade e LGPD (metadados fora do ambiente Microsoft); resposta "sim" do usuário registrada, formalização pendente | Registrar aceite de risco no Gate de segurança |
-| AV-24 | **Limites do D1** | Tamanho do banco, consultas recursivas do grafo, busca full-text em português | Teste de carga/POC na Issue do modelo de dados; plano B Postgres + Hyperdrive |
+| AV-24 | **Limites do D1** | **POC concluída (01/12/2026, #9):** D1 atende com até 50 mil ativos (grafo ≤ 57 ms, busca ≤ 8 ms no servidor), desde que o Mapa leia uma tabela de arestas materializada e indexada. Ver `docs/poc_d1.md` | Falta só confirmar o volume real estimado; plano B Postgres + Hyperdrive descartado para esse volume |
 | AV-16 | **Integração com Portfólio de Inovação** | Sem API/contrato conhecido | Interface/adapter; fora do MVP |
 | AV-17 | **Repositório GitHub** | Org/nome/visibilidade não informados | Aguardar sua indicação; nada será criado antes |
 | AV-18 | **Comitê Gestor de IA** | Membros "A VALIDAR" no TAP | Fora do sistema |
@@ -109,10 +109,10 @@ flowchart LR
 |---|---|---|---|
 | 001 | **Monólito modular em um único Worker**, não microsserviços | Equipe de 1 dev compartilhado; prazo de 90 dias; menor custo operacional | Vários Workers: complexidade sem ganho |
 | 002 | **React + TypeScript (Vite) no Pages / Hono + TypeScript no Workers** | Mantém React do TAP; Hono é leve e nativo de Workers; sem servidor Node | NestJS: pesado para runtime Workers |
-| 003 | **Cloudflare D1 (SQLite)** — confirmado em 26/11/2026 | Zero servidor, baixo custo, volume de catálogo pequeno; FKs, JSON e FTS5 disponíveis | Limites do D1 (AV-24): sem consultas recursivas pesadas e busca em PT limitada. Saída: Postgres externo via Hyperdrive |
+| 003 | **Cloudflare D1 (SQLite)** — confirmado em 26/11/2026 | Zero servidor, baixo custo, volume de catálogo pequeno; FKs, JSON e FTS5 disponíveis | Limites do D1 (AV-24): validados na POC #9 (`docs/poc_d1.md`); grafo exige tabela de arestas materializada; FTS5 sem radicalização em PT (busca por prefixo). Saída, se o volume real for muito maior: Postgres externo via Hyperdrive |
 | 004 | **Drizzle ORM** + migrations SQL versionadas (Wrangler) | Compatível com D1 e Workers; revisão em PR | Prisma: suporte a D1 menos maduro |
 | 005 | **Entidades tipadas + view unificada de arestas** (`vw_grafo_arestas`) | Integridade referencial real (FKs) e um único ponto de leitura para o mapa; evita "tabelão genérico" frágil | Grafo genérico puro: perde integridade; banco de grafos: excesso para o volume esperado |
-| 006 | **Mapa com React Flow** (ou Cytoscape.js) + API de vizinhança `GET /grafo/{tipo}/{id}?profundidade=n` | Expansão/recolhimento (RN-MAP-001), início por qualquer elemento; vizinhança calculada por profundidade limitada na view de arestas (CTE recursiva com limite) | Renderizar grafo inteiro: não escala |
+| 006 | **Mapa com React Flow** (ou Cytoscape.js) + API de vizinhança `GET /grafo/{tipo}/{id}?profundidade=n` | Expansão/recolhimento (RN-MAP-001), início por qualquer elemento; vizinhança calculada por profundidade limitada (CTE recursiva com um passo por sentido) sobre tabela de arestas materializada e indexada, conforme POC #9 | Renderizar grafo inteiro: não escala |
 | 007 | **Entra ID via OIDC (MSAL no front; validação de JWT no Worker)**; perfis por grupos do Entra | RNF do BRD; sem senhas locais. Cloudflare Access fica como alternativa | — |
 | 008 | **Workflow como máquina de estados**: Rascunho → Submetido → Em Revisão → (Devolvido) → Aprovado → Publicado | BRD + AV-07; transições validadas no servidor com checagem de papel (Curador submete, Dono aprova) | — |
 | 009 | **Revisões por snapshot JSON (texto)** + `auditoria` append-only (quem, quando, o quê, antes/depois) | RN-WKF-003 e trilha de auditoria; item publicado é imutável | Soft versioning por coluna: difícil de auditar |

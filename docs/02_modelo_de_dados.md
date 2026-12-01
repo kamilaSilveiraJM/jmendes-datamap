@@ -61,6 +61,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 ## 4. Mapa Corporativo
 
 `vw_grafo_arestas` unifica todas as relações (origem, destino, relação). A API navega de forma **não-direcionada** com profundidade limitada (CTE recursiva, testada).
+**POC #9:** para escala, a API deve ler uma tabela de arestas **materializada e indexada nos dois sentidos** (a criar na #29), com um passo recursivo por sentido; a view segue como fonte de verdade para montar/conferir essa tabela.
 **Achado:** `AREA` e `PESSOA` são nós-hub: expandir através deles traz ativos sem relação direta (ex.: um processo só por estar na mesma área). Regra da API: **não atravessar AREA/PESSOA** durante a expansão; eles aparecem como folhas e só expandem por clique explícito.
 
 ## 5. Dados semente
@@ -75,4 +76,4 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | AV-26 | Unicidade de Dado, Sistema e Planilha (BRD só define para Indicador) |
 | AV-27 | Cardinalidade Processo↔Dado: BRD exige 1 processo por dado; um dado pode servir a vários processos? |
 | AV-28 | Regra (premissa/exceção) do TAP não está no BRD: confirmar se entra no MVP |
-| AV-24 | Testar D1 com carga realista (limites do banco, CTE do grafo) — POC pendente |
+| AV-24 | **POC concluída (#9, `docs/poc_d1.md`):** D1 mantido. Grafo deve usar tabela de arestas materializada e indexada (a CTE sobre a view leva ~750 ms com 50 mil ativos); falta confirmar o volume real |
