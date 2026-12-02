@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import type { AppEnv, Perfil, Usuario } from './tipos';
-import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, texto, tratarErro } from './validacao';
+import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
 /**
  * Indicadores (#14, RF-IND-001).
@@ -76,6 +76,12 @@ export function rotasIndicadores() {
       filtros.push('i.area_id = ?');
       params.push(area);
     }
+    // RF-IND-003: indicadores consumidos por uma área.
+    const consumidora = c.req.query('consumidor_area_id');
+    if (consumidora) {
+      filtros.push('EXISTS (SELECT 1 FROM indicador_consumidor ic WHERE ic.indicador_id = i.id AND ic.area_id = ?)');
+      params.push(consumidora);
+    }
     // Padrão: só ativos. ?ativo=todos inclui inativos.
     if (c.req.query('ativo') !== 'todos') filtros.push('i.ativo = 1');
     const q = c.req.query('q')?.trim();
@@ -135,6 +141,82 @@ export function rotasIndicadores() {
       auditar(db, usuario.id, 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
     ]);
     return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(antes.id).first());
+  });
+
+  // ===== Áreas consumidoras (#16, RF-IND-003) =====
+  // Mesma regra de escrita do indicador; RN-IND-007 (área não repetida) pela PK.
+  const SELECT_CONSUMIDOR =
+    'SELECT ic.area_id, a.nome AS area_nome, ic.tipo_consumo, ic.frequencia FROM indicador_consumidor ic JOIN area a ON a.id = ic.area_id';
+
+  /** Carrega o indicador para alterar vínculos: existe, quem pede pode escrever e está editável. */
+  async function paraEscrita(db: D1Database, usuario: Usuario, id: string) {
+    const ind = await db.prepare('SELECT * FROM indicador WHERE id = ?').bind(id).first<Indicador>();
+    if (!ind) throw naoEncontrado();
+    if (!podeEscrever(usuario, ind.area_id)) throw negado();
+    if (!EDITAVEL.includes(ind.status)) throw conflito('indicador_em_fluxo');
+    return ind;
+  }
+  const lerConsumo = async (db: D1Database, b: Record<string, unknown>) => ({
+    tipo_consumo: await itemDeLista(db, 'tipo_consumo', b.tipo_consumo, 'tipo_consumo'),
+    frequencia: await itemDeLista(db, 'frequencia', b.frequencia, 'frequencia'),
+  });
+  const buscarConsumidor = (db: D1Database, id: string, areaId: string) =>
+    db.prepare('SELECT * FROM indicador_consumidor WHERE indicador_id = ? AND area_id = ?').bind(id, areaId).first();
+
+  r.get('/:id/consumidores', async (c) => {
+    const db = c.env.DB;
+    if (!(await db.prepare('SELECT 1 FROM indicador WHERE id = ?').bind(c.req.param('id')).first())) throw naoEncontrado();
+    const { results } = await db.prepare(`${SELECT_CONSUMIDOR} WHERE ic.indicador_id = ? ORDER BY a.nome COLLATE NOCASE`).bind(c.req.param('id')).all();
+    return c.json(results);
+  });
+
+  r.post('/:id/consumidores', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const ind = await paraEscrita(db, usuario, c.req.param('id'));
+    const b = await corpo(c.req.raw);
+    const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
+    const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
+    if (!area?.ativo) throw invalido('area_invalida');
+    const consumo = await lerConsumo(db, b);
+    if (await buscarConsumidor(db, ind.id, areaId)) throw conflito('area_ja_consumidora');
+    const vinculo = { indicador_id: ind.id, area_id: areaId, ...consumo };
+    await db.batch([
+      db
+        .prepare('INSERT INTO indicador_consumidor (indicador_id, area_id, tipo_consumo, frequencia) VALUES (?, ?, ?, ?)')
+        .bind(ind.id, areaId, consumo.tipo_consumo, consumo.frequencia),
+      auditar(db, usuario.id, 'INCLUSAO', 'INDICADOR_CONSUMIDOR', ind.id, null, vinculo),
+    ]);
+    return c.json(await db.prepare(`${SELECT_CONSUMIDOR} WHERE ic.indicador_id = ? AND ic.area_id = ?`).bind(ind.id, areaId).first(), 201);
+  });
+
+  r.put('/:id/consumidores/:area', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const ind = await paraEscrita(db, usuario, c.req.param('id'));
+    const antes = await buscarConsumidor(db, ind.id, c.req.param('area'));
+    if (!antes) throw naoEncontrado();
+    const consumo = await lerConsumo(db, await corpo(c.req.raw));
+    await db.batch([
+      db
+        .prepare('UPDATE indicador_consumidor SET tipo_consumo = ?, frequencia = ? WHERE indicador_id = ? AND area_id = ?')
+        .bind(consumo.tipo_consumo, consumo.frequencia, ind.id, c.req.param('area')),
+      auditar(db, usuario.id, 'ALTERACAO', 'INDICADOR_CONSUMIDOR', ind.id, antes, { ...antes, ...consumo }),
+    ]);
+    return c.json(await db.prepare(`${SELECT_CONSUMIDOR} WHERE ic.indicador_id = ? AND ic.area_id = ?`).bind(ind.id, c.req.param('area')).first());
+  });
+
+  r.delete('/:id/consumidores/:area', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const ind = await paraEscrita(db, usuario, c.req.param('id'));
+    const antes = await buscarConsumidor(db, ind.id, c.req.param('area'));
+    if (!antes) throw naoEncontrado();
+    await db.batch([
+      db.prepare('DELETE FROM indicador_consumidor WHERE indicador_id = ? AND area_id = ?').bind(ind.id, c.req.param('area')),
+      auditar(db, usuario.id, 'EXCLUSAO', 'INDICADOR_CONSUMIDOR', ind.id, antes, null),
+    ]);
+    return c.body(null, 204);
   });
 
   return r;

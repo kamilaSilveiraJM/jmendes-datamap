@@ -3,13 +3,14 @@
 type Corpo = Record<string, unknown>;
 
 export class ErroValidacao extends Error {
-  constructor(public status: 400 | 404 | 409, public erro: string) {
+  constructor(public status: 400 | 403 | 404 | 409, public erro: string) {
     super(erro);
   }
 }
 export const invalido = (erro: string) => new ErroValidacao(400, erro);
 export const conflito = (erro: string) => new ErroValidacao(409, erro);
 export const naoEncontrado = () => new ErroValidacao(404, 'nao_encontrado');
+export const negado = () => new ErroValidacao(403, 'acesso_negado');
 
 /** Texto obrigatório/opcional, aparado, com limite de tamanho. */
 export function texto(v: unknown, campo: string, o: { obrigatorio?: boolean; max?: number } = {}): string | null {
@@ -38,7 +39,7 @@ export const auditar = (db: D1Database, autor: string, acao: 'INCLUSAO' | 'ALTER
 
 
 /** onError dos routers: erro de validação vira { erro } com o status certo. */
-export const tratarErro = (e: Error, c: { json: (b: unknown, s: 400 | 404 | 409) => Response }) => {
+export const tratarErro = (e: Error, c: { json: (b: unknown, s: 400 | 403 | 404 | 409) => Response }) => {
   if (e instanceof ErroValidacao) return c.json({ erro: e.erro }, e.status);
   throw e;
 };
