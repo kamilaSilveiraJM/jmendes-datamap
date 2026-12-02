@@ -1,0 +1,141 @@
+import { Hono } from 'hono';
+import { temPerfil } from './auth';
+import type { AppEnv, Perfil, Usuario } from './tipos';
+import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, texto, tratarErro } from './validacao';
+
+/**
+ * Indicadores (#14, RF-IND-001).
+ * - Consulta: qualquer usuário autenticado.
+ * - Cadastro/edição: Curador, Dono ou Entrevistador da área do indicador (ou global) e Admin.
+ * - Nome único por área (RN-IND-001/002, AV-09), sem diferenciar maiúsculas/acentos de caixa.
+ * - Área obrigatória já no rascunho; demais obrigatórios só na submissão (AV-08, #26).
+ * - Edição só em RASCUNHO/DEVOLVIDO; item em fluxo ou publicado muda via workflow/revisão (#26/#27).
+ * - Sem exclusão: inativar.
+ */
+
+export const PERFIS_ESCRITA: readonly Perfil[] = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
+const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
+const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
+
+type Indicador = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  objetivo: string | null;
+  formula: string | null;
+  area_id: string;
+  criticidade: string | null;
+  frequencia: string | null;
+  freq_recertificacao: string | null;
+  status: string;
+  revisao: number;
+  ativo: number;
+};
+
+const CAMPOS = 'i.id, i.nome, i.descricao, i.objetivo, i.formula, i.area_id, a.nome AS area_nome, i.criticidade, i.frequencia, i.freq_recertificacao, i.status, i.revisao, i.ativo, i.criado_em, i.atualizado_em';
+const SELECT = `SELECT ${CAMPOS} FROM indicador i LEFT JOIN area a ON a.id = i.area_id`;
+
+const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
+
+/** Lê e valida os campos editáveis do corpo. */
+async function lerCampos(db: D1Database, b: Record<string, unknown>) {
+  const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
+  const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
+  if (!area?.ativo) throw invalido('area_invalida');
+  const freq = await itemDeLista(db, 'freq_recertificacao', b.freq_recertificacao, 'freq_recertificacao');
+  if (freq && !FREQ_RECERTIFICACAO.includes(freq)) throw invalido('freq_recertificacao_invalido');
+  return {
+    nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }) as string,
+    area_id: areaId,
+    descricao: texto(b.descricao, 'descricao', { max: 2000 }),
+    objetivo: texto(b.objetivo, 'objetivo', { max: 2000 }),
+    formula: texto(b.formula, 'formula', { max: 2000 }),
+    criticidade: await itemDeLista(db, 'criticidade', b.criticidade, 'criticidade'),
+    frequencia: await itemDeLista(db, 'frequencia', b.frequencia, 'frequencia'),
+    freq_recertificacao: freq,
+  };
+}
+
+async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar = '') {
+  const { results } = await db
+    .prepare('SELECT nome FROM indicador WHERE area_id = ? AND id <> ?')
+    .bind(areaId, ignorar)
+    .all<{ nome: string }>();
+  if (results.some((i) => chaveNome(i.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
+}
+
+export function rotasIndicadores() {
+  const r = new Hono<AppEnv>();
+  r.onError(tratarErro);
+
+  r.get('/', async (c) => {
+    const filtros: string[] = [];
+    const params: unknown[] = [];
+    const area = c.req.query('area_id');
+    if (area) {
+      filtros.push('i.area_id = ?');
+      params.push(area);
+    }
+    // Padrão: só ativos. ?ativo=todos inclui inativos.
+    if (c.req.query('ativo') !== 'todos') filtros.push('i.ativo = 1');
+    const q = c.req.query('q')?.trim();
+    if (q) {
+      filtros.push("(i.nome LIKE ? ESCAPE '\\' OR i.descricao LIKE ? ESCAPE '\\')");
+      const like = `%${q.slice(0, 100).replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+      params.push(like, like);
+    }
+    const sql = `${SELECT}${filtros.length ? ` WHERE ${filtros.join(' AND ')}` : ''} ORDER BY i.nome COLLATE NOCASE LIMIT 500`;
+    const { results } = await c.env.DB.prepare(sql).bind(...params).all();
+    return c.json(results);
+  });
+
+  r.get('/:id', async (c) => {
+    const i = await c.env.DB.prepare(`${SELECT} WHERE i.id = ?`).bind(c.req.param('id')).first();
+    if (!i) throw naoEncontrado();
+    return c.json(i);
+  });
+
+  r.post('/', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const campos = await lerCampos(db, await corpo(c.req.raw));
+    if (!podeEscrever(usuario, campos.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
+    await nomeLivre(db, campos.area_id, campos.nome);
+    const id = crypto.randomUUID();
+    await db.batch([
+      db
+        .prepare(
+          'INSERT INTO indicador (id, nome, area_id, descricao, objetivo, formula, criticidade, frequencia, freq_recertificacao, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        )
+        .bind(id, campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, usuario.id, usuario.id),
+      auditar(db, usuario.id, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    ]);
+    return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(id).first(), 201);
+  });
+
+  r.put('/:id', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const antes = await db.prepare('SELECT * FROM indicador WHERE id = ?').bind(c.req.param('id')).first<Indicador>();
+    if (!antes) throw naoEncontrado();
+    // Precisa poder escrever na área atual e, se mudar, na nova área.
+    if (!podeEscrever(usuario, antes.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
+    const b = await corpo(c.req.raw);
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
+    if (!EDITAVEL.includes(antes.status)) throw conflito('indicador_em_fluxo');
+    await nomeLivre(db, campos.area_id, campos.nome, antes.id);
+    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    await db.batch([
+      db
+        .prepare(
+          "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, objetivo = ?, formula = ?, criticidade = ?, frequencia = ?, freq_recertificacao = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+        )
+        .bind(campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, ativo, usuario.id, antes.id),
+      auditar(db, usuario.id, 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
+    ]);
+    return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(antes.id).first());
+  });
+
+  return r;
+}

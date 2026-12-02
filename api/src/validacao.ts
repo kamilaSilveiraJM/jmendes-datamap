@@ -36,3 +36,21 @@ export const auditar = (db: D1Database, autor: string, acao: 'INCLUSAO' | 'ALTER
     .prepare('INSERT INTO auditoria (id, pessoa_id, acao, tipo_ativo, ativo_id, antes, depois) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), autor, acao, tipo, id, antes ? JSON.stringify(antes) : null, depois ? JSON.stringify(depois) : null);
 
+
+/** onError dos routers: erro de validação vira { erro } com o status certo. */
+export const tratarErro = (e: Error, c: { json: (b: unknown, s: 400 | 404 | 409) => Response }) => {
+  if (e instanceof ErroValidacao) return c.json({ erro: e.erro }, e.status);
+  throw e;
+};
+
+/** Compara nomes sem diferenciar maiúsculas nem acentos de caixa ("Ç" = "ç"); NOCASE do SQLite só cobre ASCII. */
+export const chaveNome = (s: string) => s.trim().toLocaleLowerCase('pt-BR');
+
+/** Código opcional que precisa existir (ativo) na lista controlada. */
+export async function itemDeLista(db: D1Database, lista: string, v: unknown, campo: string): Promise<string | null> {
+  const codigo = texto(v, campo, { max: 40 });
+  if (!codigo) return null;
+  const ok = await db.prepare('SELECT 1 FROM config_lista WHERE lista = ? AND codigo = ? AND ativo = 1').bind(lista, codigo).first();
+  if (!ok) throw invalido(`${campo}_invalido`);
+  return codigo;
+}

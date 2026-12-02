@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { autenticar } from './auth';
+import { rotasIndicadores } from './indicadores';
 import type { AppEnv } from './tipos';
 
 export type { AppEnv } from './tipos';
@@ -47,6 +48,14 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.use('*', autenticar(opts));
   v1.get('/me', (c) => c.json(c.get('usuario')));
   v1.route('/admin', rotasAdmin());
+  v1.route('/indicadores', rotasIndicadores());
+  // Áreas ativas, para filtros e formulários (qualquer usuário autenticado).
+  v1.get('/areas', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      'SELECT id, nome, sigla, tipo, parent_id FROM area WHERE ativo = 1 ORDER BY nome COLLATE NOCASE',
+    ).all();
+    return c.json(results);
+  });
   // Itens ativos das listas controladas, para preencher formulários (qualquer usuário autenticado).
   v1.get('/listas', async (c) => {
     const { results } = await c.env.DB.prepare(
