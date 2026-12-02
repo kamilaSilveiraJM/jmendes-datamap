@@ -48,11 +48,26 @@ async function obterToken(): Promise<string> {
   }
 }
 
-/** fetch na API com o token do Entra ID. */
-export async function apiAutenticada<T>(caminho: string): Promise<T> {
+/** Erro da API com o código devolvido no corpo ({ erro }). */
+export class ErroApi extends Error {
+  constructor(public status: number, public codigo: string) {
+    super(codigo);
+  }
+}
+
+/** fetch na API com o token do Entra ID. Corpo é enviado como JSON. */
+export async function apiAutenticada<T>(caminho: string, opcoes: { metodo?: string; corpo?: unknown } = {}): Promise<T> {
   const r = await fetch(`${API_URL}${caminho}`, {
-    headers: { Authorization: `Bearer ${await obterToken()}` },
+    method: opcoes.metodo ?? 'GET',
+    headers: {
+      Authorization: `Bearer ${await obterToken()}`,
+      ...(opcoes.corpo === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
   });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.json() as Promise<T>;
+  if (!r.ok) {
+    const erro = await r.json().catch(() => null);
+    throw new ErroApi(r.status, erro?.erro ?? `http_${r.status}`);
+  }
+  return (r.status === 204 ? null : await r.json()) as T;
 }

@@ -7,6 +7,14 @@
 3. **Primeiro acesso:** a pessoa é cadastrada automaticamente em `pessoa` com o mínimo necessário (nome, e-mail e `oid` do Entra) e recebe o perfil **Consulta** (só leitura). O cadastro é registrado em `auditoria`. Se o Admin já tiver pré-cadastrado a pessoa pelo e-mail, o `oid` é vinculado a esse cadastro.
 4. **Perfis** vêm da tabela `pessoa_perfil` no D1 (ADR 007, revisada). Um perfil pode valer para todas as áreas (`area_id` nulo) ou só para uma área. **Admin** acessa tudo. Pessoa inativa recebe 403.
 5. **Primeiro Admin:** a variável `ADMIN_INICIAL_OID` (no `api/wrangler.toml`) indica o `oid` de quem recebe Admin no primeiro acesso. Depois disso, os perfis são administrados no próprio sistema (#12).
+6. **Administração (#12, só Admin):** em `/api/v1/admin` e na tela Administração. O Admin pode:
+   - manter áreas e gerências (hierarquia Gerência → Área, AV-13);
+   - pré-cadastrar pessoas pelo e-mail corporativo (o `oid` é vinculado no primeiro login);
+   - alterar nome, cargo, área e situação;
+   - atribuir ou remover perfis, globais ou por área.
+
+   Nada é apagado: áreas e pessoas são inativadas. Toda alteração grava `auditoria` com antes e depois. Ninguém remove o próprio Admin nem inativa a si mesmo, então sempre resta um Admin ativo.
+7. **Sincronização completa com o Entra ID (Microsoft Graph)** não faz parte do MVP: exigiria permissão `User.Read.All` e um segredo de aplicação. No MVP a pessoa é criada no primeiro login ou pelo pré-cadastro.
 
 Rotas: `GET /api/v1/health` é pública. Todas as demais em `/api/v1/*` exigem token; perfis por rota com `exigirPerfil([...])`.
 
