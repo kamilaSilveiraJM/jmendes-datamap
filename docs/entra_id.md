@@ -12,6 +12,10 @@
    - pré-cadastrar pessoas pelo e-mail corporativo (o `oid` é vinculado no primeiro login);
    - alterar nome, cargo, área e situação;
    - atribuir ou remover perfis, globais ou por área.
+   - manter as listas controladas (#13): incluir itens, mudar rótulo e ordem, inativar. Itens não são apagados nem têm o código alterado, e toda lista mantém pelo menos um item ativo;
+   - alterar os parâmetros conhecidos (#13, ADR 014): nome do produto, dias dos alertas de recertificação e exigência de LGPD na submissão.
+
+   Os itens ativos das listas ficam disponíveis para qualquer usuário autenticado em `GET /api/v1/listas`.
 
    Nada é apagado: áreas e pessoas são inativadas. Toda alteração grava `auditoria` com antes e depois. Ninguém remove o próprio Admin nem inativa a si mesmo, então sempre resta um Admin ativo.
 7. **Sincronização completa com o Entra ID (Microsoft Graph)** não faz parte do MVP: exigiria permissão `User.Read.All` e um segredo de aplicação. No MVP a pessoa é criada no primeiro login ou pelo pré-cadastro.

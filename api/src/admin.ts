@@ -1,5 +1,7 @@
 import { Hono } from 'hono';
 import { exigirPerfil } from './auth';
+import { rotasConfig } from './config';
+import { EMAIL, ErroValidacao, auditar, conflito, corpo, invalido, naoEncontrado, texto } from './validacao';
 import { type AppEnv, PERFIS, type Perfil } from './tipos';
 
 /**
@@ -11,40 +13,6 @@ import { type AppEnv, PERFIS, type Perfil } from './tipos';
 
 type Area = { id: string; nome: string; sigla: string | null; tipo: 'GERENCIA' | 'AREA'; parent_id: string | null; ativo: number };
 type Pessoa = { id: string; nome: string; email: string | null; cargo: string | null; area_id: string | null; ativo: number; entra_oid: string | null };
-type Corpo = Record<string, unknown>;
-
-class ErroValidacao extends Error {
-  constructor(public status: 400 | 404 | 409, public erro: string) {
-    super(erro);
-  }
-}
-const invalido = (erro: string) => new ErroValidacao(400, erro);
-const conflito = (erro: string) => new ErroValidacao(409, erro);
-const naoEncontrado = () => new ErroValidacao(404, 'nao_encontrado');
-
-/** Texto obrigatório/opcional, aparado, com limite de tamanho. */
-function texto(v: unknown, campo: string, o: { obrigatorio?: boolean; max?: number } = {}): string | null {
-  if (v === undefined || v === null || (typeof v === 'string' && !v.trim())) {
-    if (o.obrigatorio) throw invalido(`${campo}_obrigatorio`);
-    return null;
-  }
-  if (typeof v !== 'string' || v.trim().length > (o.max ?? 200)) throw invalido(`${campo}_invalido`);
-  return v.trim();
-}
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-async function corpo(req: Request): Promise<Corpo> {
-  try {
-    const c = await req.json();
-    if (c && typeof c === 'object' && !Array.isArray(c)) return c as Corpo;
-  } catch {}
-  throw invalido('corpo_invalido');
-}
-
-const auditar = (db: D1Database, autor: string, acao: 'INCLUSAO' | 'ALTERACAO' | 'EXCLUSAO', tipo: string, id: string, antes: unknown, depois: unknown) =>
-  db
-    .prepare('INSERT INTO auditoria (id, pessoa_id, acao, tipo_ativo, ativo_id, antes, depois) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(crypto.randomUUID(), autor, acao, tipo, id, antes ? JSON.stringify(antes) : null, depois ? JSON.stringify(depois) : null);
 
 const buscarArea = (db: D1Database, id: string) => db.prepare('SELECT * FROM area WHERE id = ?').bind(id).first<Area>();
 const buscarPessoa = (db: D1Database, id: string) => db.prepare('SELECT * FROM pessoa WHERE id = ?').bind(id).first<Pessoa>();
@@ -86,6 +54,8 @@ export function rotasAdmin() {
     if (e instanceof ErroValidacao) return c.json({ erro: e.erro }, e.status);
     throw e;
   });
+
+  r.route('/', rotasConfig());
 
   // ===== Áreas e gerências =====
   r.get('/areas', async (c) => {
