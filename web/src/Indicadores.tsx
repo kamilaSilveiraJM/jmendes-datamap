@@ -1,0 +1,265 @@
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { ErroApi, apiAutenticada } from './auth';
+
+type Perfil = { perfil: string; area_id: string | null };
+type Area = { id: string; nome: string };
+type ItemLista = { lista: string; codigo: string; rotulo: string };
+type Indicador = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  objetivo: string | null;
+  formula: string | null;
+  area_id: string;
+  area_nome: string | null;
+  criticidade: string | null;
+  frequencia: string | null;
+  freq_recertificacao: string | null;
+  status: string;
+  ativo: number;
+};
+
+// Mesma regra da API (api/src/indicadores.ts); a API é quem decide de fato.
+const ESCRITA = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
+const podeEscrever = (perfis: Perfil[], areaId?: string) =>
+  perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
+const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
+
+const STATUS: Record<string, string> = {
+  RASCUNHO: 'Rascunho',
+  SUBMETIDO: 'Submetido',
+  EM_REVISAO: 'Em revisão',
+  DEVOLVIDO: 'Devolvido',
+  APROVADO: 'Aprovado',
+  PUBLICADO: 'Publicado',
+};
+
+const MENSAGEM: Record<string, string> = {
+  nome_obrigatorio: 'Informe o nome.',
+  area_id_obrigatorio: 'Escolha a área.',
+  area_invalida: 'Escolha uma área ativa.',
+  nome_duplicado_na_area: 'Já existe um indicador com esse nome nessa área.',
+  criticidade_invalido: 'Criticidade inválida.',
+  frequencia_invalido: 'Frequência inválida.',
+  freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
+  indicador_em_fluxo: 'Indicador em aprovação ou publicado não pode ser editado diretamente.',
+  acesso_negado: 'Você não tem permissão para alterar indicadores dessa área.',
+};
+const mensagem = (e: unknown) =>
+  e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
+
+const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', ativo: true };
+type Form = typeof VAZIO & { id?: string };
+
+export function Indicadores({ perfis }: { perfis: Perfil[] }) {
+  const [lista, setLista] = useState<Indicador[]>([]);
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [itens, setItens] = useState<ItemLista[]>([]);
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', todos: false });
+  const [form, setForm] = useState<Form | null>(null);
+  const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
+
+  const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
+  const opcoes = (l: string) => itens.filter((i) => i.lista === l);
+  const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
+
+  const carregar = useCallback(async () => {
+    const q = new URLSearchParams();
+    if (filtro.q.trim()) q.set('q', filtro.q.trim());
+    if (filtro.area_id) q.set('area_id', filtro.area_id);
+    if (filtro.todos) q.set('ativo', 'todos');
+    try {
+      setLista(await apiAutenticada<Indicador[]>(`/api/v1/indicadores?${q}`));
+    } catch (e) {
+      setAviso({ tipo: 'erro', texto: mensagem(e) });
+    }
+  }, [filtro]);
+
+  useEffect(() => {
+    Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
+      .then(([a, l]) => {
+        setAreas(a);
+        setItens(l);
+      })
+      .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
+  }, []);
+  useEffect(() => {
+    const t = setTimeout(carregar, 250); // espera a digitação da busca
+    return () => clearTimeout(t);
+  }, [carregar]);
+
+  const editar = (i: Indicador) =>
+    setForm({
+      id: i.id,
+      nome: i.nome,
+      area_id: i.area_id,
+      descricao: i.descricao ?? '',
+      objetivo: i.objetivo ?? '',
+      formula: i.formula ?? '',
+      criticidade: i.criticidade ?? '',
+      frequencia: i.frequencia ?? '',
+      freq_recertificacao: i.freq_recertificacao ?? '',
+      ativo: Boolean(i.ativo),
+    });
+
+  const salvar = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!form) return;
+    const { id, ...corpo } = form;
+    try {
+      await apiAutenticada(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Indicador cadastrado como rascunho.' });
+      setForm(null);
+      await carregar();
+    } catch (erro) {
+      setAviso({ tipo: 'erro', texto: mensagem(erro) });
+    }
+  };
+
+  const campo = (k: keyof typeof VAZIO) => ({
+    value: form ? String(form[k]) : '',
+    onChange: (e: { target: { value: string } }) => form && setForm({ ...form, [k]: e.target.value }),
+  });
+  const selecao = (l: string, k: keyof typeof VAZIO, titulo: string) => (
+    <label>
+      {titulo}
+      <select {...campo(k)}>
+        <option value="">Não informado</option>
+        {opcoes(l).map((o) => (
+          <option key={o.codigo} value={o.codigo}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <>
+      {aviso && (
+        <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
+          {aviso.texto}
+        </p>
+      )}
+
+      {form ? (
+        <form className="formulario painel" onSubmit={salvar}>
+          <h2>{form.id ? 'Editar indicador' : 'Novo indicador'}</h2>
+          <p className="ajuda">Só a área e o nome são obrigatórios agora. Os demais campos serão exigidos na submissão para aprovação.</p>
+          <label>
+            Nome
+            <input required maxLength={150} {...campo('nome')} />
+          </label>
+          <label>
+            Área
+            <select required {...campo('area_id')}>
+              <option value="">Escolha</option>
+              {areasEscrita.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selecao('criticidade', 'criticidade', 'Criticidade')}
+          {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
+          {selecao('freq_recertificacao', 'freq_recertificacao', 'Recertificação')}
+          <label className="largo">
+            Descrição
+            <textarea maxLength={2000} rows={3} {...campo('descricao')} />
+          </label>
+          <label className="largo">
+            Objetivo
+            <textarea maxLength={2000} rows={2} {...campo('objetivo')} />
+          </label>
+          <label className="largo">
+            Fórmula de cálculo
+            <textarea maxLength={2000} rows={2} {...campo('formula')} />
+          </label>
+          {form.id && (
+            <label className="marcar">
+              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
+              Ativo
+            </label>
+          )}
+          <div className="acoes">
+            <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
+            <button type="button" className="neutro" onClick={() => setForm(null)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="formulario">
+          <label>
+            Buscar
+            <input type="search" placeholder="Nome ou descrição" value={filtro.q} onChange={(e) => setFiltro({ ...filtro, q: e.target.value })} />
+          </label>
+          <label>
+            Área
+            <select value={filtro.area_id} onChange={(e) => setFiltro({ ...filtro, area_id: e.target.value })}>
+              <option value="">Todas</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="marcar">
+            <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
+            Incluir inativos
+          </label>
+          {areasEscrita.length > 0 && (
+            <div className="acoes">
+              <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
+                Novo indicador
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th>Nome</th>
+              <th>Área</th>
+              <th>Criticidade</th>
+              <th>Frequência</th>
+              <th>Situação</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {lista.length === 0 && (
+              <tr>
+                <td colSpan={6}>Nenhum indicador encontrado.</td>
+              </tr>
+            )}
+            {lista.map((i) => (
+              <tr key={i.id} className={i.ativo ? undefined : 'inativo'}>
+                <td title={i.descricao ?? undefined}>{i.nome}</td>
+                <td>{i.area_nome ?? '—'}</td>
+                <td>{rotulo('criticidade', i.criticidade)}</td>
+                <td>{rotulo('frequencia', i.frequencia)}</td>
+                <td>
+                  {STATUS[i.status] ?? i.status}
+                  {i.ativo ? '' : ' (inativo)'}
+                </td>
+                <td>
+                  {podeEscrever(perfis, i.area_id) && EDITAVEL.includes(i.status) && (
+                    <button type="button" className="neutro" onClick={() => editar(i)}>
+                      Editar
+                    </button>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}

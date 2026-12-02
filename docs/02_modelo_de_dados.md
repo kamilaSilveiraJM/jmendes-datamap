@@ -48,7 +48,8 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 
 | Regra | Garantia |
 |---|---|
-| RN-IND-001/002 nome único por área | Índice único `(area_id, nome NOCASE)` ✔ testado |
+| RN-IND-001/002 nome único por área | Índice único `(area_id, nome NOCASE)` ✔ testado; a API (#14) também compara sem diferenciar maiúsculas acentuadas ("Ç" = "ç"), que o NOCASE não cobre |
+| Cadastro de indicador (#14) | Área obrigatória já no rascunho; escrita por Curador, Dono ou Entrevistador da área (ou global) e Admin; leitura por qualquer autenticado; edição só em Rascunho/Devolvido; sem exclusão (inativar) |
 | RN-IND-007 consumidor não repetido | PK composta |
 | RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08) |
 | RN-DAD-001..004 (Dono, Curador, criticidade, LGPD) | API na submissão; LGPD ativável por `exigir_lgpd_na_submissao` (AV-05) |

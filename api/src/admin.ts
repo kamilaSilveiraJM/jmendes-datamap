@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { exigirPerfil } from './auth';
 import { rotasConfig } from './config';
-import { EMAIL, ErroValidacao, auditar, conflito, corpo, invalido, naoEncontrado, texto } from './validacao';
+import { EMAIL, auditar, chaveNome, conflito, corpo, invalido, naoEncontrado, texto, tratarErro } from './validacao';
 import { type AppEnv, PERFIS, type Perfil } from './tipos';
 
 /**
@@ -19,9 +19,8 @@ const buscarPessoa = (db: D1Database, id: string) => db.prepare('SELECT * FROM p
 
 async function nomeLivre(db: D1Database, nome: string, ignorar?: string) {
   // NOCASE do SQLite só ignora maiúsculas em ASCII ("Ç" ≠ "ç"); são poucas áreas, então compara aqui.
-  const chave = (s: string) => s.trim().toLocaleLowerCase('pt-BR');
   const { results } = await db.prepare('SELECT id, nome FROM area WHERE id <> ?').bind(ignorar ?? '').all<{ nome: string }>();
-  if (results.some((a) => chave(a.nome) === chave(nome))) throw conflito('nome_duplicado');
+  if (results.some((a) => chaveNome(a.nome) === chaveNome(nome))) throw conflito('nome_duplicado');
 }
 
 /** Valida tipo e pai conforme a hierarquia Gerência → Área. */
@@ -50,10 +49,7 @@ async function validarArea(db: D1Database, areaId: string | null) {
 export function rotasAdmin() {
   const r = new Hono<AppEnv>();
   r.use('*', exigirPerfil(['ADMIN']));
-  r.onError((e, c) => {
-    if (e instanceof ErroValidacao) return c.json({ erro: e.erro }, e.status);
-    throw e;
-  });
+  r.onError(tratarErro);
 
   r.route('/', rotasConfig());
 
