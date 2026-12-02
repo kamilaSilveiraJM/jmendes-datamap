@@ -43,6 +43,8 @@ const MENSAGEM: Record<string, string> = {
   frequencia_invalido: 'Frequência inválida.',
   freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
   indicador_em_fluxo: 'Indicador em aprovação ou publicado não pode ser editado diretamente.',
+  area_ja_consumidora: 'Essa área já consta como consumidora.',
+  tipo_consumo_invalido: 'Tipo de consumo inválido.',
   acesso_negado: 'Você não tem permissão para alterar indicadores dessa área.',
 };
 const mensagem = (e: unknown) =>
@@ -55,7 +57,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Indicador[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', todos: false });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', todos: false });
+  const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
@@ -67,6 +70,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     if (filtro.area_id) q.set('area_id', filtro.area_id);
+    if (filtro.consumidor_area_id) q.set('consumidor_area_id', filtro.consumidor_area_id);
     if (filtro.todos) q.set('ativo', 'todos');
     try {
       setLista(await apiAutenticada<Indicador[]>(`/api/v1/indicadores?${q}`));
@@ -206,6 +210,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
+          <label>
+            Área consumidora
+            <select value={filtro.consumidor_area_id} onChange={(e) => setFiltro({ ...filtro, consumidor_area_id: e.target.value })}>
+              <option value="">Todas</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="marcar">
             <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
             Incluir inativos
@@ -248,7 +263,10 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   {STATUS[i.status] ?? i.status}
                   {i.ativo ? '' : ' (inativo)'}
                 </td>
-                <td>
+                <td className="acoes">
+                  <button type="button" className="neutro" onClick={() => setConsumidoresDe(i)}>
+                    Consumidores
+                  </button>
                   {podeEscrever(perfis, i.area_id) && EDITAVEL.includes(i.status) && (
                     <button type="button" className="neutro" onClick={() => editar(i)}>
                       Editar
@@ -260,6 +278,131 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+
+      {consumidoresDe && (
+        <Consumidores
+          key={consumidoresDe.id}
+          indicador={consumidoresDe}
+          editavel={podeEscrever(perfis, consumidoresDe.area_id) && EDITAVEL.includes(consumidoresDe.status)}
+          areas={areas}
+          opcoes={opcoes}
+          rotulo={rotulo}
+          avisar={setAviso}
+          fechar={() => setConsumidoresDe(null)}
+        />
+      )}
     </>
+  );
+}
+
+type Consumidor = { area_id: string; area_nome: string; tipo_consumo: string | null; frequencia: string | null };
+
+/** Áreas que consomem o indicador (#16, RF-IND-003); cada área uma vez só (RN-IND-007). */
+function Consumidores({
+  indicador,
+  editavel,
+  areas,
+  opcoes,
+  rotulo,
+  avisar,
+  fechar,
+}: {
+  indicador: Indicador;
+  editavel: boolean;
+  areas: Area[];
+  opcoes: (l: string) => ItemLista[];
+  rotulo: (l: string, codigo: string | null) => string;
+  avisar: (a: { tipo: 'erro' | 'ok'; texto: string }) => void;
+  fechar: () => void;
+}) {
+  const [itens, setItens] = useState<Consumidor[]>([]);
+  const [novo, setNovo] = useState({ area_id: '', tipo_consumo: '', frequencia: '' });
+  const base = `/api/v1/indicadores/${indicador.id}/consumidores`;
+
+  const carregar = useCallback(async () => setItens(await apiAutenticada<Consumidor[]>(base)), [base]);
+  useEffect(() => {
+    carregar().catch((e) => avisar({ tipo: 'erro', texto: mensagem(e) }));
+  }, [carregar, avisar]);
+
+  const rodar = async (acao: () => Promise<unknown>, texto: string) => {
+    try {
+      await acao();
+      avisar({ tipo: 'ok', texto });
+      await carregar();
+      return true;
+    } catch (e) {
+      avisar({ tipo: 'erro', texto: mensagem(e) });
+      return false;
+    }
+  };
+  const incluir = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await rodar(() => apiAutenticada(base, { metodo: 'POST', corpo: novo }), 'Área consumidora incluída.'))
+      setNovo({ area_id: '', tipo_consumo: '', frequencia: '' });
+  };
+  const livres = areas.filter((a) => !itens.some((i) => i.area_id === a.id));
+  const selecao = (l: string, k: 'tipo_consumo' | 'frequencia', titulo: string) => (
+    <label>
+      {titulo}
+      <select value={novo[k]} onChange={(e) => setNovo({ ...novo, [k]: e.target.value })}>
+        <option value="">Não informado</option>
+        {opcoes(l).map((o) => (
+          <option key={o.codigo} value={o.codigo}>
+            {o.rotulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+
+  return (
+    <section className="painel gerenciar" aria-label={`Áreas consumidoras de ${indicador.nome}`}>
+      <div className="titulo-painel">
+        <h2>Áreas consumidoras: {indicador.nome}</h2>
+        <button type="button" className="neutro" onClick={fechar}>
+          Fechar
+        </button>
+      </div>
+      <ul className="vinculos">
+        {itens.length === 0 && <li>Nenhuma área consumidora registrada.</li>}
+        {itens.map((i) => (
+          <li key={i.area_id}>
+            <span>
+              <strong>{i.area_nome}</strong> — {rotulo('tipo_consumo', i.tipo_consumo)}, {rotulo('frequencia', i.frequencia)}
+            </span>
+            {editavel && (
+              <button
+                type="button"
+                className="neutro"
+                aria-label={`Remover ${i.area_nome}`}
+                onClick={() => rodar(() => apiAutenticada(`${base}/${i.area_id}`, { metodo: 'DELETE' }), 'Área consumidora removida.')}
+              >
+                Remover
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editavel && livres.length > 0 && (
+        <form className="formulario" onSubmit={incluir}>
+          <label>
+            Área
+            <select required value={novo.area_id} onChange={(e) => setNovo({ ...novo, area_id: e.target.value })}>
+              <option value="">Escolha</option>
+              {livres.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          {selecao('tipo_consumo', 'tipo_consumo', 'Tipo de consumo')}
+          {selecao('frequencia', 'frequencia', 'Frequência de consumo')}
+          <div className="acoes">
+            <button type="submit">Incluir</button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }
