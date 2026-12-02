@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
+import { Listas, Parametros } from './Configuracoes';
 import { ROTULO_PERFIL } from './perfis';
 
 type Area = { id: string; nome: string; sigla: string | null; tipo: 'GERENCIA' | 'AREA'; parent_id: string | null; ativo: number };
@@ -32,6 +33,15 @@ const MENSAGEM: Record<string, string> = {
   admin_e_sempre_global: 'Administrador vale para todas as áreas.',
   nao_pode_remover_proprio_admin: 'Você não pode remover o seu próprio perfil de Administrador.',
   acesso_negado: 'Acesso restrito a administradores.',
+  codigo_obrigatorio: 'Informe o código.',
+  codigo_invalido: 'Código só aceita letras sem acento, números e _.',
+  codigo_duplicado: 'Já existe um item com esse código nessa lista.',
+  rotulo_obrigatorio: 'Informe o rótulo.',
+  ordem_invalida: 'Ordem deve ser um número de 0 a 9999.',
+  lista_sem_itens_ativos: 'A lista precisa de pelo menos um item ativo.',
+  valor_obrigatorio: 'Informe o valor.',
+  valor_invalido: 'Valor inválido.',
+  alertas_dias_invalido: 'Use até 5 números de 1 a 365, separados por vírgula.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
@@ -39,7 +49,7 @@ const mensagem = (e: unknown) =>
 const API = '/api/v1/admin';
 
 export function Administracao({ meuId }: { meuId: string }) {
-  const [aba, setAba] = useState<'areas' | 'pessoas'>('areas');
+  const [aba, setAba] = useState<'areas' | 'pessoas' | 'listas' | 'parametros'>('areas');
   const [areas, setAreas] = useState<Area[]>([]);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -80,6 +90,8 @@ export function Administracao({ meuId }: { meuId: string }) {
           [
             ['areas', 'Áreas e gerências'],
             ['pessoas', 'Pessoas e perfis'],
+            ['listas', 'Listas'],
+            ['parametros', 'Parâmetros'],
           ] as const
         ).map(([id, titulo]) => (
           <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}>
@@ -92,7 +104,10 @@ export function Administracao({ meuId }: { meuId: string }) {
           {aviso.texto}
         </p>
       )}
-      {aba === 'areas' ? <Areas {...props} /> : <Pessoas {...props} pessoas={pessoas} meuId={meuId} />}
+      {aba === 'areas' && <Areas {...props} />}
+      {aba === 'pessoas' && <Pessoas {...props} pessoas={pessoas} meuId={meuId} />}
+      {aba === 'listas' && <Listas executar={executar} />}
+      {aba === 'parametros' && <Parametros executar={executar} />}
     </>
   );
 }

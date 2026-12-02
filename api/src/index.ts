@@ -47,6 +47,13 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.use('*', autenticar(opts));
   v1.get('/me', (c) => c.json(c.get('usuario')));
   v1.route('/admin', rotasAdmin());
+  // Itens ativos das listas controladas, para preencher formulários (qualquer usuário autenticado).
+  v1.get('/listas', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      'SELECT lista, codigo, rotulo FROM config_lista WHERE ativo = 1 ORDER BY lista, ordem, rotulo',
+    ).all();
+    return c.json(results);
+  });
   app.route('/api/v1', v1);
 
   return app;

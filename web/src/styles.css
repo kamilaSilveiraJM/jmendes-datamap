@@ -60,7 +60,7 @@ button.secundario { background: var(--branco); color: var(--azul-turquesa); bord
 h3 { font-size: 0.95rem; margin: 16px 0 8px; }
 button.neutro { background: var(--branco); color: var(--azul-turquesa); }
 button:disabled { opacity: 0.5; cursor: not-allowed; }
-.abas { display: flex; gap: 4px; border-bottom: 2px solid var(--azul-turquesa); margin-bottom: 16px; }
+.abas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--azul-turquesa); margin-bottom: 16px; }
 .abas button { border-radius: 4px 4px 0 0; background: var(--branco); color: var(--azul-turquesa); }
 .abas button[aria-selected='true'] { background: var(--azul-turquesa); color: var(--branco); }
 .aviso { padding: 8px 12px; border-left: 4px solid var(--azul-turquesa); background: var(--azul-claro); }
