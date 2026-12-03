@@ -1,0 +1,155 @@
+import { Hono } from 'hono';
+import { temPerfil } from './auth';
+import { PERFIS_ESCRITA } from './indicadores';
+import type { AppEnv, Usuario } from './tipos';
+import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
+
+/**
+ * Dados (#17, RF-DAD-001). Mesmas regras do Indicador (decisão da responsável pelo produto):
+ * - Consulta: qualquer usuário autenticado.
+ * - Cadastro/edição: Curador, Dono ou Entrevistador da área do dado (ou global) e Admin.
+ * - Nome único por área (AV-26, decidido), sem diferenciar maiúsculas/acentos de caixa.
+ * - Área obrigatória já no rascunho; Dono, Curador, criticidade e LGPD só na submissão (AV-08, #26),
+ *   conferidos por `pendenciasDado`. LGPD obrigatória conforme o parâmetro exigir_lgpd_na_submissao (AV-05).
+ * - Edição só em RASCUNHO/DEVOLVIDO; sem exclusão (inativar).
+ * - Fonte oficial fica em dado_sistema (#20, AV-06); processo, no módulo de Processos (#21, AV-27).
+ */
+
+const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
+const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
+
+/** Campo do corpo → lista controlada que o valida. */
+const CLASSIFICACAO = {
+  frequencia_atualizacao: 'frequencia',
+  criticidade: 'criticidade',
+  lgpd: 'lgpd',
+  confidencialidade: 'confidencialidade',
+  qualidade_percebida: 'qualidade',
+  confiabilidade: 'confiabilidade',
+  freq_recertificacao: 'freq_recertificacao',
+} as const;
+type Classificacao = keyof typeof CLASSIFICACAO;
+const COLUNAS = ['nome', 'area_id', 'descricao', ...Object.keys(CLASSIFICACAO)] as const;
+
+type Dado = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
+
+const SELECT = `SELECT d.id, d.nome, d.descricao, d.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
+  .map((k) => `d.${k}`)
+  .join(', ')}, d.status, d.revisao, d.ativo, d.criado_em, d.atualizado_em FROM dado d LEFT JOIN area a ON a.id = d.area_id`;
+
+const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
+const buscar = (db: D1Database, id: string) => db.prepare(`${SELECT} WHERE d.id = ?`).bind(id).first();
+
+async function lerCampos(db: D1Database, b: Record<string, unknown>) {
+  const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
+  const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
+  if (!area?.ativo) throw invalido('area_invalida');
+  const campos: Record<string, string | null> = {
+    nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
+    area_id: areaId,
+    descricao: texto(b.descricao, 'descricao', { max: 2000 }),
+  };
+  for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
+  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao)) throw invalido('freq_recertificacao_invalido');
+  return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
+}
+
+async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar = '') {
+  const { results } = await db.prepare('SELECT nome FROM dado WHERE area_id = ? AND id <> ?').bind(areaId, ignorar).all<{ nome: string }>();
+  if (results.some((d) => chaveNome(d.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
+}
+
+/** O que falta para submeter o dado (RF-DAD-001): Dono, Curador, criticidade e LGPD. Usado pelo workflow (#26). */
+export async function pendenciasDado(db: D1Database, id: string): Promise<string[]> {
+  const d = await db.prepare('SELECT criticidade, lgpd FROM dado WHERE id = ?').bind(id).first<Record<Classificacao, string | null>>();
+  if (!d) throw naoEncontrado();
+  const { results } = await db
+    .prepare("SELECT DISTINCT papel FROM ativo_responsavel WHERE tipo_ativo = 'DADO' AND ativo_id = ?")
+    .bind(id)
+    .all<{ papel: string }>();
+  const papeis = results.map((r) => r.papel);
+  const exigeLgpd = await db.prepare("SELECT valor FROM config_parametro WHERE chave = 'exigir_lgpd_na_submissao'").first<{ valor: string }>();
+  const faltam: string[] = [];
+  if (!papeis.includes('DONO')) faltam.push('dono');
+  if (!papeis.includes('CURADOR')) faltam.push('curador');
+  if (!d.criticidade) faltam.push('criticidade');
+  if (!d.lgpd && exigeLgpd?.valor !== '0') faltam.push('lgpd');
+  return faltam;
+}
+
+export function rotasDados() {
+  const r = new Hono<AppEnv>();
+  r.onError(tratarErro);
+
+  r.get('/', async (c) => {
+    const filtros: string[] = [];
+    const params: unknown[] = [];
+    for (const k of ['area_id', 'criticidade', 'lgpd'] as const) {
+      const v = c.req.query(k);
+      if (v) {
+        filtros.push(`d.${k} = ?`);
+        params.push(v);
+      }
+    }
+    if (c.req.query('ativo') !== 'todos') filtros.push('d.ativo = 1');
+    const q = c.req.query('q')?.trim();
+    if (q) {
+      filtros.push("(d.nome LIKE ? ESCAPE '\\' OR d.descricao LIKE ? ESCAPE '\\')");
+      const like = `%${q.slice(0, 100).replace(/[\\%_]/g, (m) => `\\${m}`)}%`;
+      params.push(like, like);
+    }
+    const sql = `${SELECT}${filtros.length ? ` WHERE ${filtros.join(' AND ')}` : ''} ORDER BY d.nome COLLATE NOCASE LIMIT 500`;
+    const { results } = await c.env.DB.prepare(sql).bind(...params).all();
+    return c.json(results);
+  });
+
+  r.get('/:id', async (c) => {
+    const d = await buscar(c.env.DB, c.req.param('id'));
+    if (!d) throw naoEncontrado();
+    return c.json(d);
+  });
+
+  r.get('/:id/pendencias', async (c) => c.json({ pendencias: await pendenciasDado(c.env.DB, c.req.param('id')) }));
+
+  r.post('/', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const campos = await lerCampos(db, await corpo(c.req.raw));
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    await nomeLivre(db, campos.area_id, campos.nome);
+    const id = crypto.randomUUID();
+    await db.batch([
+      db
+        .prepare(`INSERT INTO dado (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+        .bind(id, ...COLUNAS.map((k) => campos[k]), usuario.id, usuario.id),
+      auditar(db, usuario.id, 'INCLUSAO', 'DADO', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    ]);
+    return c.json(await buscar(db, id), 201);
+  });
+
+  r.put('/:id', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const antes = await db.prepare('SELECT * FROM dado WHERE id = ?').bind(c.req.param('id')).first<Dado>();
+    if (!antes) throw naoEncontrado();
+    // Precisa poder escrever na área atual e, se mudar, na nova área.
+    if (!podeEscrever(usuario, antes.area_id)) throw negado();
+    const b = await corpo(c.req.raw);
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    if (!EDITAVEL.includes(antes.status)) throw conflito('dado_em_fluxo');
+    await nomeLivre(db, campos.area_id, campos.nome, antes.id);
+    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    await db.batch([
+      db
+        .prepare(
+          `UPDATE dado SET ${COLUNAS.map((k) => `${k} = ?`).join(', ')}, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+        )
+        .bind(...COLUNAS.map((k) => campos[k]), ativo, usuario.id, antes.id),
+      auditar(db, usuario.id, 'ALTERACAO', 'DADO', antes.id, antes, { ...antes, ...campos, ativo }),
+    ]);
+    return c.json(await buscar(db, antes.id));
+  });
+
+  return r;
+}

@@ -51,6 +51,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | RN-IND-001/002 nome único por área | Índice único `(area_id, nome NOCASE)` ✔ testado; a API (#14) também compara sem diferenciar maiúsculas acentuadas ("Ç" = "ç"), que o NOCASE não cobre |
 | Cadastro de indicador (#14) | Área obrigatória já no rascunho; escrita por Curador, Dono ou Entrevistador da área (ou global) e Admin; leitura por qualquer autenticado; edição só em Rascunho/Devolvido; sem exclusão (inativar) |
 | RN-IND-007 consumidor não repetido | PK composta |
+| Cadastro de dado (#17) | Nome único por área (AV-26 decidida; índice `ux_dado_area_nome`, migration 0006, e comparação acentuada na API); mesmas permissões e fluxo do indicador; Dono, Curador, criticidade e LGPD conferidos na submissão (`GET /dados/:id/pendencias`; LGPD conforme `exigir_lgpd_na_submissao`, AV-05); fonte oficial em `dado_sistema` (#20) |
 | RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08) |
 | RN-DAD-001..004 (Dono, Curador, criticidade, LGPD) | API na submissão; LGPD ativável por `exigir_lgpd_na_submissao` (AV-05) |
 | RN-SIS-001/002 | API na submissão |
@@ -74,7 +75,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | ID | Item |
 |---|---|
 | AV-25 | **Resolvido por delegação (26/11/2026):** valores propostos em `0004_seed_listas_propostas.sql` (criticidade, frequência, LGPD, confidencialidade, qualidade, confiabilidade, tipo de consumo, tipo de relatório, ciclo de vida). Revisar no workshop de validação com Segurança/Privacidade |
-| AV-26 | Unicidade de Dado, Sistema e Planilha (BRD só define para Indicador) |
+| AV-26 | Unicidade de Dado, Sistema e Planilha (BRD só define para Indicador). **Dado: nome único por área (decidido em #17)**; Sistema e Planilha seguem em aberto |
 | AV-27 | Cardinalidade Processo↔Dado: BRD exige 1 processo por dado; um dado pode servir a vários processos? |
 | AV-28 | Regra (premissa/exceção) do TAP não está no BRD: confirmar se entra no MVP |
 | AV-24 | **POC concluída (#9, `docs/poc_d1.md`):** D1 mantido. Grafo deve usar tabela de arestas materializada e indexada (a CTE sobre a view leva ~750 ms com 50 mil ativos); falta confirmar o volume real |

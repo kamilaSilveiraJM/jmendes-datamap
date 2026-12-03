@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { API_URL, apiAutenticada, authConfigurado, entrar, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
+import { Dados } from './Dados';
 import { Indicadores } from './Indicadores';
 import { MENU, useRota } from './navegacao';
 import { ROTULO_PERFIL } from './perfis';
@@ -117,6 +118,8 @@ export function App() {
               </section>
             ) : pagina.rota === 'indicadores' && usuario ? (
               <Indicadores perfis={usuario.perfis} />
+            ) : pagina.rota === 'dados' && usuario ? (
+              <Dados perfis={usuario.perfis} />
             ) : pagina.rota === 'administracao' && usuario ? (
               <Administracao meuId={usuario.id} />
             ) : (

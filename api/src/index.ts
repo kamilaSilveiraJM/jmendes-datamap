@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { autenticar } from './auth';
+import { rotasDados } from './dados';
 import { rotasIndicadores } from './indicadores';
 import type { AppEnv } from './tipos';
 
@@ -49,6 +50,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.get('/me', (c) => c.json(c.get('usuario')));
   v1.route('/admin', rotasAdmin());
   v1.route('/indicadores', rotasIndicadores());
+  v1.route('/dados', rotasDados());
   // Áreas ativas, para filtros e formulários (qualquer usuário autenticado).
   v1.get('/areas', async (c) => {
     const { results } = await c.env.DB.prepare(
