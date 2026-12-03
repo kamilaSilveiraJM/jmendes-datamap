@@ -5,6 +5,7 @@ export type Pagina = { rota: string; titulo: string; descricao: string; somenteA
 /** Menu principal (BRD 7, Modelo de Navegação). */
 export const MENU: Pagina[] = [
   { rota: 'dashboard', titulo: 'Dashboard', descricao: 'Visão geral do mapa corporativo de informações.' },
+  { rota: 'pesquisa', titulo: 'Pesquisa', descricao: 'Pesquise qualquer ativo, veja a ficha e exporte para Excel.' },
   { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.' },
   { rota: 'indicadores', titulo: 'Indicadores', descricao: 'Indicadores, dados que os compõem e quem os consome.' },
   { rota: 'dados', titulo: 'Dados', descricao: 'Dados de negócio e onde são usados.' },

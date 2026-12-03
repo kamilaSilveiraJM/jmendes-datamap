@@ -83,3 +83,9 @@ tr.inativo td { color: var(--cinza); }
 .vinculos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borda); }
 .formulario label.largo { flex-basis: 100%; }
 .formulario textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 4px; resize: vertical; }
+
+/* Pesquisa e ficha do ativo (#24) */
+button.link { padding: 0; border: 0; background: none; color: var(--azul-turquesa); text-decoration: underline; text-align: left; }
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; margin: 12px 0; }
+dl dt { font-size: 0.85em; color: var(--cinza); }
+dl dd { margin: 0; }
