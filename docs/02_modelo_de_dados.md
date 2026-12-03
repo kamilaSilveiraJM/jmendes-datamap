@@ -54,6 +54,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | Cadastro de dado (#17) | Nome único por área (AV-26 decidida; índice `ux_dado_area_nome`, migration 0006, e comparação acentuada na API); mesmas permissões e fluxo do indicador; Dono, Curador, criticidade e LGPD conferidos na submissão (`GET /dados/:id/pendencias`; LGPD conforme `exigir_lgpd_na_submissao`, AV-05); fonte oficial em `dado_sistema` (#20) |
 | RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08): área obrigatória já no rascunho; ≥1 responsável de qualquer papel (AV-12) e ≥1 dado ativo conferidos por `GET /indicadores/:id/pendencias` (#15), aplicados pelo workflow (#26) |
 | RF-IND-002 dados do indicador (#15) | `indicador_dado` (PK composta, sem repetição); dado ativo de qualquer área; mesma regra de escrita do indicador; inclusão e remoção auditadas |
+| RF-DAD-002 navegação dado ↔ indicador (#18) | Mesma tabela `indicador_dado` nos dois sentidos: `GET /dados/:id/indicadores`, `GET /indicadores/:id/dados` e filtros `?dado_id=` / `?indicador_id=` nas listas; o vínculo é mantido no indicador |
 | RN-DAD-001..004 (Dono, Curador, criticidade, LGPD) | API na submissão; LGPD ativável por `exigir_lgpd_na_submissao` (AV-05) |
 | RN-SIS-001/002 | API na submissão |
 | RN-WKF-001/002 (só Dono aprova, só Curador submete) | API (papel em `ativo_responsavel` + `pessoa_perfil`) |

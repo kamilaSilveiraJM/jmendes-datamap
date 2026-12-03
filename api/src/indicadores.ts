@@ -96,6 +96,12 @@ export function rotasIndicadores() {
       filtros.push('EXISTS (SELECT 1 FROM indicador_consumidor ic WHERE ic.indicador_id = i.id AND ic.area_id = ?)');
       params.push(consumidora);
     }
+    // RF-DAD-002: indicadores que usam um dado.
+    const dado = c.req.query('dado_id');
+    if (dado) {
+      filtros.push('EXISTS (SELECT 1 FROM indicador_dado x WHERE x.indicador_id = i.id AND x.dado_id = ?)');
+      params.push(dado);
+    }
     // Padrão: só ativos. ?ativo=todos inclui inativos.
     if (c.req.query('ativo') !== 'todos') filtros.push('i.ativo = 1');
     const q = c.req.query('q')?.trim();

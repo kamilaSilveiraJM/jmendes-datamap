@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { useParametroRota } from './navegacao';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
 const CLASSIFICACAO = [
@@ -46,6 +47,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '', todos: false });
+  const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
+  const [indicadoresDe, setIndicadoresDe] = useState<Dado | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -59,12 +62,13 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     for (const k of ['area_id', 'criticidade', 'lgpd'] as const) if (filtro[k]) q.set(k, filtro[k]);
     if (filtro.todos) q.set('ativo', 'todos');
+    if (indicadorFiltro) q.set('indicador_id', indicadorFiltro);
     try {
       setLista(await apiAutenticada<Dado[]>(`/api/v1/dados?${q}`));
     } catch (e) {
       setAviso({ tipo: 'erro', texto: mensagem(e) });
     }
-  }, [filtro]);
+  }, [filtro, indicadorFiltro]);
 
   useEffect(() => {
     Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
@@ -133,6 +137,12 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           {aviso.texto}
+        </p>
+      )}
+
+      {indicadorFiltro && (
+        <p className="aviso ok">
+          Mostrando só os dados que compõem o indicador escolhido. <a href="#/dados">Mostrar todos</a>
         </p>
       )}
 
@@ -253,6 +263,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   {d.ativo ? '' : ' (inativo)'}
                 </td>
                 <td className="acoes">
+                  <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
+                    Indicadores
+                  </button>
                   {podeEscrever(perfis, d.area_id) && EDITAVEL.includes(d.status) && (
                     <button type="button" className="neutro" onClick={() => editar(d)}>
                       Editar
@@ -264,6 +277,42 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+      {indicadoresDe && <IndicadoresDoDado key={indicadoresDe.id} dado={indicadoresDe} avisar={setAviso} fechar={() => setIndicadoresDe(null)} />}
     </>
+  );
+}
+
+type IndicadorUsuario = { id: string; nome: string; area_nome: string | null; status: string; ativo: number };
+
+/** Navegação dado → indicadores que o usam (#18, RF-DAD-002). O vínculo é mantido no indicador (#15). */
+function IndicadoresDoDado({ dado, avisar, fechar }: { dado: Dado; avisar: (a: { tipo: 'erro'; texto: string }) => void; fechar: () => void }) {
+  const [itens, setItens] = useState<IndicadorUsuario[] | null>(null);
+  useEffect(() => {
+    apiAutenticada<IndicadorUsuario[]>(`/api/v1/dados/${dado.id}/indicadores`)
+      .then(setItens)
+      .catch((e) => avisar({ tipo: 'erro', texto: mensagem(e) }));
+  }, [dado.id, avisar]);
+
+  return (
+    <section className="painel gerenciar" aria-label={`Indicadores que usam ${dado.nome}`}>
+      <div className="titulo-painel">
+        <h2>Indicadores que usam: {dado.nome}</h2>
+        {itens && itens.length > 0 && <a href={`#/indicadores?dado_id=${dado.id}`}>Abrir na tela de Indicadores</a>}
+        <button type="button" className="neutro" onClick={fechar}>
+          Fechar
+        </button>
+      </div>
+      <ul className="vinculos">
+        {itens?.length === 0 && <li>Nenhum indicador usa este dado.</li>}
+        {itens?.map((i) => (
+          <li key={i.id}>
+            <span>
+              <strong>{i.nome}</strong> — {i.area_nome ?? '—'}, {STATUS[i.status] ?? i.status}
+              {i.ativo ? '' : ' (inativo)'}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
