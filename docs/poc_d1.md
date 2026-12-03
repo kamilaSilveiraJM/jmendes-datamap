@@ -9,7 +9,7 @@ Condição: a vizinhança do Mapa deve ler uma **tabela de arestas materializada
 
 | Critério de aceite (#9) | Resultado |
 |---|---|
-| Medido com volume estimado | 3 cenários: 1 mil, 10 mil e 50 mil ativos (**premissa**, ver §5) |
+| Medido com volume estimado | 3 cenários: 1 mil, 10 mil e 50 mil ativos; o volume real do RH (~300 ativos) fica abaixo do menor (ver §5) |
 | Consulta do grafo ≤ 3 s (BRD 7) | ✅ Variante C: ≤ 57 ms p50 no D1 com 50 mil ativos (A: ~790 ms) |
 | Pesquisa ≤ 2 s (BRD 7) | ✅ FTS5: ≤ 8 ms p50 no D1 com 50 mil ativos |
 | Decisão D1 x Postgres+Hyperdrive registrada | ✅ D1, com a condição acima |
@@ -80,7 +80,7 @@ O SQLite local foi mais lento que o D1 na variante A. O D1 roda em servidores de
 
 | Item | Detalhe | Tratamento |
 |---|---|---|
-| Volume estimado | Não há número oficial no BRD/TAP; adotados 1 mil, 10 mil e 50 mil ativos | Confirmar a estimativa real no workshop de validação (AV-24 segue aberta só para isso) |
+| Volume estimado | **Confirmado:** volume do RH (27/11/2026): 39 indicadores, 200 dados, 11 sistemas, 32 planilhas e 25 dashboards (~300 ativos). Processos, integrações, pessoas e áreas não foram informados | Os cenários de 1 mil a 50 mil ativos cobrem com folga esse volume e futuras ondas; AV-24 resolvida |
 | Latência Worker → D1 | Medido o tempo de SQL no D1; a chamada a partir do Worker soma rede interna (normalmente dezenas de ms) | Medir na API real da #29 (Mapa) |
 | Busca em português | FTS5 `unicode61 remove_diacritics 2` ignora acentos, mas **não faz radicalização** ("receitas" ≠ "receita") | Na API, buscar por prefixo (`termo*`) em cada palavra; dicionário de sinônimos só se o uso pedir |
 | Manutenção da tabela de arestas | A tabela materializada precisa ficar em sincronia com as tabelas de relacionamento | Triggers no D1 (INSERT/DELETE nas 13 tabelas de relação e nas colunas de FK) ou gravação pela API na mesma transação (`batch`); decidir na #29 |

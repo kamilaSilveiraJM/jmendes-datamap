@@ -23,7 +23,19 @@ export const MENU: Pagina[] = [
 ];
 
 const INICIAL = MENU[0].rota;
-const lerRota = () => window.location.hash.replace(/^#\/?/, '') || INICIAL;
+const lerRota = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] || INICIAL;
+const lerConsulta = () => window.location.hash.split('?')[1] ?? '';
+
+/** Parâmetro da rota atual (#/indicadores?dado_id=…), usado na navegação entre telas. */
+export function useParametroRota(nome: string): string {
+  const [consulta, setConsulta] = useState(lerConsulta);
+  useEffect(() => {
+    const ouvir = () => setConsulta(lerConsulta());
+    window.addEventListener('hashchange', ouvir);
+    return () => window.removeEventListener('hashchange', ouvir);
+  }, []);
+  return new URLSearchParams(consulta).get(nome) ?? '';
+}
 
 /** Rota atual pelo hash (#/dados). Hash evita configurar fallback de SPA no Pages. */
 export function useRota(): string {

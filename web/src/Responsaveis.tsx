@@ -1,0 +1,289 @@
+import { useCallback, useEffect, useState } from 'react';
+import { ErroApi, apiAutenticada } from './auth';
+import { type Area, type Perfil, STATUS, podeEscrever } from './Indicadores';
+
+/** Responsáveis por ativo (#25): Dono (um só), Curadores e Técnicos. */
+
+export const PAPEL: Record<string, string> = { DONO: 'Dono', CURADOR: 'Curador', TECNICO: 'Técnico' };
+export const TIPO_ATIVO: Record<string, string> = {
+  INDICADOR: 'Indicador',
+  DADO: 'Dado',
+  SISTEMA: 'Sistema',
+  PROCESSO: 'Processo',
+  RELATORIO: 'Relatório',
+  PLANILHA: 'Planilha',
+  INTEGRACAO: 'Integração',
+};
+
+type Responsavel = { pessoa_id: string; nome: string; cargo: string | null; papel: string };
+type Candidato = { id: string; nome: string; cargo: string | null; area_nome: string | null };
+type AtivoResumo = { tipo_ativo: string; ativo_id: string; nome: string; area_id: string | null; area_nome: string | null; status: string; papel?: string };
+type PessoaResumo = { id: string; nome: string; cargo: string | null; area_nome: string | null; total: number };
+
+const MENSAGEM: Record<string, string> = {
+  pessoa_inelegivel: 'Essa pessoa não tem o perfil exigido para o papel nessa área.',
+  ativo_ja_tem_dono: 'O ativo já tem Dono.',
+  responsavel_ja_atribuido: 'Essa pessoa já tem esse papel no ativo.',
+  ativo_inativo: 'Ativo inativo não recebe novos responsáveis.',
+  acesso_negado: 'Você não tem permissão para alterar os responsáveis desse ativo.',
+};
+const mensagem = (e: unknown) =>
+  e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
+
+/** Painel de responsáveis de um ativo. `editavel` = o usuário pode editar o ativo. */
+export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: string; id: string; editavel: boolean; aoMudar?: () => void }) {
+  const [lista, setLista] = useState<Responsavel[]>([]);
+  const [papel, setPapel] = useState('DONO');
+  const [candidatos, setCandidatos] = useState<Candidato[]>([]);
+  const [pessoa, setPessoa] = useState('');
+  const [aviso, setAviso] = useState<string | null>(null);
+  const ativo = `tipo_ativo=${tipo}&ativo_id=${encodeURIComponent(id)}`;
+
+  const carregar = useCallback(async () => {
+    try {
+      setLista(await apiAutenticada<Responsavel[]>(`/api/v1/responsaveis?${ativo}`));
+    } catch (e) {
+      setAviso(mensagem(e));
+    }
+  }, [ativo]);
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+  useEffect(() => {
+    if (!editavel) return;
+    setPessoa('');
+    apiAutenticada<Candidato[]>(`/api/v1/responsaveis/candidatos?${ativo}&papel=${papel}`)
+      .then(setCandidatos)
+      .catch((e) => setAviso(mensagem(e)));
+  }, [ativo, papel, editavel]);
+
+  const dono = lista.find((r) => r.papel === 'DONO');
+  const enviar = async (metodo: 'POST' | 'DELETE', corpo: Record<string, unknown>) => {
+    setAviso(null);
+    try {
+      setLista(await apiAutenticada<Responsavel[]>('/api/v1/responsaveis', { metodo, corpo: { tipo_ativo: tipo, ativo_id: id, ...corpo } }));
+      setPessoa('');
+      aoMudar?.();
+    } catch (e) {
+      setAviso(mensagem(e));
+    }
+  };
+  const atribuir = () => {
+    if (!pessoa) return;
+    const troca = papel === 'DONO' && dono;
+    if (troca && !window.confirm(`Substituir ${dono.nome} como Dono?`)) return;
+    enviar('POST', { pessoa_id: pessoa, papel, substituir: Boolean(troca) });
+  };
+
+  return (
+    <section className="largo" aria-label="Responsáveis">
+      <h3>Responsáveis</h3>
+      {aviso && (
+        <p className="aviso erro" role="alert">
+          {aviso}
+        </p>
+      )}
+      {lista.length === 0 ? (
+        <p className="ajuda">Nenhum responsável atribuído.</p>
+      ) : (
+        <ul>
+          {lista.map((r) => (
+            <li key={`${r.papel}-${r.pessoa_id}`}>
+              <strong>{PAPEL[r.papel] ?? r.papel}:</strong> {r.nome}
+              {r.cargo ? ` (${r.cargo})` : ''}{' '}
+              {editavel && (
+                <button type="button" className="neutro" onClick={() => enviar('DELETE', { pessoa_id: r.pessoa_id, papel: r.papel })}>
+                  Remover
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {editavel && (
+        <div className="formulario">
+          <label>
+            Papel
+            <select value={papel} onChange={(e) => setPapel(e.target.value)}>
+              {Object.entries(PAPEL).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Pessoa
+            <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
+              <option value="">{candidatos.length ? 'Escolha' : 'Ninguém com o perfil exigido'}</option>
+              {candidatos.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                  {c.area_nome ? ` · ${c.area_nome}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="acoes">
+            <button type="button" disabled={!pessoa} onClick={atribuir}>
+              {papel === 'DONO' && dono ? 'Substituir Dono' : 'Atribuir'}
+            </button>
+          </div>
+          <p className="ajuda">Dono e Curador precisam ter o perfil correspondente na área do ativo. O ativo tem um único Dono.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** Página Governança: ativos sem Dono e visão por pessoa (#25). */
+export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string }) {
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [filtro, setFiltro] = useState({ tipo_ativo: '', area_id: '' });
+  const [semDono, setSemDono] = useState<AtivoResumo[]>([]);
+  const [pessoas, setPessoas] = useState<PessoaResumo[]>([]);
+  const [pessoa, setPessoa] = useState(meuId);
+  const [daPessoa, setDaPessoa] = useState<AtivoResumo[]>([]);
+  const [aberto, setAberto] = useState<AtivoResumo | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  const carregar = useCallback(async () => {
+    const q = new URLSearchParams(Object.entries(filtro).filter(([, v]) => v));
+    try {
+      const [s, p, d] = await Promise.all([
+        apiAutenticada<AtivoResumo[]>(`/api/v1/responsaveis/sem-dono?${q}`),
+        apiAutenticada<PessoaResumo[]>('/api/v1/responsaveis/pessoas'),
+        pessoa ? apiAutenticada<AtivoResumo[]>(`/api/v1/responsaveis/pessoa/${encodeURIComponent(pessoa)}`) : Promise.resolve([]),
+      ]);
+      setSemDono(s);
+      setPessoas(p);
+      setDaPessoa(d);
+    } catch (e) {
+      setAviso(mensagem(e));
+    }
+  }, [filtro, pessoa]);
+  useEffect(() => {
+    apiAutenticada<Area[]>('/api/v1/areas')
+      .then(setAreas)
+      .catch((e) => setAviso(mensagem(e)));
+  }, []);
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  const gerenciar = (a: AtivoResumo) => (
+    <button type="button" className="neutro" onClick={() => setAberto(a)}>
+      {podeEscrever(perfis, a.area_id ?? undefined) ? 'Responsáveis' : 'Ver'}
+    </button>
+  );
+  const tabela = (linhas: AtivoResumo[], vazio: string, comPapel: boolean) => (
+    <div className="tabela">
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo</th>
+            <th>Nome</th>
+            <th>Área</th>
+            {comPapel && <th>Papel</th>}
+            <th>Situação</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {linhas.length === 0 && (
+            <tr>
+              <td colSpan={comPapel ? 6 : 5}>{vazio}</td>
+            </tr>
+          )}
+          {linhas.map((a) => (
+            <tr key={`${a.tipo_ativo}-${a.ativo_id}-${a.papel ?? ''}`}>
+              <td>{TIPO_ATIVO[a.tipo_ativo] ?? a.tipo_ativo}</td>
+              <td>{a.nome}</td>
+              <td>{a.area_nome ?? '—'}</td>
+              {comPapel && <td>{PAPEL[a.papel ?? ''] ?? a.papel}</td>}
+              <td>{STATUS[a.status] ?? a.status}</td>
+              <td className="acoes">{gerenciar(a)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <>
+      {aviso && (
+        <p className="aviso erro" role="alert">
+          {aviso}
+        </p>
+      )}
+
+      {aberto && (
+        <div className="formulario painel">
+          <h2>
+            {TIPO_ATIVO[aberto.tipo_ativo]}: {aberto.nome}
+          </h2>
+          <ResponsaveisAtivo
+            tipo={aberto.tipo_ativo}
+            id={aberto.ativo_id}
+            editavel={podeEscrever(perfis, aberto.area_id ?? undefined)}
+            aoMudar={carregar}
+          />
+          <div className="acoes">
+            <button type="button" className="neutro" onClick={() => setAberto(null)}>
+              Fechar
+            </button>
+          </div>
+        </div>
+      )}
+
+      <section className="painel">
+        <h2>Ativos sem Dono ({semDono.length})</h2>
+        <div className="formulario">
+          <label>
+            Tipo
+            <select value={filtro.tipo_ativo} onChange={(e) => setFiltro({ ...filtro, tipo_ativo: e.target.value })}>
+              <option value="">Todos</option>
+              {Object.entries(TIPO_ATIVO).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Área
+            <select value={filtro.area_id} onChange={(e) => setFiltro({ ...filtro, area_id: e.target.value })}>
+              <option value="">Todas</option>
+              {areas.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {tabela(semDono, 'Todos os ativos têm Dono.', false)}
+      </section>
+
+      <section className="painel">
+        <h2>Visão por pessoa</h2>
+        <div className="formulario">
+          <label>
+            Pessoa
+            <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
+              {!pessoas.some((p) => p.id === meuId) && <option value={meuId}>Eu</option>}
+              {pessoas.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.id === meuId ? `${p.nome} (eu)` : p.nome}
+                  {p.area_nome ? ` · ${p.area_nome}` : ''} ({p.total})
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        {tabela(daPessoa, 'Nenhum ativo sob responsabilidade dessa pessoa.', true)}
+      </section>
+    </>
+  );
+}

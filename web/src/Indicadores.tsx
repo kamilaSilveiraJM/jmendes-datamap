@@ -1,5 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
+import { useParametroRota } from './navegacao';
+import { ResponsaveisAtivo } from './Responsaveis';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
@@ -62,6 +64,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', todos: false });
+  const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
   const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
   const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
@@ -78,12 +81,13 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     if (filtro.area_id) q.set('area_id', filtro.area_id);
     if (filtro.consumidor_area_id) q.set('consumidor_area_id', filtro.consumidor_area_id);
     if (filtro.todos) q.set('ativo', 'todos');
+    if (dadoFiltro) q.set('dado_id', dadoFiltro);
     try {
       setLista(await apiAutenticada<Indicador[]>(`/api/v1/indicadores?${q}`));
     } catch (e) {
       setAviso({ tipo: 'erro', texto: mensagem(e) });
     }
-  }, [filtro]);
+  }, [filtro, dadoFiltro]);
 
   useEffect(() => {
     Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
@@ -98,11 +102,14 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     return () => clearTimeout(t);
   }, [carregar]);
 
-  const editar = (i: Indicador) => {
-    setPendencias([]);
-    apiAutenticada<{ pendencias: string[] }>(`/api/v1/indicadores/${i.id}/pendencias`)
+  const atualizarPendencias = (id: string) =>
+    apiAutenticada<{ pendencias: string[] }>(`/api/v1/indicadores/${id}/pendencias`)
       .then((r) => setPendencias(r.pendencias))
       .catch(() => {}); // só informativo
+
+  const editar = (i: Indicador) => {
+    setPendencias([]);
+    atualizarPendencias(i.id);
     setForm({
       id: i.id,
       nome: i.nome,
@@ -157,6 +164,12 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         </p>
       )}
 
+      {dadoFiltro && (
+        <p className="aviso ok">
+          Mostrando só os indicadores que usam o dado escolhido. <a href="#/indicadores">Mostrar todos</a>
+        </p>
+      )}
+
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar indicador' : 'Novo indicador'}</h2>
@@ -200,6 +213,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               Ativo
             </label>
           )}
+          {form.id && <ResponsaveisAtivo tipo="INDICADOR" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
@@ -499,6 +513,7 @@ function DadosDoIndicador({
     <section className="painel gerenciar" aria-label={`Dados de ${indicador.nome}`}>
       <div className="titulo-painel">
         <h2>Dados que compõem: {indicador.nome}</h2>
+        <a href={`#/dados?indicador_id=${indicador.id}`}>Abrir na tela de Dados</a>
         <button type="button" className="neutro" onClick={fechar}>
           Fechar
         </button>

@@ -91,6 +91,12 @@ export function rotasDados() {
         params.push(v);
       }
     }
+    // RF-DAD-002: dados que compõem um indicador.
+    const indicador = c.req.query('indicador_id');
+    if (indicador) {
+      filtros.push('EXISTS (SELECT 1 FROM indicador_dado x WHERE x.dado_id = d.id AND x.indicador_id = ?)');
+      params.push(indicador);
+    }
     if (c.req.query('ativo') !== 'todos') filtros.push('d.ativo = 1');
     const q = c.req.query('q')?.trim();
     if (q) {
@@ -107,6 +113,19 @@ export function rotasDados() {
     const d = await buscar(c.env.DB, c.req.param('id'));
     if (!d) throw naoEncontrado();
     return c.json(d);
+  });
+
+  // RF-DAD-002: navegação dado → indicadores (o inverso está em /indicadores/:id/dados).
+  r.get('/:id/indicadores', async (c) => {
+    const db = c.env.DB;
+    if (!(await db.prepare('SELECT 1 FROM dado WHERE id = ?').bind(c.req.param('id')).first())) throw naoEncontrado();
+    const { results } = await db
+      .prepare(
+        'SELECT i.id, i.nome, i.area_id, a.nome AS area_nome, i.criticidade, i.status, i.ativo FROM indicador_dado x JOIN indicador i ON i.id = x.indicador_id LEFT JOIN area a ON a.id = i.area_id WHERE x.dado_id = ? ORDER BY i.nome COLLATE NOCASE',
+      )
+      .bind(c.req.param('id'))
+      .all();
+    return c.json(results);
   });
 
   r.get('/:id/pendencias', async (c) => c.json({ pendencias: await pendenciasDado(c.env.DB, c.req.param('id')) }));
