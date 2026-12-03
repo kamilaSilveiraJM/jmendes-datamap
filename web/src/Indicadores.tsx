@@ -1,9 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 
-type Perfil = { perfil: string; area_id: string | null };
-type Area = { id: string; nome: string };
-type ItemLista = { lista: string; codigo: string; rotulo: string };
+export type Perfil = { perfil: string; area_id: string | null };
+export type Area = { id: string; nome: string };
+export type ItemLista = { lista: string; codigo: string; rotulo: string };
 type Indicador = {
   id: string;
   nome: string;
@@ -21,11 +21,11 @@ type Indicador = {
 
 // Mesma regra da API (api/src/indicadores.ts); a API é quem decide de fato.
 const ESCRITA = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
-const podeEscrever = (perfis: Perfil[], areaId?: string) =>
+export const podeEscrever = (perfis: Perfil[], areaId?: string) =>
   perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
+export const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 
-const STATUS: Record<string, string> = {
+export const STATUS: Record<string, string> = {
   RASCUNHO: 'Rascunho',
   SUBMETIDO: 'Submetido',
   EM_REVISAO: 'Em revisão',
