@@ -4,6 +4,7 @@ import { Administracao } from './Administracao';
 import { Dados } from './Dados';
 import { Indicadores } from './Indicadores';
 import { MENU, useRota } from './navegacao';
+import { Governanca } from './Responsaveis';
 import { ROTULO_PERFIL } from './perfis';
 
 type Saude = { status: string; produto: string; db: string };
@@ -120,6 +121,8 @@ export function App() {
               <Indicadores perfis={usuario.perfis} />
             ) : pagina.rota === 'dados' && usuario ? (
               <Dados perfis={usuario.perfis} />
+            ) : pagina.rota === 'governanca' && usuario ? (
+              <Governanca perfis={usuario.perfis} meuId={usuario.id} />
             ) : pagina.rota === 'administracao' && usuario ? (
               <Administracao meuId={usuario.id} />
             ) : (
