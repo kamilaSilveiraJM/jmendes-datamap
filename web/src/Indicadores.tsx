@@ -45,10 +45,14 @@ const MENSAGEM: Record<string, string> = {
   indicador_em_fluxo: 'Indicador em aprovação ou publicado não pode ser editado diretamente.',
   area_ja_consumidora: 'Essa área já consta como consumidora.',
   tipo_consumo_invalido: 'Tipo de consumo inválido.',
+  dado_invalido: 'Escolha um dado ativo.',
+  dado_ja_vinculado: 'Esse dado já está relacionado ao indicador.',
   acesso_negado: 'Você não tem permissão para alterar indicadores dessa área.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
+
+const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsável', dados: 'ao menos um dado' };
 
 const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', ativo: true };
 type Form = typeof VAZIO & { id?: string };
@@ -59,6 +63,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', todos: false });
   const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
+  const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
+  const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
@@ -92,7 +98,11 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     return () => clearTimeout(t);
   }, [carregar]);
 
-  const editar = (i: Indicador) =>
+  const editar = (i: Indicador) => {
+    setPendencias([]);
+    apiAutenticada<{ pendencias: string[] }>(`/api/v1/indicadores/${i.id}/pendencias`)
+      .then((r) => setPendencias(r.pendencias))
+      .catch(() => {}); // só informativo
     setForm({
       id: i.id,
       nome: i.nome,
@@ -105,6 +115,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       freq_recertificacao: i.freq_recertificacao ?? '',
       ativo: Boolean(i.ativo),
     });
+  };
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
@@ -150,6 +161,9 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar indicador' : 'Novo indicador'}</h2>
           <p className="ajuda">Só a área e o nome são obrigatórios agora. Os demais campos serão exigidos na submissão para aprovação.</p>
+          {form.id && pendencias.length > 0 && (
+            <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>
+          )}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
@@ -264,7 +278,24 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   {i.ativo ? '' : ' (inativo)'}
                 </td>
                 <td className="acoes">
-                  <button type="button" className="neutro" onClick={() => setConsumidoresDe(i)}>
+                  <button
+                    type="button"
+                    className="neutro"
+                    onClick={() => {
+                      setConsumidoresDe(null);
+                      setDadosDe(i);
+                    }}
+                  >
+                    Dados
+                  </button>
+                  <button
+                    type="button"
+                    className="neutro"
+                    onClick={() => {
+                      setDadosDe(null);
+                      setConsumidoresDe(i);
+                    }}
+                  >
                     Consumidores
                   </button>
                   {podeEscrever(perfis, i.area_id) && EDITAVEL.includes(i.status) && (
@@ -278,6 +309,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+
+      {dadosDe && (
+        <DadosDoIndicador
+          key={dadosDe.id}
+          indicador={dadosDe}
+          editavel={podeEscrever(perfis, dadosDe.area_id) && EDITAVEL.includes(dadosDe.status)}
+          rotulo={rotulo}
+          avisar={setAviso}
+          fechar={() => setDadosDe(null)}
+        />
+      )}
 
       {consumidoresDe && (
         <Consumidores
@@ -400,6 +442,103 @@ function Consumidores({
           {selecao('frequencia', 'frequencia', 'Frequência de consumo')}
           <div className="acoes">
             <button type="submit">Incluir</button>
+          </div>
+        </form>
+      )}
+    </section>
+  );
+}
+
+type DadoVinculado = { id: string; nome: string; area_nome: string | null; criticidade: string | null; lgpd: string | null; ativo: number };
+
+/** Dados que compõem o indicador (#15, RF-IND-002); ≥1 dado exigido na submissão (RN-IND-005). */
+function DadosDoIndicador({
+  indicador,
+  editavel,
+  rotulo,
+  avisar,
+  fechar,
+}: {
+  indicador: Indicador;
+  editavel: boolean;
+  rotulo: (l: string, codigo: string | null) => string;
+  avisar: (a: { tipo: 'erro' | 'ok'; texto: string }) => void;
+  fechar: () => void;
+}) {
+  const [itens, setItens] = useState<DadoVinculado[]>([]);
+  const [disponiveis, setDisponiveis] = useState<DadoVinculado[]>([]);
+  const [escolhido, setEscolhido] = useState('');
+  const base = `/api/v1/indicadores/${indicador.id}/dados`;
+
+  const carregar = useCallback(async () => setItens(await apiAutenticada<DadoVinculado[]>(base)), [base]);
+  useEffect(() => {
+    carregar().catch((e) => avisar({ tipo: 'erro', texto: mensagem(e) }));
+  }, [carregar, avisar]);
+  useEffect(() => {
+    if (editavel) apiAutenticada<DadoVinculado[]>('/api/v1/dados').then(setDisponiveis).catch(() => {});
+  }, [editavel]);
+
+  const rodar = async (acao: () => Promise<unknown>, texto: string) => {
+    try {
+      await acao();
+      avisar({ tipo: 'ok', texto });
+      await carregar();
+      return true;
+    } catch (e) {
+      avisar({ tipo: 'erro', texto: mensagem(e) });
+      return false;
+    }
+  };
+  const incluir = async (e: FormEvent) => {
+    e.preventDefault();
+    if (await rodar(() => apiAutenticada(base, { metodo: 'POST', corpo: { dado_id: escolhido } }), 'Dado relacionado.')) setEscolhido('');
+  };
+  const livres = disponiveis.filter((d) => !itens.some((i) => i.id === d.id));
+
+  return (
+    <section className="painel gerenciar" aria-label={`Dados de ${indicador.nome}`}>
+      <div className="titulo-painel">
+        <h2>Dados que compõem: {indicador.nome}</h2>
+        <button type="button" className="neutro" onClick={fechar}>
+          Fechar
+        </button>
+      </div>
+      <ul className="vinculos">
+        {itens.length === 0 && <li>Nenhum dado relacionado. Ao menos um será exigido na submissão.</li>}
+        {itens.map((d) => (
+          <li key={d.id}>
+            <span>
+              <strong>{d.nome}</strong> — {d.area_nome ?? '—'}, criticidade {rotulo('criticidade', d.criticidade)}, LGPD {rotulo('lgpd', d.lgpd)}
+              {d.ativo ? '' : ' (inativo)'}
+            </span>
+            {editavel && (
+              <button
+                type="button"
+                className="neutro"
+                aria-label={`Remover ${d.nome}`}
+                onClick={() => rodar(() => apiAutenticada(`${base}/${d.id}`, { metodo: 'DELETE' }), 'Dado removido do indicador.')}
+              >
+                Remover
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {editavel && livres.length > 0 && (
+        <form className="formulario" onSubmit={incluir}>
+          <label>
+            Dado
+            <select required value={escolhido} onChange={(e) => setEscolhido(e.target.value)}>
+              <option value="">Escolha</option>
+              {livres.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome} ({d.area_nome ?? '—'})
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="acoes">
+            <button type="submit">Relacionar</button>
           </div>
         </form>
       )}

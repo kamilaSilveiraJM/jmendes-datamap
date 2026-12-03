@@ -11,6 +11,8 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Área obrigatória já no rascunho; demais obrigatórios só na submissão (AV-08, #26).
  * - Edição só em RASCUNHO/DEVOLVIDO; item em fluxo ou publicado muda via workflow/revisão (#26/#27).
  * - Sem exclusão: inativar.
+ * - Dados que compõem o indicador (#15, RF-IND-002): dado ativo de qualquer área; ≥1 dado
+ *   e ≥1 responsável exigidos na submissão (RN-IND-004/005, AV-08/AV-12), via `pendenciasIndicador`.
  */
 
 export const PERFIS_ESCRITA: readonly Perfil[] = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
@@ -62,6 +64,18 @@ async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar =
     .bind(areaId, ignorar)
     .all<{ nome: string }>();
   if (results.some((i) => chaveNome(i.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
+}
+
+/** O que falta para submeter o indicador: ≥1 responsável de qualquer papel (RN-IND-004, AV-12) e ≥1 dado ativo (RN-IND-005). Usado pelo workflow (#26). */
+export async function pendenciasIndicador(db: D1Database, id: string): Promise<string[]> {
+  if (!(await db.prepare('SELECT 1 FROM indicador WHERE id = ?').bind(id).first())) throw naoEncontrado();
+  const contar = (sql: string) => db.prepare(sql).bind(id).first<{ n: number }>().then((r) => r?.n ?? 0);
+  const resp = await contar("SELECT COUNT(*) AS n FROM ativo_responsavel WHERE tipo_ativo = 'INDICADOR' AND ativo_id = ?");
+  const dados = await contar('SELECT COUNT(*) AS n FROM indicador_dado x JOIN dado d ON d.id = x.dado_id WHERE x.indicador_id = ? AND d.ativo = 1');
+  const faltam: string[] = [];
+  if (!resp) faltam.push('responsavel');
+  if (!dados) faltam.push('dados');
+  return faltam;
 }
 
 export function rotasIndicadores() {
@@ -215,6 +229,48 @@ export function rotasIndicadores() {
     await db.batch([
       db.prepare('DELETE FROM indicador_consumidor WHERE indicador_id = ? AND area_id = ?').bind(ind.id, c.req.param('area')),
       auditar(db, usuario.id, 'EXCLUSAO', 'INDICADOR_CONSUMIDOR', ind.id, antes, null),
+    ]);
+    return c.body(null, 204);
+  });
+
+  r.get('/:id/pendencias', async (c) => c.json({ pendencias: await pendenciasIndicador(c.env.DB, c.req.param('id')) }));
+
+  // ===== Dados que compõem o indicador (#15, RF-IND-002) =====
+  const SELECT_DADO =
+    'SELECT d.id, d.nome, d.area_id, a.nome AS area_nome, d.criticidade, d.lgpd, d.status, d.ativo FROM indicador_dado x JOIN dado d ON d.id = x.dado_id LEFT JOIN area a ON a.id = d.area_id';
+
+  r.get('/:id/dados', async (c) => {
+    const db = c.env.DB;
+    if (!(await db.prepare('SELECT 1 FROM indicador WHERE id = ?').bind(c.req.param('id')).first())) throw naoEncontrado();
+    const { results } = await db.prepare(`${SELECT_DADO} WHERE x.indicador_id = ? ORDER BY d.nome COLLATE NOCASE`).bind(c.req.param('id')).all();
+    return c.json(results);
+  });
+
+  r.post('/:id/dados', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const ind = await paraEscrita(db, usuario, c.req.param('id'));
+    const dadoId = texto((await corpo(c.req.raw)).dado_id, 'dado_id', { obrigatorio: true, max: 64 }) as string;
+    const dado = await db.prepare('SELECT ativo FROM dado WHERE id = ?').bind(dadoId).first<{ ativo: number }>();
+    if (!dado?.ativo) throw invalido('dado_invalido');
+    if (await db.prepare('SELECT 1 FROM indicador_dado WHERE indicador_id = ? AND dado_id = ?').bind(ind.id, dadoId).first()) throw conflito('dado_ja_vinculado');
+    const vinculo = { indicador_id: ind.id, dado_id: dadoId };
+    await db.batch([
+      db.prepare('INSERT INTO indicador_dado (indicador_id, dado_id) VALUES (?, ?)').bind(ind.id, dadoId),
+      auditar(db, usuario.id, 'INCLUSAO', 'INDICADOR_DADO', ind.id, null, vinculo),
+    ]);
+    return c.json(await db.prepare(`${SELECT_DADO} WHERE x.indicador_id = ? AND x.dado_id = ?`).bind(ind.id, dadoId).first(), 201);
+  });
+
+  r.delete('/:id/dados/:dado', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const ind = await paraEscrita(db, usuario, c.req.param('id'));
+    const vinculo = { indicador_id: ind.id, dado_id: c.req.param('dado') };
+    if (!(await db.prepare('SELECT 1 FROM indicador_dado WHERE indicador_id = ? AND dado_id = ?').bind(ind.id, vinculo.dado_id).first())) throw naoEncontrado();
+    await db.batch([
+      db.prepare('DELETE FROM indicador_dado WHERE indicador_id = ? AND dado_id = ?').bind(ind.id, vinculo.dado_id),
+      auditar(db, usuario.id, 'EXCLUSAO', 'INDICADOR_DADO', ind.id, vinculo, null),
     ]);
     return c.body(null, 204);
   });
