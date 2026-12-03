@@ -53,7 +53,8 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | RN-IND-007 consumidor não repetido | PK composta |
 | Cadastro de dado (#17) | Nome único por área (AV-26 decidida; índice `ux_dado_area_nome`, migration 0006, e comparação acentuada na API); mesmas permissões e fluxo do indicador; Dono, Curador, criticidade e LGPD conferidos na submissão (`GET /dados/:id/pendencias`; LGPD conforme `exigir_lgpd_na_submissao`, AV-05); fonte oficial em `dado_sistema` (#20) |
 | Responsáveis por ativo (#25) | Decidido em 03/12/2026: atribui/remove quem edita o ativo (Curador, Dono ou Entrevistador da área, ou global, e Admin); **um único Dono** (índice parcial `ux_ativo_responsavel_dono`, migration 0007; troca com `substituir: true`), Curadores e Técnicos sem limite; Dono/Curador precisam ter o perfil na área do ativo ou global, Técnico qualquer pessoa ativa; troca permitida em qualquer situação, sempre auditada. Consulta por ativo, por pessoa e ativos sem Dono (`/responsaveis`), sem expor e-mail |
-| RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08) |
+| RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08): área obrigatória já no rascunho; ≥1 responsável de qualquer papel (AV-12) e ≥1 dado ativo conferidos por `GET /indicadores/:id/pendencias` (#15), aplicados pelo workflow (#26) |
+| RF-IND-002 dados do indicador (#15) | `indicador_dado` (PK composta, sem repetição); dado ativo de qualquer área; mesma regra de escrita do indicador; inclusão e remoção auditadas |
 | RN-DAD-001..004 (Dono, Curador, criticidade, LGPD) | API na submissão; LGPD ativável por `exigir_lgpd_na_submissao` (AV-05) |
 | RN-SIS-001/002 | API na submissão |
 | RN-WKF-001/002 (só Dono aprova, só Curador submete) | API (papel em `ativo_responsavel` + `pessoa_perfil`) |
