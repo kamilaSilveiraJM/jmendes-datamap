@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
+import { ResponsaveisAtivo } from './Responsaveis';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
@@ -101,11 +102,14 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     return () => clearTimeout(t);
   }, [carregar]);
 
-  const editar = (i: Indicador) => {
-    setPendencias([]);
-    apiAutenticada<{ pendencias: string[] }>(`/api/v1/indicadores/${i.id}/pendencias`)
+  const atualizarPendencias = (id: string) =>
+    apiAutenticada<{ pendencias: string[] }>(`/api/v1/indicadores/${id}/pendencias`)
       .then((r) => setPendencias(r.pendencias))
       .catch(() => {}); // só informativo
+
+  const editar = (i: Indicador) => {
+    setPendencias([]);
+    atualizarPendencias(i.id);
     setForm({
       id: i.id,
       nome: i.nome,
@@ -209,6 +213,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               Ativo
             </label>
           )}
+          {form.id && <ResponsaveisAtivo tipo="INDICADOR" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
