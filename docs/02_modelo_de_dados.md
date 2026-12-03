@@ -81,4 +81,4 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | AV-26 | Unicidade de Dado, Sistema e Planilha (BRD só define para Indicador). **Dado: nome único por área (decidido em #17)**; Sistema e Planilha seguem em aberto |
 | AV-27 | Cardinalidade Processo↔Dado: BRD exige 1 processo por dado; um dado pode servir a vários processos? |
 | AV-28 | Regra (premissa/exceção) do TAP não está no BRD: confirmar se entra no MVP |
-| AV-24 | **POC concluída (#9, `docs/poc_d1.md`):** D1 mantido. Grafo deve usar tabela de arestas materializada e indexada (a CTE sobre a view leva ~750 ms com 50 mil ativos); falta confirmar o volume real |
+| AV-24 | **POC concluída (#9, `docs/poc_d1.md`):** D1 mantido. Grafo deve usar tabela de arestas materializada e indexada (a CTE sobre a view leva ~750 ms com 50 mil ativos). **Resolvido (03/12/2026):** volume do RH (27/11/2026): 39 indicadores, 200 dados, 11 sistemas, 32 planilhas e 25 dashboards (~300 ativos) |
