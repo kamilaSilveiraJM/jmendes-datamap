@@ -1,6 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { ResponsaveisAtivo } from './Responsaveis';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
 const CLASSIFICACAO = [
@@ -89,8 +90,12 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       ativo: Boolean(d.ativo),
     });
     setPendencias([]);
+    await atualizarPendencias(d.id);
+  };
+
+  const atualizarPendencias = async (id: string) => {
     try {
-      setPendencias((await apiAutenticada<{ pendencias: string[] }>(`/api/v1/dados/${d.id}/pendencias`)).pendencias);
+      setPendencias((await apiAutenticada<{ pendencias: string[] }>(`/api/v1/dados/${id}/pendencias`)).pendencias);
     } catch {
       // pendências são só informativas
     }
@@ -182,6 +187,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               Ativo
             </label>
           )}
+          {form.id && <ResponsaveisAtivo tipo="DADO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
