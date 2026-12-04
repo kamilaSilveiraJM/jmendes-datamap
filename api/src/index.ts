@@ -5,6 +5,7 @@ import { rotasAdmin } from './admin';
 import { autenticar } from './auth';
 import { rotasDados } from './dados';
 import { rotasIndicadores } from './indicadores';
+import { rotasPesquisa } from './pesquisa';
 import { rotasResponsaveis } from './responsaveis';
 import type { AppEnv } from './tipos';
 
@@ -52,6 +53,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/admin', rotasAdmin());
   v1.route('/indicadores', rotasIndicadores());
   v1.route('/dados', rotasDados());
+  v1.route('/pesquisa', rotasPesquisa());
   v1.route('/responsaveis', rotasResponsaveis());
   // Áreas ativas, para filtros e formulários (qualquer usuário autenticado).
   v1.get('/areas', async (c) => {

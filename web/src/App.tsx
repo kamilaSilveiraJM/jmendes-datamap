@@ -4,6 +4,7 @@ import { Administracao } from './Administracao';
 import { Dados } from './Dados';
 import { Indicadores } from './Indicadores';
 import { MENU, useRota } from './navegacao';
+import { Pesquisa } from './Pesquisa';
 import { Governanca } from './Responsaveis';
 import { ROTULO_PERFIL } from './perfis';
 
@@ -117,6 +118,8 @@ export function App() {
                   </p>
                 )}
               </section>
+            ) : pagina.rota === 'pesquisa' && usuario ? (
+              <Pesquisa />
             ) : pagina.rota === 'indicadores' && usuario ? (
               <Indicadores perfis={usuario.perfis} />
             ) : pagina.rota === 'dados' && usuario ? (
