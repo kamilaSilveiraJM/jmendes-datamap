@@ -31,7 +31,7 @@ export async function corpo(req: Request): Promise<Corpo> {
   throw invalido('corpo_invalido');
 }
 
-export const auditar = (db: D1Database, autor: string, acao: 'INCLUSAO' | 'ALTERACAO' | 'EXCLUSAO', tipo: string, id: string, antes: unknown, depois: unknown) =>
+export const auditar = (db: D1Database, autor: string, acao: 'INCLUSAO' | 'ALTERACAO' | 'EXCLUSAO' | 'SUBMISSAO' | 'DEVOLUCAO' | 'APROVACAO' | 'PUBLICACAO', tipo: string, id: string, antes: unknown, depois: unknown) =>
   // tipo_ativo e ativo_id identificam o que mudou; antes/depois em JSON.
   db
     .prepare('INSERT INTO auditoria (id, pessoa_id, acao, tipo_ativo, ativo_id, antes, depois) VALUES (?, ?, ?, ?, ?, ?, ?)')

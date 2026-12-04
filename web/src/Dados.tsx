@@ -3,6 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
 import { ResponsaveisAtivo } from './Responsaveis';
+import { FluxoAtivo } from './Workflow';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
 const CLASSIFICACAO = [
@@ -50,6 +51,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '', todos: false });
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const [indicadoresDe, setIndicadoresDe] = useState<Dado | null>(null);
+  const [fluxoDe, setFluxoDe] = useState<Dado | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -269,6 +271,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   {d.ativo ? '' : ' (inativo)'}
                 </td>
                 <td className="acoes">
+                  <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
+                    Fluxo
+                  </button>
                   <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
                     Indicadores
                   </button>
@@ -283,6 +288,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+      {fluxoDe && (
+        <FluxoAtivo key={fluxoDe.id} tipo="DADO" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />
+      )}
       {indicadoresDe && <IndicadoresDoDado key={indicadoresDe.id} dado={indicadoresDe} avisar={setAviso} fechar={() => setIndicadoresDe(null)} />}
     </>
   );
