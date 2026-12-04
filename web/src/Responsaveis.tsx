@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { FilaAprovacao } from './Workflow';
 
 /** Responsáveis por ativo (#25): Dono (um só), Curadores e Técnicos. */
 
@@ -236,6 +237,8 @@ export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
           </div>
         </div>
       )}
+
+      <FilaAprovacao />
 
       <section className="painel">
         <h2>Ativos sem Dono ({semDono.length})</h2>
