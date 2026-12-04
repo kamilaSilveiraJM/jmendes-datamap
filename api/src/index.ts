@@ -4,6 +4,7 @@ import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { autenticar } from './auth';
 import { rotasDados } from './dados';
+import { rotasGrafo } from './grafo';
 import { rotasIndicadores } from './indicadores';
 import { rotasWorkflow } from './workflow';
 import { rotasPesquisa } from './pesquisa';
@@ -54,6 +55,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/admin', rotasAdmin());
   v1.route('/indicadores', rotasIndicadores());
   v1.route('/dados', rotasDados());
+  v1.route('/grafo', rotasGrafo());
   v1.route('/pesquisa', rotasPesquisa());
   v1.route('/responsaveis', rotasResponsaveis());
   v1.route('/workflow', rotasWorkflow());
