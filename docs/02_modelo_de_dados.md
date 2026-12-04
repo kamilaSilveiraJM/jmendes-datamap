@@ -67,7 +67,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 ## 4. Mapa Corporativo
 
 `vw_grafo_arestas` unifica todas as relações (origem, destino, relação). A API navega de forma **não-direcionada** com profundidade limitada (CTE recursiva, testada).
-**POC #9:** para escala, a API deve ler uma tabela de arestas **materializada e indexada nos dois sentidos** (a criar na #29), com um passo recursivo por sentido; a view segue como fonte de verdade para montar/conferir essa tabela.
+**Implementado na #29:** `GET /api/v1/grafo/{tipo}/{id}?profundidade=1..3&tipos=...` lê `grafo_aresta` (migration 0009), tabela materializada e indexada nos dois sentidos, mantida por 66 gatilhos que espelham as 22 fontes da view (gerados por `scripts/gerar_0009_grafo.py`; teste de consistência garante tabela = view). Um passo recursivo por sentido; só nós ativos, conferidos pela chave primária de cada tabela (a junção com `vw_grafo_nos`, que é uma união, custava até 10× mais); até 500 nós por resposta, os mais próximos primeiro, com aviso `truncado`. Premissas ajustáveis: profundidade padrão 1 e máxima 3. Medido com a carga da POC (50 mil ativos, SQLite local): 0,2 a 35 ms p50, máximo 98 ms no sistema mais conectado.
 **Achado:** `AREA` e `PESSOA` são nós-hub: expandir através deles traz ativos sem relação direta (ex.: um processo só por estar na mesma área). Regra da API: **não atravessar AREA/PESSOA** durante a expansão; eles aparecem como folhas e só expandem por clique explícito.
 
 ## 5. Dados semente

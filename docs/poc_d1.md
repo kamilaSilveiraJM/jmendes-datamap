@@ -89,7 +89,7 @@ O SQLite local foi mais lento que o D1 na variante A. O D1 roda em servidores de
 
 ## 6. Próximos passos
 
-1. **#29 (API do grafo):** criar migration com `grafo_aresta` (tabela + 2 índices + sincronização) no lugar da leitura direta da view e implementar a CTE de 2 passos.
+1. ~~**#29 (API do grafo)**~~ **Feito:** `grafo_aresta` (migration 0009, sincronizada por gatilhos) e CTE de 2 passos; ver `docs/02_modelo_de_dados.md` §4.
 2. **#24 (pesquisa):** busca por prefixo em cada termo e `ORDER BY rank`.
 3. **#44 (desempenho):** repetir este roteiro pela API publicada, com o volume confirmado.
 
