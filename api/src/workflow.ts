@@ -1,0 +1,173 @@
+import { Hono } from 'hono';
+import { pendenciasDado } from './dados';
+import { pendenciasIndicador } from './indicadores';
+import type { AppEnv, Usuario } from './tipos';
+import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, tratarErro } from './validacao';
+
+/**
+ * Workflow de aprovação (#26, RF-WKF-001; AV-07 Devolvido; ADR 008).
+ * Regras decididas pela responsável pelo produto (04/12/2026):
+ * - Curador e Dono são os responsáveis atribuídos ao próprio item (#25); Admin também pode agir.
+ * - Rascunho/Devolvido → Submetido: só o Curador do item, sem pendências (AV-08).
+ *   Além das pendências do item, a submissão exige um Dono atribuído (é quem aprova).
+ * - Submetido → Em revisão (opcional), Devolvido ou Aprovado: só o Dono do item.
+ * - Devolver exige comentário. Quem submeteu não aprova o mesmo item (segregação de funções).
+ * - Aprovar já publica: grava Aprovado e Publicado no histórico e um snapshot em `revisao` (RN-WKF-003).
+ * - Toda transição vai para workflow_evento e auditoria. Alterar item publicado (nova revisão) é a #27.
+ */
+
+const TIPOS = { indicador: 'INDICADOR', dado: 'DADO' } as const;
+type Tipo = (typeof TIPOS)[keyof typeof TIPOS];
+type Item = { id: string; nome: string; status: string; revisao: number; ativo: number } & Record<string, unknown>;
+
+const PENDENCIAS: Record<Tipo, (db: D1Database, id: string) => Promise<string[]>> = {
+  INDICADOR: pendenciasIndicador,
+  DADO: pendenciasDado,
+};
+
+/** Transições: ação → status de origem aceitos, papel exigido e status final. */
+const ACOES = {
+  submeter: { de: ['RASCUNHO', 'DEVOLVIDO'], papel: 'CURADOR', para: 'SUBMETIDO', auditoria: 'SUBMISSAO' },
+  'iniciar-revisao': { de: ['SUBMETIDO'], papel: 'DONO', para: 'EM_REVISAO', auditoria: 'ALTERACAO' },
+  devolver: { de: ['SUBMETIDO', 'EM_REVISAO'], papel: 'DONO', para: 'DEVOLVIDO', auditoria: 'DEVOLUCAO' },
+  aprovar: { de: ['SUBMETIDO', 'EM_REVISAO'], papel: 'DONO', para: 'PUBLICADO', auditoria: 'APROVACAO' },
+} as const;
+type Acao = keyof typeof ACOES;
+
+const eAdmin = (u: Usuario) => u.perfis.some((p) => p.perfil === 'ADMIN');
+
+function lerTipo(v: string): Tipo {
+  const t = TIPOS[v as keyof typeof TIPOS];
+  if (!t) throw naoEncontrado();
+  return t;
+}
+
+async function temPapel(db: D1Database, tipo: Tipo, id: string, pessoaId: string, papel: string) {
+  return Boolean(
+    await db.prepare('SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? AND pessoa_id = ? AND papel = ?').bind(tipo, id, pessoaId, papel).first(),
+  );
+}
+
+/** Snapshot do item publicado com seus vínculos (RN-WKF-003). */
+async function snapshot(db: D1Database, tipo: Tipo, item: Item) {
+  const todos = (sql: string) => db.prepare(sql).bind(item.id).all().then((r) => r.results);
+  const responsaveis = await db
+    .prepare('SELECT pessoa_id, papel FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? ORDER BY papel, pessoa_id')
+    .bind(tipo, item.id)
+    .all()
+    .then((r) => r.results);
+  const extra =
+    tipo === 'INDICADOR'
+      ? {
+          dados: await todos('SELECT dado_id FROM indicador_dado WHERE indicador_id = ? ORDER BY dado_id'),
+          consumidores: await todos('SELECT area_id, tipo_consumo, frequencia FROM indicador_consumidor WHERE indicador_id = ? ORDER BY area_id'),
+        }
+      : { indicadores: await todos('SELECT indicador_id FROM indicador_dado WHERE dado_id = ? ORDER BY indicador_id') };
+  return { item: { ...item, status: 'PUBLICADO' }, responsaveis, ...extra };
+}
+
+export function rotasWorkflow() {
+  const r = new Hono<AppEnv>();
+  r.onError(tratarErro);
+
+  // Fila do usuário: itens aguardando sua aprovação (Dono) ou devolvidos para ajuste (Curador). Admin vê todos.
+  r.get('/fila', async (c) => {
+    const u = c.get('usuario');
+    const admin = eAdmin(u);
+    const responsavel = (tipo: Tipo, papel: string) =>
+      admin ? '1' : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
+    const partes = Object.values(TIPOS).map(
+      (tipo) => `
+      SELECT '${tipo}' AS tipo_ativo, t.id, t.nome, a.nome AS area_nome, t.status, t.atualizado_em
+      FROM ${tipo.toLowerCase()} t LEFT JOIN area a ON a.id = t.area_id
+      WHERE t.ativo = 1 AND (
+        (t.status IN ('SUBMETIDO','EM_REVISAO') AND ${responsavel(tipo, 'DONO')})
+        OR (t.status = 'DEVOLVIDO' AND ${responsavel(tipo, 'CURADOR')})
+      )`,
+    );
+    const st = c.env.DB.prepare(`${partes.join(' UNION ALL ')} ORDER BY atualizado_em LIMIT 500`);
+    const { results } = await (admin ? st : st.bind(u.id)).all();
+    return c.json(results);
+  });
+
+  r.get('/:tipo/:id/historico', async (c) => {
+    const db = c.env.DB;
+    const tipo = lerTipo(c.req.param('tipo'));
+    if (!(await db.prepare(`SELECT 1 FROM ${tipo.toLowerCase()} WHERE id = ?`).bind(c.req.param('id')).first())) throw naoEncontrado();
+    const { results } = await db
+      .prepare(
+        `SELECT w.revisao, w.de_status, w.para_status, w.comentario, w.em, p.nome AS pessoa_nome
+         FROM workflow_evento w JOIN pessoa p ON p.id = w.pessoa_id WHERE w.tipo_ativo = ? AND w.ativo_id = ? ORDER BY w.em, w.rowid`,
+      )
+      .bind(tipo, c.req.param('id'))
+      .all();
+    return c.json(results);
+  });
+
+  r.post('/:tipo/:id/:acao', async (c) => {
+    const db = c.env.DB;
+    const u = c.get('usuario');
+    const tipo = lerTipo(c.req.param('tipo'));
+    const acao = c.req.param('acao') as Acao;
+    const regra = ACOES[acao];
+    if (!regra) throw naoEncontrado();
+    const tabela = tipo.toLowerCase();
+    const item = await db.prepare(`SELECT * FROM ${tabela} WHERE id = ?`).bind(c.req.param('id')).first<Item>();
+    if (!item) throw naoEncontrado();
+    if (!item.ativo) throw conflito('ativo_inativo');
+    if (!eAdmin(u) && !(await temPapel(db, tipo, item.id, u.id, regra.papel))) throw negado();
+    if (!(regra.de as readonly string[]).includes(item.status)) throw conflito('transicao_invalida');
+
+    const b = c.req.header('content-type')?.includes('json') ? await corpo(c.req.raw).catch(() => ({})) : {};
+    const comentario = texto((b as Record<string, unknown>).comentario, 'comentario', { obrigatorio: acao === 'devolver', max: 2000 });
+
+    if (acao === 'submeter') {
+      const pendencias = await PENDENCIAS[tipo](db, item.id);
+      // Quem aprova é o Dono do item: sem Dono, ninguém aprova (indicador só exige "um responsável").
+      if (!pendencias.includes('dono') && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? AND papel = 'DONO'").bind(tipo, item.id).first()))
+        pendencias.push('dono');
+      if (pendencias.length) return c.json({ erro: 'pendencias_na_submissao', pendencias }, 409);
+    }
+    if (acao === 'aprovar') {
+      const sub = await db
+        .prepare("SELECT pessoa_id FROM workflow_evento WHERE tipo_ativo = ? AND ativo_id = ? AND para_status = 'SUBMETIDO' ORDER BY em DESC, rowid DESC LIMIT 1")
+        .bind(tipo, item.id)
+        .first<{ pessoa_id: string }>();
+      if (sub?.pessoa_id === u.id) throw new ErroValidacao(403, 'quem_submeteu_nao_aprova');
+    }
+
+    const evento = (de: string, para: string, coment: string | null) =>
+      db
+        .prepare('INSERT INTO workflow_evento (id, tipo_ativo, ativo_id, revisao, de_status, para_status, pessoa_id, comentario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(crypto.randomUUID(), tipo, item.id, item.revisao, de, para, u.id, coment);
+    const ops: D1PreparedStatement[] = [];
+    if (acao === 'aprovar') {
+      ops.push(
+        evento(item.status, 'APROVADO', comentario),
+        evento('APROVADO', 'PUBLICADO', null),
+        db
+          .prepare('INSERT INTO revisao (id, tipo_ativo, ativo_id, numero, snapshot, criado_por) VALUES (?, ?, ?, ?, ?, ?)')
+          .bind(crypto.randomUUID(), tipo, item.id, item.revisao, JSON.stringify(await snapshot(db, tipo, item)), u.id),
+        db
+          .prepare(
+            `UPDATE ${tabela} SET status = 'PUBLICADO', ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+          )
+          .bind(u.id, item.id),
+        auditar(db, u.id, 'APROVACAO', tipo, item.id, { status: item.status }, { status: 'APROVADO', comentario }),
+        auditar(db, u.id, 'PUBLICACAO', tipo, item.id, { status: 'APROVADO' }, { status: 'PUBLICADO', revisao: item.revisao }),
+      );
+    } else {
+      ops.push(
+        evento(item.status, regra.para, comentario),
+        db
+          .prepare(`UPDATE ${tabela} SET status = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
+          .bind(regra.para, u.id, item.id),
+        auditar(db, u.id, regra.auditoria, tipo, item.id, { status: item.status }, { status: regra.para, comentario }),
+      );
+    }
+    await db.batch(ops);
+    return c.json({ id: item.id, tipo_ativo: tipo, status: regra.para, revisao: item.revisao });
+  });
+
+  return r;
+}
