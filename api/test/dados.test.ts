@@ -58,11 +58,11 @@ describe('dados: permissões', () => {
 });
 
 describe('dados: edição, consulta e pendências', () => {
-  it('edita, inativa e audita antes/depois', async () => {
+  it('edita, inativa e audita antes/depois (inativar conta como exclusão, #27)', async () => {
     const { json } = await criar();
     const r = await amb.chamar('PUT', `/dados/${json.id}`, novo({ nome: 'Admissão', lgpd: 'PESSOAL', ativo: false }));
     expect(r.json).toMatchObject({ nome: 'Admissão', lgpd: 'PESSOAL', ativo: 0 });
-    const aud = amb.db.sql.prepare("SELECT antes FROM auditoria WHERE acao = 'ALTERACAO'").get() as Record<string, string>;
+    const aud = amb.db.sql.prepare("SELECT antes FROM auditoria WHERE acao = 'EXCLUSAO'").get() as Record<string, string>;
     expect(JSON.parse(aud.antes).nome).toBe('Data de admissão');
     expect((await amb.chamar('GET', '/dados')).json).toHaveLength(0);
     expect((await amb.chamar('GET', '/dados?ativo=todos')).json).toHaveLength(1);

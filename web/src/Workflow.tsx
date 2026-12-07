@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { STATUS } from './Indicadores';
+import { CAMPOS } from './Pesquisa';
 
-/** Workflow de aprovação (#26): a API decide quem pode cada ação; a tela mostra as ações cabíveis pela situação. */
+/**
+ * Workflow de aprovação (#26) e revisões/auditoria (#27): a API decide quem pode cada ação;
+ * a tela mostra as ações cabíveis pela situação.
+ */
 
 type Tipo = 'INDICADOR' | 'DADO';
 const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado' };
@@ -20,7 +24,7 @@ const PENDENCIA: Record<string, string> = {
   lgpd: 'classificação LGPD',
 };
 const MENSAGEM: Record<string, string> = {
-  acesso_negado: 'Só o Curador do item submete, e só o Dono do item revisa, devolve ou aprova.',
+  acesso_negado: 'Só o Curador do item submete; só o Dono revisa, devolve ou aprova; Curador ou Dono abrem nova revisão.',
   quem_submeteu_nao_aprova: 'Quem submeteu não pode aprovar o mesmo item.',
   transicao_invalida: 'Essa ação não vale para a situação atual do item.',
   comentario_obrigatorio: 'Escreva o motivo da devolução.',
@@ -67,6 +71,7 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
 
   const emAnalise = status === 'SUBMETIDO' || status === 'EM_REVISAO';
   const editavel = status === 'RASCUNHO' || status === 'DEVOLVIDO';
+  const publicado = status === 'PUBLICADO';
 
   return (
     <section className="painel gerenciar" aria-label={`Fluxo de aprovação de ${nome}`}>
@@ -88,17 +93,17 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
         {historico.map((h) => (
           <li key={`${h.em}-${h.para_status}`}>
             <span>
-              <strong>{STATUS[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
+              Rev. {h.revisao}: <strong>{STATUS[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
               {h.comentario ? `: ${h.comentario}` : ''}
             </span>
           </li>
         ))}
       </ul>
-      {(editavel || emAnalise) && (
+      {(editavel || emAnalise || publicado) && (
         <div className="formulario">
-          {emAnalise && (
+          {(emAnalise || publicado) && (
             <label className="largo">
-              Comentário {status === 'SUBMETIDO' || status === 'EM_REVISAO' ? '(obrigatório para devolver)' : ''}
+              Comentário {emAnalise ? '(obrigatório para devolver)' : '(motivo da nova revisão, opcional)'}
               <textarea maxLength={2000} rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
             </label>
           )}
@@ -123,10 +128,126 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
                 </button>
               </>
             )}
+            {publicado && (
+              <button type="button" onClick={() => agir('nova-revisao', 'Nova revisão aberta: o item voltou a Rascunho para edição.')}>
+                Abrir nova revisão
+              </button>
+            )}
           </div>
         </div>
       )}
+      <RevisoesPublicadas tipo={tipo} id={id} />
+      <AuditoriaAtivo tipo={tipo} id={id} />
     </section>
+  );
+}
+
+type Revisao = { numero: number; criado_em: string; pessoa_nome: string | null };
+const ROTULO_CAMPO: Record<string, string> = {
+  nome: 'Nome',
+  area_id: 'Área',
+  status: 'Situação',
+  revisao: 'Revisão',
+  ativo: 'Ativo',
+  comentario: 'Comentário',
+  responsaveis: 'Responsáveis',
+  removido: 'Removido',
+  dado_id: 'Dado',
+  indicador_id: 'Indicador',
+  tipo_consumo: 'Tipo de consumo',
+  ...Object.fromEntries(CAMPOS.map(([k, t]) => [k, t])),
+};
+const valor = (v: unknown) => (v === null || v === undefined || v === '' ? '—' : typeof v === 'object' ? JSON.stringify(v) : String(v));
+
+/** Versões publicadas (snapshots imutáveis); qualquer usuário consulta. */
+function RevisoesPublicadas({ tipo, id }: { tipo: Tipo; id: string }) {
+  const base = `/api/v1/workflow/${ROTA[tipo]}/${encodeURIComponent(id)}/revisoes`;
+  const [revisoes, setRevisoes] = useState<Revisao[]>([]);
+  const [aberta, setAberta] = useState<{ numero: number; item: Record<string, unknown> } | null>(null);
+  useEffect(() => {
+    apiAutenticada<Revisao[]>(base)
+      .then(setRevisoes)
+      .catch(() => setRevisoes([]));
+  }, [base]);
+  const abrir = async (numero: number) => {
+    if (aberta?.numero === numero) return setAberta(null);
+    const r = await apiAutenticada<{ snapshot: { item: Record<string, unknown> } }>(`${base}/${numero}`).catch(() => null);
+    if (r) setAberta({ numero, item: r.snapshot.item });
+  };
+  if (!revisoes.length) return null;
+  return (
+    <>
+      <h3>Versões publicadas</h3>
+      <ul className="vinculos">
+        {revisoes.map((r) => (
+          <li key={r.numero}>
+            <span>
+              Rev. {r.numero} — aprovada por {r.pessoa_nome ?? '—'}, {new Date(r.criado_em).toLocaleString('pt-BR')}
+            </span>
+            <button type="button" className="link" onClick={() => abrir(r.numero)} aria-expanded={aberta?.numero === r.numero}>
+              {aberta?.numero === r.numero ? 'Ocultar' : 'Ver versão'}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {aberta && (
+        <dl aria-label={`Versão publicada ${aberta.numero}`}>
+          {['nome', ...CAMPOS.map(([k]) => k)]
+            .filter((k) => aberta.item[k] !== undefined && aberta.item[k] !== null && aberta.item[k] !== '')
+            .map((k) => (
+              <div key={k}>
+                <dt>{ROTULO_CAMPO[k] ?? k}</dt>
+                <dd>{valor(aberta.item[k])}</dd>
+              </div>
+            ))}
+        </dl>
+      )}
+    </>
+  );
+}
+
+type RegistroAuditoria = { em: string; acao: string; objeto: string; pessoa_nome: string | null; mudancas: { campo: string; antes: unknown; depois: unknown }[] };
+const ACAO: Record<string, string> = {
+  INCLUSAO: 'Inclusão',
+  ALTERACAO: 'Alteração',
+  EXCLUSAO: 'Exclusão',
+  SUBMISSAO: 'Submissão',
+  DEVOLUCAO: 'Devolução',
+  APROVACAO: 'Aprovação',
+  PUBLICACAO: 'Publicação',
+  IMPORTACAO: 'Importação',
+};
+const OBJETO: Record<string, string> = { INDICADOR_DADO: 'vínculo indicador ↔ dado', INDICADOR_CONSUMIDOR: 'área consumidora' };
+
+/** Auditoria detalhada: só aparece para quem a API autoriza (responsáveis, Admin, Segurança/Privacidade). */
+function AuditoriaAtivo({ tipo, id }: { tipo: Tipo; id: string }) {
+  const [registros, setRegistros] = useState<RegistroAuditoria[] | null>(null);
+  useEffect(() => {
+    apiAutenticada<RegistroAuditoria[]>(`/api/v1/workflow/${ROTA[tipo]}/${encodeURIComponent(id)}/auditoria`)
+      .then(setRegistros)
+      .catch(() => setRegistros(null));
+  }, [tipo, id]);
+  if (!registros) return null;
+  return (
+    <details>
+      <summary>Auditoria de alterações ({registros.length})</summary>
+      <ul className="vinculos">
+        {registros.map((a, i) => (
+          <li key={`${a.em}-${i}`}>
+            <span>
+              <strong>{ACAO[a.acao] ?? a.acao}</strong>
+              {OBJETO[a.objeto] ? ` (${OBJETO[a.objeto]})` : ''} — {a.pessoa_nome ?? '—'}, {new Date(a.em).toLocaleString('pt-BR')}
+              {a.mudancas.length > 0 && (
+                <>
+                  <br />
+                  {a.mudancas.map((m) => `${ROTULO_CAMPO[m.campo] ?? m.campo}: ${valor(m.antes)} → ${valor(m.depois)}`).join('; ')}
+                </>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

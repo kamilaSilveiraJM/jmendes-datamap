@@ -73,11 +73,11 @@ describe('indicadores: cadastro', () => {
 });
 
 describe('indicadores: edição, inativação e consulta', () => {
-  it('edita, inativa e audita antes/depois', async () => {
+  it('edita, inativa e audita antes/depois (inativar conta como exclusão, #27)', async () => {
     const { json } = await criar();
     const r = await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'Rotatividade', ativo: false }));
     expect(r.json).toMatchObject({ nome: 'Rotatividade', ativo: 0 });
-    const aud = amb.db.sql.prepare("SELECT antes, depois FROM auditoria WHERE acao = 'ALTERACAO'").get() as Record<string, string>;
+    const aud = amb.db.sql.prepare("SELECT antes, depois FROM auditoria WHERE acao = 'EXCLUSAO'").get() as Record<string, string>;
     expect(JSON.parse(aud.antes).nome).toBe('Turnover');
     expect(JSON.parse(aud.depois).ativo).toBe(0);
     // Inativo some da lista padrão, mas aparece com ?ativo=todos.
