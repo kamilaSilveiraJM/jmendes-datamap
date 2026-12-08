@@ -15,6 +15,7 @@ import { Indicadores } from './Indicadores';
 import { MENU, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Governanca } from './Responsaveis';
+import { Sistemas } from './Sistemas';
 import { ROTULO_PERFIL } from './perfis';
 
 type Saude = { status: string; produto: string; db: string };
@@ -163,6 +164,8 @@ export function App() {
               <Indicadores perfis={usuario.perfis} />
             ) : pagina.rota === 'dados' && usuario ? (
               <Dados perfis={usuario.perfis} />
+            ) : pagina.rota === 'sistemas' && usuario ? (
+              <Sistemas perfis={usuario.perfis} />
             ) : pagina.rota === 'governanca' && usuario ? (
               <Governanca perfis={usuario.perfis} meuId={usuario.id} />
             ) : pagina.rota === 'administracao' && usuario ? (

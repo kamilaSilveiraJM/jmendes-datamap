@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.1 (08/12/2026).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.2 (08/12/2026, Etapa 1: Sistemas).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -36,9 +36,10 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 | Pesquisa | Encontrar qualquer item, ver a ficha e exportar | Disponível |
 | Indicadores | Cadastrar e manter indicadores | Disponível |
 | Dados | Cadastrar e manter dados de negócio | Disponível |
+| Sistemas | Cadastrar sistemas e ligar dados a eles (origem, destino, consumo, fonte oficial) | Disponível |
 | Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
 | Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
-| Dashboard, Áreas, Sistemas, Processos, Relatórios, Oportunidades | — | *Em breve* |
+| Dashboard, Áreas, Processos, Relatórios, Planilhas, Integrações, Regras, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
 
 ## 5. Situações de um item
 | Situação | Significado | Quem age |
@@ -74,10 +75,25 @@ Na lista, use os botões da linha do indicador:
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
 4. O botão **Indicadores** mostra os indicadores que usam o dado.
+5. O botão **Sistemas** mostra e mantém os sistemas do dado (veja a seção 7.1).
 
 **Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
 
-> O nome de um indicador ou de um dado não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+> O nome de um indicador, dado ou sistema não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+
+## 7.1 Cadastrar um sistema
+1. Menu **Sistemas** → **Novo sistema**.
+2. Preencha **Nome** e **Área proprietária** e clique em **Cadastrar**. O sistema nasce como **Rascunho**.
+3. Com **Editar**, complete: Fabricante, Categoria (ERP, ALFRESCO, HCM), Criticidade, Ciclo de vida, Recertificação e Finalidade.
+4. Registre só metadados: não informe senhas, endereços de acesso ou dados pessoais.
+
+**Para submeter um sistema é preciso:** **Responsável Técnico** e **Dono** (quem aprova). Quem submete é o Curador do sistema.
+
+### Dados do sistema (origem, destino, consumo e fonte oficial)
+- Na tela **Sistemas**, botão **Dados**; ou na tela **Dados**, botão **Sistemas**. Os dois mostram o mesmo vínculo.
+- Escolha o item, o **papel do sistema** (Origem, Destino ou Consumo) e, se for o caso, marque **Fonte oficial**. Um mesmo sistema pode ter mais de um papel para o mesmo dado.
+- Se mais de um sistema for **fonte oficial** do mesmo dado, aparece o aviso **Conflito de fonte oficial**: combine com o Dono qual é a fonte e desmarque as demais. O aviso não impede o fluxo.
+- Os vínculos só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
 ## 8. Responsáveis
 Na lista de Indicadores ou de Dados, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
@@ -156,7 +172,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Sistemas, Processos, Relatórios e dashboards, Planilhas críticas, Mapa corporativo, Importação por planilha Excel e Dashboard executivo. Estas funcionalidades dependem das decisões do workshop de validação.
+Processos, Relatórios e dashboards, Planilhas críticas, Áreas, Mapa corporativo, Importação por planilha Excel e Dashboard executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

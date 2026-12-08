@@ -16,7 +16,7 @@ export const MENU: Pagina[] = [
   { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.', emBreve: 'Etapa 5' },
   { rota: 'indicadores', titulo: 'Indicadores', descricao: 'Indicadores, dados que os compõem e quem os consome.' },
   { rota: 'dados', titulo: 'Dados', descricao: 'Dados de negócio e onde são usados.' },
-  { rota: 'sistemas', titulo: 'Sistemas', descricao: 'Sistemas de origem, destino e consumo dos dados.', emBreve: 'Etapa 1' },
+  { rota: 'sistemas', titulo: 'Sistemas', descricao: 'Sistemas de origem, destino e consumo dos dados.' },
   { rota: 'processos', titulo: 'Processos', descricao: 'Processos que produzem e utilizam informações.', emBreve: 'Etapa 2' },
   { rota: 'relatorios', titulo: 'Relatórios', descricao: 'Relatórios e dashboards publicados.', emBreve: 'Etapa 3' },
   {
