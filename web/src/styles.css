@@ -31,7 +31,10 @@ button.secundario { background: var(--branco); color: var(--azul-turquesa); bord
 .aviso-simulado { border: 1px solid var(--branco); padding: 2px 8px; font-size: 0.85rem; }
 .topo { grid-area: topo; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: var(--azul-turquesa); color: var(--branco); }
 .marca { color: var(--branco); text-decoration: none; font-size: 1.15rem; }
-.sessao { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.busca-topo { margin-left: auto; }
+.busca-topo form { display: flex; gap: 8px; }
+.busca-topo input { font: inherit; width: 260px; padding: 4px 8px; border: 1px solid var(--branco); border-radius: 4px; }
+.sessao { margin-left: 16px; display: flex; align-items: center; gap: 12px; }
 .nome { font-size: 0.95rem; }
 .botao-menu { display: none; border-color: var(--branco); }
 
@@ -53,6 +56,8 @@ button.secundario { background: var(--branco); color: var(--azul-turquesa); bord
   .topo { height: var(--altura-topo); padding: 0 16px; gap: 12px; }
   .botao-menu { display: inline-block; background: transparent; }
   .nome, .aviso-simulado { display: none; }
+  .busca-topo input { width: 120px; }
+  .busca-topo button { display: none; }
   .menu { display: none; }
   .menu.aberto { display: block; }
   .conteudo { padding: 16px; }

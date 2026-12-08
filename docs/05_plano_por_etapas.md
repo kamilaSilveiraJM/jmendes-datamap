@@ -1,6 +1,6 @@
-# Plano de Desenvolvimento por Etapas — J. Mendes DataMap (v1.0)
+# Plano de Desenvolvimento por Etapas — J. Mendes DataMap (v1.1)
 
-Data: 08/12/2026 · Substitui a "Ordem sugerida de construção" de `03_backlog.md`.
+Data: 08/12/2026 · v1.1 (mesmo dia): módulos reestruturados por decisão da responsável pelo produto · Substitui a "Ordem sugerida de construção" de `03_backlog.md`.
 Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo de dados**, um módulo por vez.
 
 ## 1. Regra de avanço (gate por etapa)
@@ -28,54 +28,51 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 | P11 | Manual do usuário atualizado (seção do módulo) |
 | P12 | Aviso "não registre dados pessoais" em campos livres (AV-21) |
 
-## 3. Situação atual (revisão em 08/12/2026)
+## 3. Módulos da aplicação (decisão de 08/12/2026)
 
-**Entregue (main):** fundação (scaffold, CI, deploy, Entra ID/RBAC, UI base), Administração (áreas/gerências, pessoas, perfis, listas, parâmetros), **Indicadores** (#14–16), **Dados** (#17–18), Responsáveis (#25), Workflow (#26), Revisões/auditoria (#27), Pesquisa/ficha/Excel (#24), API do grafo (#29), desempenho (#44), manual v0.1.
+| Menu | Base no banco | Situação |
+|---|---|---|
+| Painel Executivo (página inicial) | `vw_dashboard_resumo` | Ambiente e perfis hoje; números executivos na etapa 11 |
+| Informação | `indicador` (o nome "Indicador" saiu da tela; a base não muda) | Disponível |
+| Dado | `dado` | Disponível |
+| Sistema | `sistema`, `dado_sistema` | Etapa 1 (PR #80) |
+| Planilha | `planilha` e vínculos | Etapa 3 |
+| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 |
+| Áreas | `area` | Etapa 5 |
+| Mapa | `grafo_aresta` (API #29 pronta) | Etapa 6 |
+| Governança | responsáveis, workflow, revisões | Disponível |
+| Oportunidades | `oportunidade` | V2 |
+| Administração | áreas, pessoas, perfis, listas | Disponível |
 
-**Aguardando validação/merge:** PR #75 (troca de responsáveis, #74), PR #76 (`.gitignore` da `.claude/`), PR #77 (login simulado).
-
-**Lacunas na web:**
-
-| Menu | Situação |
-|---|---|
-| Dashboard, Áreas, Sistemas, Processos, Relatórios, Oportunidades | "Em construção" |
-| Planilhas, Integrações, Regras, Mapa | Sem item no menu |
-| Indicador | Faltam `relatorio_origem_id` e vínculos com relatório, processo e planilha (dependem dos módulos) |
-| Dado | Faltam `processo_id` e vínculos com sistema, planilha e integração |
-| Workflow | Só Indicador e Dado |
+- **Pesquisa** saiu do menu e virou a caixa de busca do topo (abre a mesma tela de resultados, ficha e exportação).
+- **Removidos do produto e do banco** (migration 0012): Processo, Integração e Regra, com seus vínculos e o campo "processo" do Dado e da Oportunidade. Relatório deixa de existir como módulo; a tabela `relatorio` passa a guardar o catálogo de Dashboards.
+- Issues encerradas: #21 (Processos), #33 (Integrações), #34 (Regras). AV-02, AV-27 e AV-28 deixam de se aplicar.
 
 ## 4. Etapas
 
-### Etapa 0 — Consolidar o que está pronto
-- Validar e integrar PRs #75, #76, #77.
-- Roteiro: com o login simulado, percorrer Indicadores, Dados, Governança, Pesquisa e Administração por perfil (Admin, Dono, Curador, Consulta).
-- **Decisão pedida:** itens de menu sem tela ficam ocultos até a etapa deles, ou visíveis como "Em breve"?
+### Etapa 0 — Consolidar o que está pronto ✅
+- PRs #75, #76, #77 e #79 integrados; itens sem tela aparecem como "Em breve".
 
-### Etapa 1 — Sistemas (#19, #20)
-- Campos: nome, fabricante, categoria (lista), finalidade, área proprietária, criticidade, ciclo de vida, frequência de recertificação.
-- Obrigatórios na submissão: área proprietária e Responsável Técnico (RN-SIS-001/002).
-- Vínculo Dado ↔ Sistema com papel (origem/destino/consumo) e **fonte oficial**, nas fichas do dado e do sistema.
-- **Decisão pedida:** AV-26 — nome de sistema único (global ou por área)?
+### Etapa 1 — Sistema (#19, #20) — PR #80, aguardando validação
+- Cadastro completo, nome único por área (AV-26), Responsável Técnico na submissão, vínculo Dado ↔ Sistema com papel e fonte oficial (conflito sinalizado).
 
-### Etapa 2 — Processos (#21)
-- Campos: nome, finalidade, área, entradas/saídas, frequência de recertificação.
-- Vínculos: Dado → Processo (`dado.processo_id`), Indicador ↔ Processo, Sistema ↔ Processo.
-- **Decisão pedida:** AV-27 — um dado pertence a um único processo ou a vários?
+### Etapa 2 — Reestruturação dos módulos
+- Menu conforme a seção 3; "Indicador" passa a "Informação" na tela; Pesquisa no topo; Painel Executivo como página inicial; remoção de Processo, Integração e Regra do banco e da API.
 
-### Etapa 3 — Relatórios e Dashboards (#22)
-- Campos: nome, tipo (Dashboard, Relatório…), finalidade, audiência, área, frequência, plataforma (sistema), criticidade.
-- Vínculos: Indicador ↔ Relatório, Relatório ↔ Dado, e o campo "relatório de origem" no indicador.
-
-### Etapa 4 — Planilhas críticas (#23)
+### Etapa 3 — Planilha (#23)
 - Campos: nome, finalidade, área, **localização (somente referência; nunca o conteúdo)**, frequência, criticidade, risco.
-- Vínculos: Dado ↔ Planilha, Indicador ↔ Planilha, Planilha ↔ Sistema.
+- Vínculos: Dado ↔ Planilha, Informação ↔ Planilha, Planilha ↔ Sistema.
 - **Decisão pedida:** AV-26 — unicidade do nome da planilha.
 
+### Etapa 4 — Dashboard (#22)
+- Catálogo de dashboards: nome, finalidade, audiência, área, frequência, plataforma (sistema, ex.: Power BI), criticidade.
+- Vínculos: Informação ↔ Dashboard, Dashboard ↔ Dado, e o campo "dashboard de origem" na informação.
+- **Decisão pedida:** manter o campo "tipo" (ex.: Power BI, Excel, painel web) ou tratar todos como dashboard.
+
 ### Etapa 5 — Áreas (consulta)
-- Tela "Áreas": árvore Gerência → Área e, ao selecionar, os ativos e responsáveis da área. Só leitura (manutenção segue na Administração).
+- Árvore Gerência → Área e, ao selecionar, os ativos e responsáveis da área. Só leitura (manutenção segue na Administração).
 
 ### Etapa 6 — Mapa Corporativo de Informações (#30)
-- Entra depois das etapas 1–4 para já ter todos os tipos de nó do MVP.
 - Iniciar por qualquer ativo (busca), expandir por clique, ficha lateral, filtros por tipo. A API (#29) já existe.
 
 ### Etapa 7 — Importação Excel (#28)
@@ -88,21 +85,20 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 ### Etapas V1 (após o Gate MVP, mesma regra de avanço)
 | Etapa | Módulo | Issue | Decisão pendente |
 |---|---|---|---|
-| 9 | Integrações/fluxos e linhagem (menu + campos + Dado ↔ Integração) | #33 | AV-02 |
-| 10 | Regras relevantes (premissa/regra/exceção) | #34 | AV-28 |
-| 11 | Classificação e riscos (regras de bloqueio por parâmetro) | #32 | AV-05 |
-| 12 | Recertificação e alertas 30/15/5 | #35 | AV-14 |
-| 13 | Dashboard executivo | #36 | — |
-| 14 | Consulta de auditoria; exportação completa e backup | #37, #38 | AV-23 |
-| 15 | Mapa: filtros, caminho, linhagem, impacto | #31 | — |
+| 9 | Classificação e riscos (regras de bloqueio por parâmetro) | #32 | AV-05 |
+| 10 | Recertificação e alertas 30/15/5 | #35 | AV-14 |
+| 11 | Painel Executivo: números do catálogo por área, exportação Excel/PDF | #36 | — |
+| 12 | Consulta de auditoria; exportação completa e backup | #37, #38 | AV-23 |
+| 13 | Mapa: filtros, caminho, linhagem, impacto | #31 | — |
 
 ### Etapas V2
 | Etapa | Módulo | Issue | Decisão pendente |
 |---|---|---|---|
-| 16 | Oportunidades: cadastro, vínculos, classificação, status | #39, #41 | AV-16 |
-| 17 | Prioridade e dashboard do backlog | #40, #42 | AV-10 |
+| 14 | Oportunidades: cadastro, vínculos, classificação, status | #39, #41 | AV-16 |
+| 15 | Prioridade e painel do backlog | #40, #42 | AV-10 |
 
 ## 5. Riscos e premissas
-- **Premissa:** o padrão de tela de Indicadores/Dados é reaproveitado (componentes genéricos de lista, formulário e vínculos) a partir da Etapa 1, reduzindo o esforço das etapas 2–4.
+- **Premissa:** o padrão de tela de Informação/Dado/Sistema é reaproveitado nas etapas 3 e 4.
+- **Premissa:** a tabela `relatorio` e o código interno RELATORIO foram mantidos para o Dashboard; renomear exigiria recriar gatilhos do mapa e da busca sem ganho para o usuário.
 - **Risco:** capacidade compartilhada do desenvolvedor — o gate por etapa evita trabalho parcial acumulado.
 - **Risco:** decisões A Validar travarem a etapa — cada uma é pedida **antes** de iniciar a etapa correspondente.

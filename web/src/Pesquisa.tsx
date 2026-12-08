@@ -1,17 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type ItemLista, STATUS } from './Indicadores';
+import { useParametroRota } from './navegacao';
 
 /** Pesquisa global, filtros, ficha do ativo e exportação Excel (#24). */
 
 const TIPO: Record<string, string> = {
-  INDICADOR: 'Indicador',
+  INDICADOR: 'Informação',
   DADO: 'Dado',
   SISTEMA: 'Sistema',
-  PROCESSO: 'Processo',
-  RELATORIO: 'Relatório',
+  RELATORIO: 'Dashboard',
   PLANILHA: 'Planilha',
-  INTEGRACAO: 'Integração',
   AREA: 'Área',
 };
 const PAPEL: Record<string, string> = { DONO: 'Dono', CURADOR: 'Curador', TECNICO: 'Técnico', RESPONSAVEL: 'Responsável' };
@@ -19,16 +18,13 @@ const RELACAO: Record<string, string> = {
   COMPOSTO_POR: 'composto por',
   CONSUMIDO_POR: 'consumido por',
   EXIBIDO_EM: 'exibido em',
-  APOIA: 'apoia',
   USA_PLANILHA: 'usa planilha',
   ORIGEM: 'origem',
   DESTINO: 'destino',
   CONSUMO: 'consumo',
   ARMAZENADO_EM: 'armazenado em',
-  TRAFEGA_EM: 'trafega em',
   CONSOME: 'consome',
   LIGADA_A: 'ligada a',
-  SUPORTA: 'suporta',
   EXECUTA_EM: 'executa em',
   PERTENCE_A: 'pertence a',
 };
@@ -65,7 +61,9 @@ type Ficha = {
 const mensagem = (e: unknown) => (e instanceof ErroApi ? `Erro na pesquisa (${e.codigo}).` : 'Não foi possível falar com a API.');
 
 export function Pesquisa() {
-  const [filtro, setFiltro] = useState({ q: '', tipo: '', area_id: '', criticidade: '', status: '' });
+  const termo = useParametroRota('q'); // vindo da busca do topo
+  const [filtro, setFiltro] = useState({ q: termo, tipo: '', area_id: '', criticidade: '', status: '' });
+  useEffect(() => setFiltro((f) => ({ ...f, q: termo })), [termo]);
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [limite, setLimite] = useState(200);
   const [areas, setAreas] = useState<Area[]>([]);

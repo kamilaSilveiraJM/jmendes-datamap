@@ -51,7 +51,7 @@ Não há na pasta: modelo de coleta em Excel, lista real de indicadores/sistemas
 | ID | Item | Detalhe | Tratamento proposto (provisório) |
 |---|---|---|---|
 | AV-01 | **Nome do produto** | Seu prompt: "J. Mendes DataMap"; documentos: "JM Conecta DataMap (nome provisório)" | Usar "J. Mendes DataMap" no código/UI, configurável |
-| AV-02 | **Integração como entidade** | Está no TAP e no seu mapa, mas **ausente** da lista de entidades e do mapa do BRD | Incluir como entidade própria |
+| AV-02 | ~~**Integração como entidade**~~ | Está no TAP e no seu mapa, mas **ausente** da lista de entidades e do mapa do BRD | Incluir como entidade própria | **Não se aplica (08/12/2026): Integração saiu do produto.**
 | AV-03 | **Planilha** | BRD a trata como entidade **e** como categoria de Sistema | Entidade própria; remover da categoria de Sistema |
 | AV-04 | **Dashboard vs Relatório** | Seu prompt cita Dashboards; BRD usa "Relatório" (Dashboard Power BI como exemplo) | Entidade "Relatório" com tipo (Dashboard, Relatório gerencial…) |
 | AV-05 | **Fase de classificação LGPD** | BRD exige LGPD obrigatório no Dado (MVP); TAP coloca classificação na V1 | Campo existe no MVP; regras de bloqueio ativadas por parâmetro |
@@ -159,6 +159,8 @@ Capacidade compartilhada do dev (alta) · escopo excessivo / replicar planilha c
 6. Implementação por funcionalidade, sempre via Issue + PR
 
 ## 10. Decisões tomadas e pendentes
+
+**Reestruturação (08/12/2026):** módulos da aplicação passam a ser Painel Executivo, Informação (antigo Indicador), Dado, Sistema, Planilha, Dashboard, Áreas, Mapa, Governança, Oportunidades e Administração; Pesquisa no topo; Processo, Integração e Regra removidos do produto e do banco. Detalhes em `05_plano_por_etapas.md`.
 
 **Tomadas (26/11/2026):** repositório `kamilaSilveiraJM/jmendes-datamap`; Cloudflare como infraestrutura; D1 como banco.
 **Pendentes:** AV-23 (aprovação formal do Cloudflare) e confirmar se o Mapa básico entra já na Onda 1 (AV-19).

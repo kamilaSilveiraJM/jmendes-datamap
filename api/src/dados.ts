@@ -13,8 +13,7 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Área obrigatória já no rascunho; Dono, Curador, criticidade e LGPD só na submissão (AV-08, #26),
  *   conferidos por `pendenciasDado`. LGPD obrigatória conforme o parâmetro exigir_lgpd_na_submissao (AV-05).
  * - Edição só em RASCUNHO/DEVOLVIDO; sem exclusão (inativar).
- * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema;
- *   processo, no módulo de Processos (#21, AV-27).
+ * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema.
  */
 
 const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];

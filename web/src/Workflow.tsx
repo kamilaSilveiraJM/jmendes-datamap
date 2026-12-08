@@ -10,7 +10,7 @@ import { CAMPOS } from './Pesquisa';
 
 type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA';
 const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema' };
-const NOME_TIPO: Record<string, string> = { INDICADOR: 'Indicador', DADO: 'Dado', SISTEMA: 'Sistema' };
+const NOME_TIPO: Record<string, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema' };
 
 type Evento = { revisao: number; de_status: string | null; para_status: string; comentario: string | null; em: string; pessoa_nome: string };
 type ItemFila = { tipo_ativo: Tipo; id: string; nome: string; area_nome: string | null; status: string };
@@ -154,7 +154,7 @@ const ROTULO_CAMPO: Record<string, string> = {
   responsaveis: 'Responsáveis',
   removido: 'Removido',
   dado_id: 'Dado',
-  indicador_id: 'Indicador',
+  indicador_id: 'Informação',
   tipo_consumo: 'Tipo de consumo',
   ...Object.fromEntries(CAMPOS.map(([k, t]) => [k, t])),
 };
@@ -219,7 +219,7 @@ const ACAO: Record<string, string> = {
   IMPORTACAO: 'Importação',
 };
 const OBJETO: Record<string, string> = {
-  INDICADOR_DADO: 'vínculo indicador ↔ dado',
+  INDICADOR_DADO: 'vínculo informação ↔ dado',
   INDICADOR_CONSUMIDOR: 'área consumidora',
   DADO_SISTEMA: 'vínculo dado ↔ sistema',
 };

@@ -154,7 +154,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
 
       {indicadorFiltro && (
         <p className="aviso ok">
-          Mostrando só os dados que compõem o indicador escolhido. <a href="#/dados">Mostrar todos</a>
+          Mostrando só os dados que compõem a informação escolhida. <a href="#/dados">Mostrar todos</a>
         </p>
       )}
 
@@ -289,7 +289,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                     Responsáveis
                   </button>
                   <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
-                    Indicadores
+                    Informações
                   </button>
                   <button type="button" className="neutro" onClick={() => setSistemasDe(d)}>
                     Sistemas
@@ -345,16 +345,16 @@ function IndicadoresDoDado({ dado, avisar, fechar }: { dado: Dado; avisar: (a: {
   }, [dado.id, avisar]);
 
   return (
-    <section className="painel gerenciar" aria-label={`Indicadores que usam ${dado.nome}`}>
+    <section className="painel gerenciar" aria-label={`Informações que usam ${dado.nome}`}>
       <div className="titulo-painel">
-        <h2>Indicadores que usam: {dado.nome}</h2>
-        {itens && itens.length > 0 && <a href={`#/indicadores?dado_id=${dado.id}`}>Abrir na tela de Indicadores</a>}
+        <h2>Informações que usam: {dado.nome}</h2>
+        {itens && itens.length > 0 && <a href={`#/informacoes?dado_id=${dado.id}`}>Abrir na tela de Informação</a>}
         <button type="button" className="neutro" onClick={fechar}>
           Fechar
         </button>
       </div>
       <ul className="vinculos">
-        {itens?.length === 0 && <li>Nenhum indicador usa este dado.</li>}
+        {itens?.length === 0 && <li>Nenhuma informação usa este dado.</li>}
         {itens?.map((i) => (
           <li key={i.id}>
             <span>

@@ -19,15 +19,13 @@ type Papel = (typeof PAPEIS)[number];
 /** Perfil exigido de quem recebe o papel (Técnico não exige perfil). */
 const PERFIL_DO_PAPEL: Partial<Record<Papel, Perfil>> = { DONO: 'DONO', CURADOR: 'CURADOR' };
 
-/** Tipo de ativo → tabela. Integração não tem área própria (só Admin ou perfil global escrevem). */
+/** Tipo de ativo → tabela (Relatório = módulo Dashboard). */
 const TABELA: Record<string, string> = {
   INDICADOR: 'indicador',
   DADO: 'dado',
   SISTEMA: 'sistema',
-  PROCESSO: 'processo',
   RELATORIO: 'relatorio',
   PLANILHA: 'planilha',
-  INTEGRACAO: 'integracao',
 };
 type Ativo = { id: string; nome: string; area_id: string | null; ativo: number };
 
@@ -38,8 +36,7 @@ function lerTipo(v: unknown): string {
 }
 
 async function buscarAtivo(db: D1Database, tipo: string, id: string): Promise<Ativo> {
-  const area = tipo === 'INTEGRACAO' ? 'NULL' : 'area_id';
-  const a = await db.prepare(`SELECT id, nome, ${area} AS area_id, ativo FROM ${TABELA[tipo]} WHERE id = ?`).bind(id).first<Ativo>();
+  const a = await db.prepare(`SELECT id, nome, area_id, ativo FROM ${TABELA[tipo]} WHERE id = ?`).bind(id).first<Ativo>();
   if (!a) throw naoEncontrado();
   return a;
 }

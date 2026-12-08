@@ -33,8 +33,6 @@ describe('grafo_aresta (migration 0009)', () => {
          UPDATE dado SET area_id = NULL WHERE id = 'd3';
          DELETE FROM indicador_dado WHERE indicador_id = 'ind1' AND dado_id = 'd1';
          UPDATE dado_sistema SET papel = 'CONSUMO' WHERE dado_id = 'd3';
-         INSERT INTO integracao (id, nome, sistema_origem_id) VALUES ('i1', 'Envio', 's1');
-         UPDATE integracao SET sistema_destino_id = 's1', sistema_origem_id = NULL WHERE id = 'i1';
          INSERT INTO relatorio (id, nome, sistema_id) VALUES ('r1', 'Painel', 's1');
          UPDATE relatorio SET sistema_id = NULL, area_id = 'rh' WHERE id = 'r1';
          INSERT INTO indicador_consumidor (indicador_id, area_id) VALUES ('ind2', 'ti');
@@ -45,12 +43,9 @@ describe('grafo_aresta (migration 0009)', () => {
          INSERT INTO planilha (id, nome, area_id) VALUES ('pl1', 'Controle', 'rh');
          INSERT INTO planilha_sistema VALUES ('pl1', 's1'); INSERT INTO dado_planilha VALUES ('d1', 'pl1');
          INSERT INTO indicador_planilha VALUES ('ind1', 'pl1'); DELETE FROM dado_planilha;
-         INSERT INTO processo (id, nome, area_id) VALUES ('pr1', 'Admissão de pessoal', 'rh');
-         INSERT INTO sistema_processo VALUES ('s1', 'pr1'); INSERT INTO indicador_processo VALUES ('ind1', 'pr1');
-         INSERT INTO indicador_relatorio VALUES ('ind1', 'r1'); INSERT INTO relatorio_dado VALUES ('r1', 'd2');
-         INSERT INTO dado_integracao VALUES ('d2', 'i1');`);
+         INSERT INTO indicador_relatorio VALUES ('ind1', 'r1'); INSERT INTO relatorio_dado VALUES ('r1', 'd2');`);
     const materializada = arestas('grafo_aresta');
-    expect(materializada.length).toBeGreaterThan(20);
+    expect(materializada.length).toBeGreaterThan(15);
     expect(materializada).toEqual(arestas('vw_grafo_arestas'));
   });
 

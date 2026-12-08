@@ -41,16 +41,16 @@ const MENSAGEM: Record<string, string> = {
   nome_obrigatorio: 'Informe o nome.',
   area_id_obrigatorio: 'Escolha a área.',
   area_invalida: 'Escolha uma área ativa.',
-  nome_duplicado_na_area: 'Já existe um indicador com esse nome nessa área.',
+  nome_duplicado_na_area: 'Já existe uma informação com esse nome nessa área.',
   criticidade_invalido: 'Criticidade inválida.',
   frequencia_invalido: 'Frequência inválida.',
   freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
-  indicador_em_fluxo: 'Indicador em aprovação ou publicado não pode ser editado diretamente.',
+  indicador_em_fluxo: 'Informação em aprovação ou publicada não pode ser editada diretamente.',
   area_ja_consumidora: 'Essa área já consta como consumidora.',
   tipo_consumo_invalido: 'Tipo de consumo inválido.',
   dado_invalido: 'Escolha um dado ativo.',
-  dado_ja_vinculado: 'Esse dado já está relacionado ao indicador.',
-  acesso_negado: 'Você não tem permissão para alterar indicadores dessa área.',
+  dado_ja_vinculado: 'Esse dado já está relacionado à informação.',
+  acesso_negado: 'Você não tem permissão para alterar informações dessa área.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
@@ -133,7 +133,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Indicador cadastrado como rascunho.' });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada como rascunho.' });
       setForm(null);
       await carregar();
     } catch (erro) {
@@ -169,13 +169,13 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
 
       {dadoFiltro && (
         <p className="aviso ok">
-          Mostrando só os indicadores que usam o dado escolhido. <a href="#/indicadores">Mostrar todos</a>
+          Mostrando só as informações que usam o dado escolhido. <a href="#/informacoes">Mostrar todos</a>
         </p>
       )}
 
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
-          <h2>{form.id ? 'Editar indicador' : 'Novo indicador'}</h2>
+          <h2>{form.id ? 'Editar informação' : 'Nova informação'}</h2>
           <p className="ajuda">Só a área e o nome são obrigatórios agora. Os demais campos serão exigidos na submissão para aprovação.</p>
           {form.id && pendencias.length > 0 && (
             <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>
@@ -259,7 +259,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           {areasEscrita.length > 0 && (
             <div className="acoes">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
-                Novo indicador
+                Nova informação
               </button>
             </div>
           )}
@@ -281,7 +281,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           <tbody>
             {lista.length === 0 && (
               <tr>
-                <td colSpan={6}>Nenhum indicador encontrado.</td>
+                <td colSpan={6}>Nenhuma informação encontrada.</td>
               </tr>
             )}
             {lista.map((i) => (
@@ -554,7 +554,7 @@ function DadosDoIndicador({
                 type="button"
                 className="neutro"
                 aria-label={`Remover ${d.nome}`}
-                onClick={() => rodar(() => apiAutenticada(`${base}/${d.id}`, { metodo: 'DELETE' }), 'Dado removido do indicador.')}
+                onClick={() => rodar(() => apiAutenticada(`${base}/${d.id}`, { metodo: 'DELETE' }), 'Dado removido da informação.')}
               >
                 Remover
               </button>

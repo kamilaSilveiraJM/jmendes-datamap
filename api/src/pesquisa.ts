@@ -14,10 +14,8 @@ export const TABELA: Record<string, string> = {
   INDICADOR: 'indicador',
   DADO: 'dado',
   SISTEMA: 'sistema',
-  PROCESSO: 'processo',
   RELATORIO: 'relatorio',
   PLANILHA: 'planilha',
-  INTEGRACAO: 'integracao',
 };
 const LIMITE = 200;
 
@@ -73,9 +71,8 @@ export function rotasPesquisa() {
     const id = c.req.param('id');
     const tabela = TABELA[tipo];
     if (!tabela) throw invalido('tipo_invalido');
-    const area = tipo === 'INTEGRACAO' ? 'NULL' : 't.area_id';
     const ativo = await db
-      .prepare(`SELECT t.*, a.nome AS area_nome FROM ${tabela} t LEFT JOIN area a ON a.id = ${area} WHERE t.id = ?`)
+      .prepare(`SELECT t.*, a.nome AS area_nome FROM ${tabela} t LEFT JOIN area a ON a.id = t.area_id WHERE t.id = ?`)
       .bind(id)
       .first();
     if (!ativo) throw naoEncontrado();

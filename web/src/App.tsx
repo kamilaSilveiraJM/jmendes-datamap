@@ -12,7 +12,7 @@ import {
 import { Administracao } from './Administracao';
 import { Dados } from './Dados';
 import { Indicadores } from './Indicadores';
-import { MENU, useRota } from './navegacao';
+import { MENU, OCULTAS, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Governanca } from './Responsaveis';
 import { Sistemas } from './Sistemas';
@@ -52,7 +52,12 @@ export function App() {
   // Administração só aparece para Admin; a API valida o perfil em cada rota.
   const admin = usuario?.perfis.some((p) => p.perfil === 'ADMIN') ?? false;
   const itens = MENU.filter((p) => !p.somenteAdmin || admin);
-  const pagina = itens.find((p) => p.rota === rota);
+  const pagina = [...itens, ...OCULTAS].find((p) => p.rota === rota);
+  const [busca, setBusca] = useState('');
+  const pesquisar = (e: { preventDefault: () => void }) => {
+    e.preventDefault();
+    window.location.hash = `#/pesquisa?q=${encodeURIComponent(busca.trim())}`;
+  };
 
   return (
     <div className="app">
@@ -66,13 +71,29 @@ export function App() {
         >
           Menu
         </button>
-        <a className="marca" href="#/dashboard">
+        <a className="marca" href="#/painel">
           J. Mendes <strong>DataMap</strong>
         </a>
         {simulados && (
           <span className="aviso-simulado" title="Usuários fictícios e banco local. Não existe em produção.">
             Login simulado (dev)
           </span>
+        )}
+        {estado === 'logado' && (
+          <search className="busca-topo">
+          <form onSubmit={pesquisar}>
+            <input
+              type="search"
+              aria-label="Pesquisar em todo o catálogo"
+              placeholder="Pesquisar informação, dado, sistema…"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+            />
+            <button type="submit" className="secundario">
+              Pesquisar
+            </button>
+          </form>
+          </search>
         )}
         <div className="sessao">
           {estado === 'logado' && usuario && (
@@ -124,7 +145,7 @@ export function App() {
           <>
             <h1>Página não encontrada</h1>
             <p>
-              Volte ao <a href="#/dashboard">Dashboard</a>.
+              Volte ao <a href="#/painel">Painel Executivo</a>.
             </p>
           </>
         ) : (
@@ -138,8 +159,12 @@ export function App() {
                   desenvolvimento e será liberado depois da validação das etapas anteriores.
                 </p>
               </section>
-            ) : pagina.rota === 'dashboard' ? (
+            ) : pagina.rota === 'painel' ? (
               <section className="painel">
+                <p>
+                  <strong>Em breve:</strong> totais do catálogo, itens sem Dono, sem classificação LGPD e com
+                  recertificação vencida, por área (etapa 11 do plano).
+                </p>
                 <h2>Ambiente</h2>
                 <p>
                   API:{' '}
@@ -160,7 +185,7 @@ export function App() {
               </section>
             ) : pagina.rota === 'pesquisa' && usuario ? (
               <Pesquisa />
-            ) : pagina.rota === 'indicadores' && usuario ? (
+            ) : pagina.rota === 'informacoes' && usuario ? (
               <Indicadores perfis={usuario.perfis} />
             ) : pagina.rota === 'dados' && usuario ? (
               <Dados perfis={usuario.perfis} />

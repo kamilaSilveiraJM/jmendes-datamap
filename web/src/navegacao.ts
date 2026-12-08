@@ -9,29 +9,25 @@ export type Pagina = {
   emBreve?: string;
 };
 
-/** Menu principal (BRD 7, Modelo de Navegação). */
+/** Menu principal (reestruturado em 08/12/2026). A Pesquisa fica na caixa de busca do topo, fora do menu. */
 export const MENU: Pagina[] = [
-  { rota: 'dashboard', titulo: 'Dashboard', descricao: 'Visão geral do mapa corporativo de informações.' },
-  { rota: 'pesquisa', titulo: 'Pesquisa', descricao: 'Pesquise qualquer ativo, veja a ficha e exporte para Excel.' },
-  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.', emBreve: 'Etapa 5' },
-  { rota: 'indicadores', titulo: 'Indicadores', descricao: 'Indicadores, dados que os compõem e quem os consome.' },
-  { rota: 'dados', titulo: 'Dados', descricao: 'Dados de negócio e onde são usados.' },
-  { rota: 'sistemas', titulo: 'Sistemas', descricao: 'Sistemas de origem, destino e consumo dos dados.' },
-  { rota: 'processos', titulo: 'Processos', descricao: 'Processos que produzem e utilizam informações.', emBreve: 'Etapa 2' },
-  { rota: 'relatorios', titulo: 'Relatórios', descricao: 'Relatórios e dashboards publicados.', emBreve: 'Etapa 3' },
+  { rota: 'painel', titulo: 'Painel Executivo', descricao: 'Visão geral do catálogo de informações.' },
+  { rota: 'informacoes', titulo: 'Informação', descricao: 'Informações (indicadores), os dados que as compõem e quem as consome.' },
+  { rota: 'dados', titulo: 'Dado', descricao: 'Dados de negócio e onde são usados.' },
+  { rota: 'sistemas', titulo: 'Sistema', descricao: 'Sistemas de origem, destino e consumo dos dados.' },
   {
     rota: 'planilhas',
-    titulo: 'Planilhas',
+    titulo: 'Planilha',
     descricao: 'Planilhas críticas e onde estão (somente referência, nunca o conteúdo).',
-    emBreve: 'Etapa 4',
+    emBreve: 'Etapa 3',
   },
   {
-    rota: 'integracoes',
-    titulo: 'Integrações',
-    descricao: 'Integrações e fluxos entre sistemas e os dados que trafegam.',
-    emBreve: 'V1 (etapa 9)',
+    rota: 'dashboards',
+    titulo: 'Dashboard',
+    descricao: 'Catálogo de dashboards (Power BI e outros) e das informações e dados que exibem.',
+    emBreve: 'Etapa 4',
   },
-  { rota: 'regras', titulo: 'Regras', descricao: 'Premissas, regras e exceções relevantes.', emBreve: 'V1 (etapa 10)' },
+  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.', emBreve: 'Etapa 5' },
   {
     rota: 'mapa',
     titulo: 'Mapa',
@@ -39,7 +35,7 @@ export const MENU: Pagina[] = [
     emBreve: 'Etapa 6',
   },
   { rota: 'governanca', titulo: 'Governança', descricao: 'Responsáveis, revisões e fluxo de aprovação.' },
-  { rota: 'oportunidades', titulo: 'Oportunidades', descricao: 'Oportunidades de melhoria identificadas no mapeamento.', emBreve: 'V2 (etapas 16 e 17)' },
+  { rota: 'oportunidades', titulo: 'Oportunidades', descricao: 'Oportunidades de melhoria identificadas no mapeamento.', emBreve: 'V2 (etapas 14 e 15)' },
   {
     rota: 'administracao',
     titulo: 'Administração',
@@ -48,11 +44,16 @@ export const MENU: Pagina[] = [
   },
 ];
 
+/** Páginas fora do menu, abertas por outros caminhos (busca do topo). */
+export const OCULTAS: Pagina[] = [
+  { rota: 'pesquisa', titulo: 'Pesquisa', descricao: 'Pesquise qualquer ativo, veja a ficha e exporte para Excel.' },
+];
+
 const INICIAL = MENU[0].rota;
 const lerRota = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] || INICIAL;
 const lerConsulta = () => window.location.hash.split('?')[1] ?? '';
 
-/** Parâmetro da rota atual (#/indicadores?dado_id=…), usado na navegação entre telas. */
+/** Parâmetro da rota atual (#/informacoes?dado_id=…), usado na navegação entre telas. */
 export function useParametroRota(nome: string): string {
   const [consulta, setConsulta] = useState(lerConsulta);
   useEffect(() => {
