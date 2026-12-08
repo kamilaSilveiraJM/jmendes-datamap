@@ -33,7 +33,7 @@ const RELACAO: Record<string, string> = {
   PERTENCE_A: 'pertence a',
 };
 /** Campos exibidos na ficha (na ordem) e, quando houver, a lista controlada que dá o rótulo. */
-const CAMPOS: [string, string, string?][] = [
+export const CAMPOS: [string, string, string?][] = [
   ['descricao', 'Descrição'],
   ['finalidade', 'Finalidade'],
   ['objetivo', 'Objetivo'],

@@ -158,7 +158,7 @@ export function rotasIndicadores() {
           "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, objetivo = ?, formula = ?, criticidade = ?, frequencia = ?, freq_recertificacao = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
         )
         .bind(campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, ativo, usuario.id, antes.id),
-      auditar(db, usuario.id, 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
+      auditar(db, usuario.id, antes.ativo && !ativo ? 'EXCLUSAO' : 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
     ]);
     return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(antes.id).first());
   });

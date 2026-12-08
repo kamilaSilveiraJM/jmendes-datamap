@@ -61,7 +61,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | RN-DAD-001..004 (Dono, Curador, criticidade, LGPD) | API na submissão; LGPD ativável por `exigir_lgpd_na_submissao` (AV-05) |
 | RN-SIS-001/002 | API na submissão |
 | RN-WKF-001/002 (só Dono aprova, só Curador submete) | API (papel em `ativo_responsavel` + `pessoa_perfil`) |
-| RN-WKF-003 nova revisão ao editar publicado | API cria `revisao` + incrementa `revisao`; `revisao` imutável por trigger |
+| RN-WKF-003 nova revisão ao editar publicado (#27) | Publicado não se edita direto: `POST /workflow/:tipo/:id/nova-revisao` (Curador ou Dono atribuído, ou Admin) volta o item a Rascunho com `revisao` N+1; a versão N fica no snapshot de `revisao`. Versões publicadas em `GET /workflow/:tipo/:id/revisoes[/:numero]` (qualquer usuário); auditoria do item e vínculos, campo a campo, em `GET /workflow/:tipo/:id/auditoria` (responsáveis do item, Admin, Segurança/Privacidade). Inativar indicador/dado é auditado como EXCLUSAO. `revisao` e `workflow_evento` imutáveis por trigger (0010) |
 | RN-REC-001..004 | Cron Trigger gera `alerta` (30/15/5, único por destinatário); `vw_vencidos` |
 | Auditoria | `auditoria` append-only (triggers bloqueiam UPDATE/DELETE) ✔ testado |
 

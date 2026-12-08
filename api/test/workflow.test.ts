@@ -45,7 +45,7 @@ describe('workflow (RF-WKF-001)', () => {
     expect(hist.map((h: { para_status: string }) => h.para_status)).toEqual(['SUBMETIDO', 'EM_REVISAO', 'APROVADO', 'PUBLICADO']);
     const acoes = amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'DADO' AND acao IN ('SUBMISSAO','ALTERACAO','APROVACAO','PUBLICACAO') ORDER BY em, rowid").all();
     expect(acoes.map((a) => a.acao)).toEqual(['SUBMISSAO', 'ALTERACAO', 'APROVACAO', 'PUBLICACAO']);
-    // Publicado não se edita diretamente (nova revisão é a #27).
+    // Publicado não se edita diretamente: abre-se nova revisão (#27).
     expect((await amb.chamar('PUT', `/dados/${dado}`, { nome: 'X', area_id: 'rh' })).status).toBe(409);
   });
 

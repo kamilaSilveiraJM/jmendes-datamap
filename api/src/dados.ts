@@ -165,7 +165,7 @@ export function rotasDados() {
           `UPDATE dado SET ${COLUNAS.map((k) => `${k} = ?`).join(', ')}, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
         )
         .bind(...COLUNAS.map((k) => campos[k]), ativo, usuario.id, antes.id),
-      auditar(db, usuario.id, 'ALTERACAO', 'DADO', antes.id, antes, { ...antes, ...campos, ativo }),
+      auditar(db, usuario.id, antes.ativo && !ativo ? 'EXCLUSAO' : 'ALTERACAO', 'DADO', antes.id, antes, { ...antes, ...campos, ativo }),
     ]);
     return c.json(await buscar(db, antes.id));
   });
