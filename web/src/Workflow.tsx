@@ -8,9 +8,9 @@ import { CAMPOS } from './Pesquisa';
  * a tela mostra as ações cabíveis pela situação.
  */
 
-type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA';
-const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema' };
-const NOME_TIPO: Record<string, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema' };
+type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA';
+const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema', PLANILHA: 'planilha' };
+const NOME_TIPO: Record<string, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema', PLANILHA: 'Planilha' };
 
 type Evento = { revisao: number; de_status: string | null; para_status: string; comentario: string | null; em: string; pessoa_nome: string };
 type ItemFila = { tipo_ativo: Tipo; id: string; nome: string; area_nome: string | null; status: string };
@@ -23,6 +23,7 @@ const PENDENCIA: Record<string, string> = {
   criticidade: 'criticidade',
   lgpd: 'classificação LGPD',
   tecnico: 'Responsável Técnico',
+  localizacao: 'localização',
 };
 const MENSAGEM: Record<string, string> = {
   acesso_negado: 'Só o Curador do item submete; só o Dono revisa, devolve ou aprova; Curador ou Dono abrem nova revisão.',
@@ -222,6 +223,9 @@ const OBJETO: Record<string, string> = {
   INDICADOR_DADO: 'vínculo informação ↔ dado',
   INDICADOR_CONSUMIDOR: 'área consumidora',
   DADO_SISTEMA: 'vínculo dado ↔ sistema',
+  DADO_PLANILHA: 'vínculo dado ↔ planilha',
+  INDICADOR_PLANILHA: 'vínculo informação ↔ planilha',
+  PLANILHA_SISTEMA: 'vínculo planilha ↔ sistema',
 };
 
 /** Auditoria detalhada: só aparece para quem a API autoriza (responsáveis, Admin, Segurança/Privacidade). */

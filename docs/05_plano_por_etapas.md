@@ -36,7 +36,7 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 | Informação | `indicador` (o nome "Indicador" saiu da tela; a base não muda) | Disponível |
 | Dado | `dado` | Disponível |
 | Sistema | `sistema`, `dado_sistema` | Etapa 1 (PR #80) |
-| Planilha | `planilha` e vínculos | Etapa 3 |
+| Planilha | `planilha` e vínculos | Etapa 3 (em validação) |
 | Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 |
 | Áreas | `area` | Etapa 5 |
 | Mapa | `grafo_aresta` (API #29 pronta) | Etapa 6 |
@@ -53,16 +53,17 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 ### Etapa 0 — Consolidar o que está pronto ✅
 - PRs #75, #76, #77 e #79 integrados; itens sem tela aparecem como "Em breve".
 
-### Etapa 1 — Sistema (#19, #20) — PR #80, aguardando validação
+### Etapa 1 — Sistema (#19, #20) ✅ PR #80 integrado
 - Cadastro completo, nome único por área (AV-26), Responsável Técnico na submissão, vínculo Dado ↔ Sistema com papel e fonte oficial (conflito sinalizado).
 
-### Etapa 2 — Reestruturação dos módulos
+### Etapa 2 — Reestruturação dos módulos ✅ PR #81 integrado
 - Menu conforme a seção 3; "Indicador" passa a "Informação" na tela; Pesquisa no topo; Painel Executivo como página inicial; remoção de Processo, Integração e Regra do banco e da API.
 
-### Etapa 3 — Planilha (#23)
+### Etapa 3 — Planilha (#23) — em validação
 - Campos: nome, finalidade, área, **localização (somente referência; nunca o conteúdo)**, frequência, criticidade, risco.
 - Vínculos: Dado ↔ Planilha, Informação ↔ Planilha, Planilha ↔ Sistema.
-- **Decisão pedida:** AV-26 — unicidade do nome da planilha.
+- **Decidido (08/12/2026):** AV-26 — nome único por área.
+- Na submissão: localização e criticidade, além do Dono. Risco em texto curto (sem lista controlada).
 
 ### Etapa 4 — Dashboard (#22)
 - Catálogo de dashboards: nome, finalidade, audiência, área, frequência, plataforma (sistema, ex.: Power BI), criticidade.

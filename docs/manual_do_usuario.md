@@ -1,10 +1,10 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.3 (08/12/2026, módulos reestruturados).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.4 (08/12/2026, Etapa 3: Planilha).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
-O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas** e, em breve, planilhas e dashboards. Também registra quem responde por cada um e como eles se ligam.
+O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas**, **planilhas** e, em breve, dashboards. Também registra quem responde por cada um e como eles se ligam.
 Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Dono vira informação oficial (Publicado).
 
 > 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
@@ -37,9 +37,10 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 | Informação | Cadastrar e manter informações (indicadores) | Disponível |
 | Dado | Cadastrar e manter dados de negócio | Disponível |
 | Sistema | Cadastrar sistemas e ligar dados a eles (origem, destino, consumo, fonte oficial) | Disponível |
+| Planilha | Registrar onde estão as planilhas críticas e ligá-las a dados, informações e sistemas | Disponível |
 | Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
 | Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
-| Planilha, Dashboard, Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+| Dashboard, Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
@@ -82,7 +83,7 @@ Na lista, use os botões da linha da informação:
 
 **Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
 
-> O nome de uma informação, dado ou sistema não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+> O nome de uma informação, dado, sistema ou planilha não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
 ## 7.1 Cadastrar um sistema
 1. Menu **Sistema** → **Novo sistema**.
@@ -98,8 +99,21 @@ Na lista, use os botões da linha da informação:
 - Se mais de um sistema for **fonte oficial** do mesmo dado, aparece o aviso **Conflito de fonte oficial**: combine com o Dono qual é a fonte e desmarque as demais. O aviso não impede o fluxo.
 - Os vínculos só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
+## 7.2 Cadastrar uma planilha crítica
+1. Menu **Planilha** → **Nova planilha**.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. A planilha nasce como **Rascunho**.
+3. Em **Localização**, informe **só onde a planilha está**: um link (`https://…`, por exemplo do SharePoint) ou um caminho de rede ou de unidade (`G:\RH\Controle.xlsx`). O DataMap **nunca guarda o conteúdo** da planilha e não aceita anexos.
+4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Risco** (ex.: cálculo manual, sem cópia de segurança).
+
+**Para submeter uma planilha é preciso:** **Localização**, **Criticidade** e **Dono**.
+
+### Ligações da planilha
+- Na linha da planilha, os botões **Dados**, **Informações** e **Sistemas** mostram e mantêm as ligações.
+- O botão **Planilhas** nas telas Dado, Informação e Sistema mostra a mesma ligação pelo outro lado.
+- As ligações só mudam com o item do lado em que você está em Rascunho ou Devolvido.
+
 ## 8. Responsáveis
-Na lista de Informação, Dado ou Sistema, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
+Na lista de Informação, Dado, Sistema ou Planilha, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
@@ -175,7 +189,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Planilhas críticas, catálogo de Dashboards, Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Catálogo de Dashboards, Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

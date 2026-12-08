@@ -19,7 +19,6 @@ export const MENU: Pagina[] = [
     rota: 'planilhas',
     titulo: 'Planilha',
     descricao: 'Planilhas críticas e onde estão (somente referência, nunca o conteúdo).',
-    emBreve: 'Etapa 3',
   },
   {
     rota: 'dashboards',

@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { alterarVinculo, incluirVinculo, lerPapel, removerVinculo, sistemasDoDado } from './dado-sistema';
 import { PERFIS_ESCRITA } from './indicadores';
+import { rotasVinculos } from './vinculos';
 import type { AppEnv, Usuario } from './tipos';
 import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
@@ -216,6 +217,9 @@ export function rotasDados() {
     ]);
     return c.json(await buscar(db, antes.id));
   });
+
+  // Planilhas (vínculo simples, #23).
+  rotasVinculos(r, 'DADO');
 
   return r;
 }

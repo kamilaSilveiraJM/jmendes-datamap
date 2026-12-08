@@ -86,6 +86,7 @@ td { border-bottom: 1px solid var(--borda); padding: 8px; vertical-align: middle
 tr.inativo td { color: var(--cinza); }
 .gerenciar { margin-bottom: 24px; }
 .titulo-painel { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.quebra { word-break: break-all; max-width: 240px; }
 .vinculos { list-style: none; padding: 0; margin: 0 0 12px; }
 .vinculos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borda); }
 .formulario label.largo { flex-basis: 100%; }
