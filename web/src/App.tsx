@@ -111,6 +111,7 @@ export function App() {
             <li key={p.rota}>
               <a href={`#/${p.rota}`} aria-current={p.rota === rota ? 'page' : undefined}>
                 {p.titulo}
+                {p.emBreve && <span className="selo-em-breve">Em breve</span>}
               </a>
             </li>
           ))}
@@ -129,7 +130,14 @@ export function App() {
           <>
             <h1>{pagina.titulo}</h1>
             <p className="descricao">{pagina.descricao}</p>
-            {pagina.rota === 'dashboard' ? (
+            {pagina.emBreve ? (
+              <section className="painel">
+                <p>
+                  <strong>Em breve.</strong> Este módulo está previsto na {pagina.emBreve} do plano de
+                  desenvolvimento e será liberado depois da validação das etapas anteriores.
+                </p>
+              </section>
+            ) : pagina.rota === 'dashboard' ? (
               <section className="painel">
                 <h2>Ambiente</h2>
                 <p>
