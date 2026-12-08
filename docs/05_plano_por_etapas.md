@@ -84,13 +84,15 @@ Decisões da reformulação (08/12/2026):
 
 ### Reformulação pelas telas de referência (Etapas 6 a 11)
 
-### Etapa 6 — Layout, menu e Visão geral — em validação
+### Etapa 6 — Layout, menu e Visão geral — ✅ concluída (PR #85)
 - Barra lateral preta com o menu da seção 3, caminho de navegação no topo, padrão visual de filtros, tabelas e selos de status agrupados.
 - Visão geral: filtros por área e status, cartões, status das informações, fontes por tipo, pontos de atenção, informações mapeadas e acesso rápido.
 - Telas atuais reaproveitadas em abas até as etapas seguintes; endereços antigos (#/dados, #/sistemas…) continuam abrindo a tela certa.
 
-### Etapa 7 — Informações e Dados
+### Etapa 7 — Informações e Dados — em validação
 - Lista de Informações (filtros por nome, área, consumidor e status; descrição curta, nº de dados, consumidores), detalhe da informação e "Abrir mapa". O cadastro de Dado fica dentro de Informações.
+- Entregue: lista paginada com filtros e status agrupado; detalhe com Dados gerais, Dados vinculados, Consumidores, Planilhas e dashboards, Responsáveis e Fluxo e histórico; aba Dados no mesmo padrão.
+- Premissas: "Abrir mapa" entra com o Mapa (Etapa 10); o filtro Consumidor usa as áreas até o cadastro de Equipes/Grupos (Etapa 9).
 
 ### Etapa 8 — Fontes de dados
 - Lista única de Sistema, Planilha e Dashboard (filtros por tipo, fonte, dado e informação) e detalhe da fonte com abas Dados gerais, Vínculos e Histórico.

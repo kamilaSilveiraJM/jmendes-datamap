@@ -7,6 +7,7 @@ import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
+import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
 const CLASSIFICACAO = [
@@ -64,6 +65,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
+  const pag = usePaginacao(lista);
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
 
@@ -222,7 +224,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </div>
         </form>
       ) : (
-        <div className="formulario">
+        <div className="barra-filtros">
           <label>
             Buscar
             <input type="search" placeholder="Nome ou descrição" value={filtro.q} onChange={(e) => setFiltro({ ...filtro, q: e.target.value })} />
@@ -245,7 +247,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             Incluir inativos
           </label>
           {areasEscrita.length > 0 && (
-            <div className="acoes">
+            <div className="acoes alinhar-fim">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
                 Novo dado
               </button>
@@ -254,6 +256,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
         </div>
       )}
 
+      <BlocoLista icone="banco" titulo="Dados cadastrados" total={lista.length} singular="dado encontrado" plural="dados encontrados">
       <div className="tabela">
         <table>
           <thead>
@@ -273,7 +276,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                 <td colSpan={7}>Nenhum dado encontrado.</td>
               </tr>
             )}
-            {lista.map((d) => (
+            {pag.itens.map((d) => (
               <tr key={d.id} className={d.ativo ? undefined : 'inativo'}>
                 <td title={d.descricao ?? undefined}>{d.nome}</td>
                 <td>{d.area_nome ?? '—'}</td>
@@ -313,6 +316,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+      <Paginacao p={pag} nome="dados" />
+      </BlocoLista>
       {simples && (
         <VinculosSimples
           key={`${simples.item.id}-${simples.para}`}

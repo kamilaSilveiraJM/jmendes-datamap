@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { rotasVinculos } from './vinculos';
+import { GRUPOS, grupoStatus } from './visao-geral';
 import type { AppEnv, Perfil, Usuario } from './tipos';
 import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
@@ -36,7 +37,9 @@ type Indicador = {
   ativo: number;
 };
 
-const CAMPOS = 'i.id, i.nome, i.descricao, i.objetivo, i.formula, i.area_id, a.nome AS area_nome, i.criticidade, i.frequencia, i.freq_recertificacao, i.relatorio_origem_id, r.nome AS relatorio_origem_nome, i.status, i.revisao, i.ativo, i.criado_em, i.atualizado_em';
+const CAMPOS = `i.id, i.nome, i.descricao, i.objetivo, i.formula, i.area_id, a.nome AS area_nome, i.criticidade, i.frequencia, i.freq_recertificacao, i.relatorio_origem_id, r.nome AS relatorio_origem_nome, i.status, (${grupoStatus('i.status')}) AS status_grupo,
+  (SELECT COUNT(*) FROM indicador_dado x JOIN dado d ON d.id = x.dado_id WHERE x.indicador_id = i.id AND d.ativo = 1) AS n_dados,
+  (SELECT GROUP_CONCAT(ac.nome, ', ') FROM indicador_consumidor ic JOIN area ac ON ac.id = ic.area_id WHERE ic.indicador_id = i.id) AS consumidores_nomes, i.revisao, i.ativo, i.criado_em, i.atualizado_em`;
 const SELECT = `SELECT ${CAMPOS} FROM indicador i LEFT JOIN area a ON a.id = i.area_id LEFT JOIN relatorio r ON r.id = i.relatorio_origem_id`;
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
@@ -108,6 +111,13 @@ export function rotasIndicadores() {
     if (dado) {
       filtros.push('EXISTS (SELECT 1 FROM indicador_dado x WHERE x.indicador_id = i.id AND x.dado_id = ?)');
       params.push(dado);
+    }
+    // Status agrupado da tela (Etapa 7): RASCUNHO, EM_VALIDACAO, DEVOLVIDO ou VALIDADA.
+    const status = c.req.query('status');
+    if (status) {
+      if (!(GRUPOS as readonly string[]).includes(status)) throw invalido('status_invalido');
+      filtros.push(`(${grupoStatus('i.status')}) = ?`);
+      params.push(status);
     }
     // Padrão: só ativos. ?ativo=todos inclui inativos.
     if (c.req.query('ativo') !== 'todos') filtros.push('i.ativo = 1');
