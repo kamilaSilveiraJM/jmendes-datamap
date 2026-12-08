@@ -70,7 +70,7 @@ describe('dados do indicador (RF-IND-002)', () => {
     amb.db.sql.exec(`UPDATE dado SET ativo = 0 WHERE id = '${dadoRh}'`);
     expect(await pend()).toEqual(['responsavel', 'dados']);
     amb.db.sql.exec(
-      `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'INDICADOR', '${ind}', id, 'RESPONSAVEL' FROM pessoa WHERE entra_oid = 'admin'`,
+      `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'INDICADOR', '${ind}', id, 'TECNICO' FROM pessoa WHERE entra_oid = 'admin'`,
     );
     expect(await pend()).toEqual(['dados']);
   });

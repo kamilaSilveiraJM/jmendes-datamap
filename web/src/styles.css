@@ -204,3 +204,6 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .dica { color: var(--cinza); font-size: .9em; margin: 8px 0 0; }
 .acoes-bloco { display: flex; justify-content: flex-end; margin-bottom: 8px; }
 .acoes-bloco:empty { display: none; }
+
+/* Etapa 9 */
+.aviso.info { margin: 0 0 12px; }

@@ -6,7 +6,8 @@ import { auditar, conflito, invalido, naoEncontrado, texto } from './validacao';
  * - Papel do sistema para o dado: ORIGEM, DESTINO ou CONSUMO; o mesmo par pode ter mais de um papel.
  * - Fonte oficial: marcação por vínculo. Mais de um sistema marcado como fonte oficial do mesmo dado
  *   é sinalizado como conflito (não bloqueia), para o Curador resolver.
- * - Módulo de origem (do próprio sistema) e responsável pela atualização (pessoa ativa) são opcionais (Etapa 8).
+ * - Módulo de origem (do próprio sistema) e responsável pela atualização são opcionais (Etapa 8); o responsável
+ *   é uma pessoa ativa ou uma equipe ativa (Etapa 9), nunca as duas.
  * - Auditoria com tipo DADO_SISTEMA e ativo_id = dado_id; o lado do sistema é achado pelo sistema_id gravado.
  */
 
@@ -19,10 +20,13 @@ export type Vinculo = {
   fonte_oficial: number;
   modulo_id: string | null;
   responsavel_atualizacao_id: string | null;
+  responsavel_atualizacao_equipe_id: string | null;
 };
 
-const ATRIBUTOS = 'x.modulo_id, m.nome AS modulo_nome, x.responsavel_atualizacao_id, p.nome AS responsavel_atualizacao_nome';
-const JUNTA_ATRIBUTOS = 'LEFT JOIN sistema_modulo m ON m.id = x.modulo_id LEFT JOIN pessoa p ON p.id = x.responsavel_atualizacao_id';
+const ATRIBUTOS =
+  'x.modulo_id, m.nome AS modulo_nome, x.responsavel_atualizacao_id, x.responsavel_atualizacao_equipe_id, COALESCE(p.nome, eq.nome) AS responsavel_atualizacao_nome';
+const JUNTA_ATRIBUTOS =
+  'LEFT JOIN sistema_modulo m ON m.id = x.modulo_id LEFT JOIN pessoa p ON p.id = x.responsavel_atualizacao_id LEFT JOIN equipe eq ON eq.id = x.responsavel_atualizacao_equipe_id';
 
 const CONFLITO = "(SELECT COUNT(DISTINCT z.sistema_id) FROM dado_sistema z WHERE z.dado_id = x.dado_id AND z.fonte_oficial = 1) > 1";
 
@@ -57,17 +61,27 @@ async function lerAtributos(db: D1Database, sistemaId: string, b: Record<string,
     if (moduloId && !(await db.prepare('SELECT 1 FROM sistema_modulo WHERE id = ? AND sistema_id = ?').bind(moduloId, sistemaId).first())) throw invalido('modulo_invalido');
   }
   let responsavelId = antes?.responsavel_atualizacao_id ?? null;
+  let equipeId = antes?.responsavel_atualizacao_equipe_id ?? null;
+  // Pessoa ou equipe: informar um apaga o outro.
   if ('responsavel_atualizacao_id' in b) {
     responsavelId = texto(b.responsavel_atualizacao_id, 'responsavel_atualizacao_id', { max: 64 });
     const pessoa = responsavelId ? await db.prepare('SELECT ativo FROM pessoa WHERE id = ?').bind(responsavelId).first<{ ativo: number }>() : null;
     if (responsavelId && !pessoa?.ativo) throw invalido('responsavel_invalido');
+    if (responsavelId) equipeId = null;
   }
-  return { modulo_id: moduloId, responsavel_atualizacao_id: responsavelId };
+  if ('responsavel_atualizacao_equipe_id' in b) {
+    equipeId = texto(b.responsavel_atualizacao_equipe_id, 'responsavel_atualizacao_equipe_id', { max: 64 });
+    const equipe = equipeId ? await db.prepare('SELECT ativo FROM equipe WHERE id = ?').bind(equipeId).first<{ ativo: number }>() : null;
+    if (equipeId && !equipe?.ativo) throw invalido('equipe_invalida');
+    if (equipeId) responsavelId = null;
+  }
+  if (responsavelId && equipeId) throw invalido('responsavel_invalido');
+  return { modulo_id: moduloId, responsavel_atualizacao_id: responsavelId, responsavel_atualizacao_equipe_id: equipeId };
 }
 
 const buscar = (db: D1Database, v: Pick<Vinculo, 'dado_id' | 'sistema_id' | 'papel'>) =>
   db
-    .prepare('SELECT dado_id, sistema_id, papel, fonte_oficial, modulo_id, responsavel_atualizacao_id FROM dado_sistema WHERE dado_id = ? AND sistema_id = ? AND papel = ?')
+    .prepare('SELECT dado_id, sistema_id, papel, fonte_oficial, modulo_id, responsavel_atualizacao_id, responsavel_atualizacao_equipe_id FROM dado_sistema WHERE dado_id = ? AND sistema_id = ? AND papel = ?')
     .bind(v.dado_id, v.sistema_id, v.papel)
     .first<Vinculo>();
 
@@ -87,8 +101,10 @@ export async function incluirVinculo(db: D1Database, autor: string, dadoId: stri
   if (await buscar(db, v)) throw conflito('vinculo_ja_existe');
   await db.batch([
     db
-      .prepare('INSERT INTO dado_sistema (dado_id, sistema_id, papel, fonte_oficial, modulo_id, responsavel_atualizacao_id) VALUES (?, ?, ?, ?, ?, ?)')
-      .bind(v.dado_id, v.sistema_id, v.papel, v.fonte_oficial, v.modulo_id, v.responsavel_atualizacao_id),
+      .prepare(
+        'INSERT INTO dado_sistema (dado_id, sistema_id, papel, fonte_oficial, modulo_id, responsavel_atualizacao_id, responsavel_atualizacao_equipe_id) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      )
+      .bind(v.dado_id, v.sistema_id, v.papel, v.fonte_oficial, v.modulo_id, v.responsavel_atualizacao_id, v.responsavel_atualizacao_equipe_id),
     auditar(db, autor, 'INCLUSAO', 'DADO_SISTEMA', v.dado_id, null, v),
   ]);
   return v;
@@ -105,8 +121,10 @@ export async function alterarVinculo(db: D1Database, autor: string, chave: Pick<
   };
   await db.batch([
     db
-      .prepare('UPDATE dado_sistema SET fonte_oficial = ?, modulo_id = ?, responsavel_atualizacao_id = ? WHERE dado_id = ? AND sistema_id = ? AND papel = ?')
-      .bind(depois.fonte_oficial, depois.modulo_id, depois.responsavel_atualizacao_id, antes.dado_id, antes.sistema_id, antes.papel),
+      .prepare(
+        'UPDATE dado_sistema SET fonte_oficial = ?, modulo_id = ?, responsavel_atualizacao_id = ?, responsavel_atualizacao_equipe_id = ? WHERE dado_id = ? AND sistema_id = ? AND papel = ?',
+      )
+      .bind(depois.fonte_oficial, depois.modulo_id, depois.responsavel_atualizacao_id, depois.responsavel_atualizacao_equipe_id, antes.dado_id, antes.sistema_id, antes.papel),
     auditar(db, autor, 'ALTERACAO', 'DADO_SISTEMA', antes.dado_id, antes, depois),
   ]);
   return depois;

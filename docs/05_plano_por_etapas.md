@@ -94,14 +94,16 @@ Decisões da reformulação (08/12/2026):
 - Entregue: lista paginada com filtros e status agrupado; detalhe com Dados gerais, Dados vinculados, Consumidores, Planilhas e dashboards, Responsáveis e Fluxo e histórico; aba Dados no mesmo padrão.
 - Premissas: "Abrir mapa" entra com o Mapa (Etapa 10); o filtro Consumidor usa as áreas até o cadastro de Equipes/Grupos (Etapa 9).
 
-### Etapa 8 — Fontes de dados — em validação
+### Etapa 8 — Fontes de dados — ✅ concluída (PR #87)
 - Lista única de Sistema, Planilha e Dashboard (filtros por tipo, fonte, dado e informação) e detalhe da fonte com abas Dados gerais, Vínculos e Histórico.
 - Banco: módulos do sistema; módulo de origem e responsável pela atualização no vínculo dado ↔ fonte.
 - Entregue: aba **Todas as fontes** (lista única com filtros por tipo, fonte, dado, informação, área e status) e detalhe da fonte; módulos do sistema (migration 0015, tabela `sistema_modulo`); módulo de origem e responsável pela atualização no vínculo dado ↔ sistema; "Editar" e "Nova fonte" abrem o cadastro de cada tipo.
 - Premissas: módulo e responsável pela atualização valem para o vínculo com **sistema** (planilha e dashboard não têm módulos); o responsável é uma pessoa até o cadastro de Equipes (Etapa 9); as abas Sistemas, Planilhas e Dashboards continuam como cadastro.
 
-### Etapa 9 — Equipes, Responsáveis e Consumidores
+### Etapa 9 — Equipes, Responsáveis e Consumidores — em validação
 - Cadastro de Equipe/Grupo; papel "Atualização do dado"; responsável pessoa ou equipe; consumidor área ou equipe/grupo com Finalidade de uso e Forma de consumo.
+- Decisões (08/12/2026): equipe só como Responsável técnico ou Atualização do dado (Dono e Curador seguem pessoa); equipe tem membros, que não dão permissão; só o Administrador mantém equipes; Atualização do dado no dado e no vínculo dado ↔ sistema.
+- Entregue: Configurações > Equipes e grupos; Responsáveis com abas Vínculos (lista com filtros) e Sem Dono e por pessoa; tela Consumidores; consumidor área ou equipe no detalhe da informação; migration 0016 (recria `ativo_responsavel` e `indicador_consumidor`, mantém o grafo).
 
 ### Etapa 10 — Mapa de informações (#30)
 - Informação ao centro, dados com origem e quem atualiza, consumidores com finalidade; painel de detalhes e relacionamentos; zoom, ajustar à tela e exportar.

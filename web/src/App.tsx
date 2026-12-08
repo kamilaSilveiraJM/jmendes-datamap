@@ -10,6 +10,9 @@ import { INICIAL, MENU, OCULTAS, useParametroRota, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
 import { Governanca } from './Responsaveis';
+import { ResponsaveisLista } from './ResponsaveisLista';
+import { ConsumidoresLista } from './ConsumidoresLista';
+import { Equipes } from './Equipes';
 import { Sistemas } from './Sistemas';
 import { Fontes } from './Fontes';
 import { VisaoGeral } from './VisaoGeral';
@@ -88,7 +91,13 @@ export function App() {
         return <Planilhas perfis={perfis} />;
       case 'fontes/dashboards':
         return <Dashboards perfis={perfis} />;
-      case 'responsaveis/':
+      case 'responsaveis/vinculos':
+        return <ResponsaveisLista perfis={perfis} />;
+      case 'consumidores/':
+        return <ConsumidoresLista />;
+      case 'configuracoes/equipes':
+        return <Equipes perfis={perfis} />;
+      case 'responsaveis/pendencias':
         return <Governanca perfis={perfis} meuId={usuario.id} />;
       case 'configuracoes/areas':
         return <Areas />;

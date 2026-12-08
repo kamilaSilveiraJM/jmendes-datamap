@@ -87,7 +87,7 @@ export function mudancas(antes: unknown, depois: unknown) {
 async function snapshot(db: D1Database, tipo: Tipo, item: Item) {
   const todos = (sql: string) => db.prepare(sql).bind(item.id).all().then((r) => r.results);
   const responsaveis = await db
-    .prepare('SELECT pessoa_id, papel FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? ORDER BY papel, pessoa_id')
+    .prepare('SELECT pessoa_id, equipe_id, papel FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? ORDER BY papel, pessoa_id, equipe_id')
     .bind(tipo, item.id)
     .all()
     .then((r) => r.results);
@@ -95,7 +95,7 @@ async function snapshot(db: D1Database, tipo: Tipo, item: Item) {
     tipo === 'INDICADOR'
       ? {
           dados: await todos('SELECT dado_id FROM indicador_dado WHERE indicador_id = ? ORDER BY dado_id'),
-          consumidores: await todos('SELECT area_id, tipo_consumo, frequencia FROM indicador_consumidor WHERE indicador_id = ? ORDER BY area_id'),
+          consumidores: await todos('SELECT area_id, equipe_id, tipo_consumo, frequencia, finalidade, forma_consumo FROM indicador_consumidor WHERE indicador_id = ? ORDER BY area_id, equipe_id'),
         }
       : tipo === 'DADO'
         ? {

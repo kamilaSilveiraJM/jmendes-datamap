@@ -14,7 +14,9 @@ erDiagram
   AREA ||--o{ SISTEMA : "proprietária"
   AREA ||--o{ PESSOA : "lotação"
   INDICADOR }o--o{ DADO : indicador_dado
-  INDICADOR }o--o{ AREA : "indicador_consumidor"
+  INDICADOR }o--o{ AREA : "indicador_consumidor (área ou equipe)"
+  EQUIPE ||--o{ EQUIPE_MEMBRO : "equipe_membro"
+  EQUIPE }o--o{ INDICADOR : "indicador_consumidor / ativo_responsavel"
   INDICADOR }o--o{ RELATORIO : indicador_relatorio
   INDICADOR }o--o{ PLANILHA : indicador_planilha
   DADO }o--o{ SISTEMA : "dado_sistema (origem/destino/consumo, fonte_oficial, modulo_id, responsavel_atualizacao_id)"
@@ -22,7 +24,7 @@ erDiagram
   DADO }o--o{ PLANILHA : dado_planilha
   DADO }o--o{ RELATORIO : relatorio_dado
   PLANILHA }o--o{ SISTEMA : planilha_sistema
-  PESSOA }o--o{ INDICADOR : "ativo_responsavel (Dono/Curador/Técnico)"
+  PESSOA }o--o{ INDICADOR : "ativo_responsavel (Dono/Curador/Técnico/Atualização)"
   OPORTUNIDADE }o--o{ INDICADOR : oportunidade_vinculo
 ```
 
@@ -33,7 +35,7 @@ erDiagram
 | Configuração | `config_lista`, `config_parametro` |
 | Organização | `area` (Gerência→Área via `parent_id`), `pessoa`, `pessoa_perfil` |
 | Ativos | `indicador` (Informação), `dado`, `sistema`, `relatorio` (Dashboard), `planilha` |
-| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `relatorio_dado`, `planilha_sistema`, `sistema_modulo`, `ativo_responsavel`* |
+| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `relatorio_dado`, `planilha_sistema`, `sistema_modulo`, `equipe_membro`, `ativo_responsavel`* |
 | Governança | `revisao`, `workflow_evento`, `recertificacao`, `alerta`, `auditoria` |
 | Backlog (V2) | `oportunidade`, `oportunidade_vinculo`* |
 | Busca | `busca_fts` (FTS5, sem acento) |
@@ -51,7 +53,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | Cadastro de indicador (#14) | Área obrigatória já no rascunho; escrita por Curador, Dono ou Entrevistador da área (ou global) e Admin; leitura por qualquer autenticado; edição só em Rascunho/Devolvido; sem exclusão (inativar) |
 | RN-IND-007 consumidor não repetido | PK composta |
 | Cadastro de dado (#17) | Nome único por área (AV-26 decidida; índice `ux_dado_area_nome`, migration 0006, e comparação acentuada na API); mesmas permissões e fluxo do indicador; Dono, Curador, criticidade e LGPD conferidos na submissão (`GET /dados/:id/pendencias`; LGPD conforme `exigir_lgpd_na_submissao`, AV-05); fonte oficial em `dado_sistema` (#20) |
-| Responsáveis por ativo (#25) | Decidido em 03/12/2026: atribui/remove quem edita o ativo (Curador, Dono ou Entrevistador da área, ou global, e Admin); **um único Dono** (índice parcial `ux_ativo_responsavel_dono`, migration 0007; troca com `substituir: true`), Curadores e Técnicos sem limite; Dono/Curador precisam ter o perfil na área do ativo ou global, Técnico qualquer pessoa ativa; troca permitida em qualquer situação, sempre auditada. Consulta por ativo, por pessoa e ativos sem Dono (`/responsaveis`), sem expor e-mail |
+| Responsáveis por ativo (#25) | Decidido em 03/12/2026: atribui/remove quem edita o ativo (Curador, Dono ou Entrevistador da área, ou global, e Admin); **um único Dono** (índice parcial `ux_ativo_responsavel_dono`, migration 0007; troca com `substituir: true`), Curadores e Técnicos sem limite; Dono/Curador precisam ter o perfil na área do ativo ou global, Técnico qualquer pessoa ativa; troca permitida em qualquer situação, sempre auditada. Consulta por ativo, por pessoa e ativos sem Dono (`/responsaveis`), sem expor e-mail. **Etapa 9 (migration 0016):** papel `ATUALIZACAO` (só em dados); responsável pessoa **ou** equipe (`pessoa_id`/`equipe_id`, CHECK de exatamente um), equipe só em `TECNICO`/`ATUALIZACAO`; lista para a tela em `GET /responsaveis/vinculos`. Cadastro `equipe` + `equipe_membro` (só Admin, `/equipes`). `indicador_consumidor` aceita área ou equipe, com `finalidade` e `forma_consumo` (lista `forma_consumo`); lista em `GET /consumidores`. Grafo: nó `EQUIPE` e arestas de responsável/consumidor para equipe |
 | RN-IND-003/004/005 (área, responsável, ≥1 dado) | API **na submissão** (AV-08): área obrigatória já no rascunho; ≥1 responsável de qualquer papel (AV-12) e ≥1 dado ativo conferidos por `GET /indicadores/:id/pendencias` (#15), aplicados pelo workflow (#26) |
 | RF-IND-002 dados do indicador (#15) | `indicador_dado` (PK composta, sem repetição); dado ativo de qualquer área; mesma regra de escrita do indicador; inclusão e remoção auditadas |
 | Pesquisa global e ficha (#24) | `busca_fts` sincronizada por gatilhos (migration 0008: inclusão, alteração de nome/texto livre e exclusão nos 7 tipos de ativo, com carga inicial); cada termo vira prefixo (FTS5 não radicaliza o português), sem acento, todos os termos exigidos; só ativos ativos; filtros por tipo, área, criticidade e situação; até 200 resultados; ficha com campos, responsáveis e ligações diretas (`vw_grafo_arestas`, sem Pessoa); exportação .xlsx no navegador (`write-excel-file`, carregada só ao exportar); qualquer autenticado consulta |

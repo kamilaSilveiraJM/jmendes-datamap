@@ -47,6 +47,7 @@ type DadoVinculado = {
   modulo_id: string | null;
   modulo_nome: string | null;
   responsavel_atualizacao_id: string | null;
+  responsavel_atualizacao_equipe_id: string | null;
   responsavel_atualizacao_nome: string | null;
   informacoes: Ref[];
 };
@@ -467,6 +468,16 @@ function Modulos({ sistemaId, editavel, avisar, aoMudar }: { sistemaId: string; 
   );
 }
 
+/** Valor do seletor de quem atualiza: id da pessoa ou "e:" + id da equipe. */
+const valorResponsavel = (d: DadoVinculado) =>
+  d.responsavel_atualizacao_equipe_id ? `e:${d.responsavel_atualizacao_equipe_id}` : (d.responsavel_atualizacao_id ?? '');
+const corpoResponsavel = (v: string): Record<string, string | null> =>
+  !v
+    ? { responsavel_atualizacao_id: null, responsavel_atualizacao_equipe_id: null }
+    : v.startsWith('e:')
+      ? { responsavel_atualizacao_equipe_id: v.slice(2) }
+      : { responsavel_atualizacao_id: v };
+
 /** Vínculos da fonte: dado × módulo de origem × responsável pela atualização × informações, e manutenção dos vínculos. */
 function VinculosFonte({
   tipo,
@@ -479,6 +490,7 @@ function VinculosFonte({
   const sistema = tipo === 'SISTEMA';
   const [modulos, setModulos] = useState<Modulo[]>([]);
   const [pessoas, setPessoas] = useState<Ref[]>([]);
+  const [equipes, setEquipes] = useState<Ref[]>([]);
   const [gerenciar, setGerenciar] = useState(false);
 
   useEffect(() => {
@@ -490,6 +502,10 @@ function VinculosFonte({
       apiAutenticada<Ref[]>(`/api/v1/responsaveis/candidatos?tipo_ativo=SISTEMA&ativo_id=${encodeURIComponent(item.id)}&papel=TECNICO`)
         .then(setPessoas)
         .catch(() => setPessoas([]));
+    if (editavel)
+      apiAutenticada<Ref[]>('/api/v1/equipes')
+        .then(setEquipes)
+        .catch(() => setEquipes([]));
   }, [sistema, editavel, item.id]);
 
   const alterar = async (d: DadoVinculado, corpo: Record<string, string | null>) => {
@@ -571,18 +587,27 @@ function VinculosFonte({
                       {editavel ? (
                         <select
                           aria-label={`Responsável pela atualização de ${d.nome}`}
-                          value={d.responsavel_atualizacao_id ?? ''}
-                          onChange={(e) => alterar(d, { responsavel_atualizacao_id: e.target.value || null })}
+                          value={valorResponsavel(d)}
+                          onChange={(e) => alterar(d, corpoResponsavel(e.target.value))}
                         >
                           <option value="">Não informado</option>
-                          {d.responsavel_atualizacao_id && !pessoas.some((p) => p.id === d.responsavel_atualizacao_id) && (
-                            <option value={d.responsavel_atualizacao_id}>{d.responsavel_atualizacao_nome}</option>
+                          {valorResponsavel(d) && ![...pessoas.map((p) => p.id), ...equipes.map((q) => `e:${q.id}`)].includes(valorResponsavel(d)) && (
+                            <option value={valorResponsavel(d)}>{d.responsavel_atualizacao_nome}</option>
                           )}
-                          {pessoas.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.nome}
-                            </option>
-                          ))}
+                          <optgroup label="Pessoas">
+                            {pessoas.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.nome}
+                              </option>
+                            ))}
+                          </optgroup>
+                          <optgroup label="Equipes e grupos">
+                            {equipes.map((q) => (
+                              <option key={q.id} value={`e:${q.id}`}>
+                                {q.nome}
+                              </option>
+                            ))}
+                          </optgroup>
                         </select>
                       ) : (
                         (d.responsavel_atualizacao_nome ?? '—')
