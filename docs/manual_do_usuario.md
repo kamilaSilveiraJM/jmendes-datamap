@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.10 (08/12/2026, Etapa 9: Equipes, Responsáveis e Consumidores).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.11 (08/12/2026, Etapa 10: Mapa de informações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -37,10 +37,10 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 |---|---|---|
 | Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
 | Informações | Abas **Informações** e **Dados** | Disponível |
-| Mapa de informações | Rastreabilidade de cada informação | *Em breve* (Etapa 10) |
+| Mapa de informações | Rastreabilidade de cada informação (seção 10.3) | Disponível |
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
 | Responsáveis | Itens sem Dono, visão por pessoa e fila de aprovação | Disponível |
-| Consumidores | Quem usa cada informação e para quê | *Em breve* (Etapa 9) |
+| Consumidores | Quem usa cada informação e para quê (seção 10.1) | Disponível |
 | Configurações | Abas **Áreas** (consulta) e **Administração** (só Administrador) | Disponível |
 
 Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
@@ -228,6 +228,16 @@ Menu **Consumidores**: quem usa cada informação (área ou equipe/grupo), com a
 ## 10.2 Equipes e grupos
 Menu **Configurações**, aba **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
 
+## 10.3 Mapa de informações
+Mostra, para uma informação, de onde vêm os dados e quem a utiliza, em quatro colunas: **Fontes** (sistemas, planilhas e dashboards) → **Dados** → **Informação** (ao centro) → **Consumidores** (áreas, equipes e grupos).
+
+1. Abra **Mapa de informações** no menu e pesquise a informação, ou clique em **Abrir mapa** na lista ou no detalhe da informação.
+2. Clique em um item do mapa (ou use Tab e Enter) para destacar as ligações dele e ver, no painel **Detalhes**, os campos principais: responsáveis, quem atualiza o dado, papel da fonte, finalidade e forma de consumo.
+3. Use **−** e **+** para o zoom e **Ajustar à tela** para voltar ao tamanho original.
+4. **Exportar imagem** baixa o mapa em PNG; **Exportar planilha** baixa as ligações em CSV (abre no Excel).
+
+O mapa mostra apenas itens ativos e somente metadados; nenhum dado de negócio é exibido.
+
 ## 11. Pesquisa
 1. Na **caixa de pesquisa do topo**, digite parte do nome ou da descrição e tecle Enter (ou clique em **Pesquisar**). Os acentos são opcionais.
 2. Se quiser, filtre por tipo, área, criticidade e situação.
@@ -257,7 +267,7 @@ Fica em **Configurações**, aba **Administração**.
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Mapa de informações e Configurações reformulados; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Configurações reformuladas; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

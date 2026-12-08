@@ -100,13 +100,14 @@ Decisões da reformulação (08/12/2026):
 - Entregue: aba **Todas as fontes** (lista única com filtros por tipo, fonte, dado, informação, área e status) e detalhe da fonte; módulos do sistema (migration 0015, tabela `sistema_modulo`); módulo de origem e responsável pela atualização no vínculo dado ↔ sistema; "Editar" e "Nova fonte" abrem o cadastro de cada tipo.
 - Premissas: módulo e responsável pela atualização valem para o vínculo com **sistema** (planilha e dashboard não têm módulos); o responsável é uma pessoa até o cadastro de Equipes (Etapa 9); as abas Sistemas, Planilhas e Dashboards continuam como cadastro.
 
-### Etapa 9 — Equipes, Responsáveis e Consumidores — em validação
+### Etapa 9 — Equipes, Responsáveis e Consumidores — ✅ concluída (PR #88)
 - Cadastro de Equipe/Grupo; papel "Atualização do dado"; responsável pessoa ou equipe; consumidor área ou equipe/grupo com Finalidade de uso e Forma de consumo.
 - Decisões (08/12/2026): equipe só como Responsável técnico ou Atualização do dado (Dono e Curador seguem pessoa); equipe tem membros, que não dão permissão; só o Administrador mantém equipes; Atualização do dado no dado e no vínculo dado ↔ sistema.
 - Entregue: Configurações > Equipes e grupos; Responsáveis com abas Vínculos (lista com filtros) e Sem Dono e por pessoa; tela Consumidores; consumidor área ou equipe no detalhe da informação; migration 0016 (recria `ativo_responsavel` e `indicador_consumidor`, mantém o grafo).
 
-### Etapa 10 — Mapa de informações (#30)
+### Etapa 10 — Mapa de informações (#30) — em validação
 - Informação ao centro, dados com origem e quem atualiza, consumidores com finalidade; painel de detalhes e relacionamentos; zoom, ajustar à tela e exportar.
+- Entregue: rota `GET /api/v1/mapa/informacao/:id` (somente leitura, itens ativos); tela Mapa em 4 colunas (Fontes → Dados → Informação → Consumidores) com destaque das ligações do item selecionado; painel de detalhes; zoom, ajustar à tela, exportar imagem (PNG) e planilha (CSV); botão "Abrir mapa" na lista e no detalhe da informação. Sem migration.
 
 ### Etapa 11 — Configurações
 - Abas Geral, Cadastros auxiliares, Perfis e permissões, Notificações e Auditoria. Exigências de cadastro, periodicidade de revisão, lembrete e página inicial passam a ser configuráveis; lembretes no sino do topo.

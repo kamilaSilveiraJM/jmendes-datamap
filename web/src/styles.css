@@ -207,3 +207,15 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 
 /* Etapa 9 */
 .aviso.info { margin: 0 0 12px; }
+
+/* Etapa 10 — Mapa de informações */
+.mapa { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+.mapa-ferramentas { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.mapa-ferramentas .espaco { flex: 1; }
+.mapa-area { overflow: auto; max-height: 70vh; border: 1px solid var(--borda); border-radius: 6px; background: var(--branco); }
+.mapa-area svg { display: block; }
+.mapa-area g[role="button"]:focus { outline: none; }
+.mapa-area g[role="button"]:focus-visible rect { stroke: var(--preto); stroke-width: 3; }
+.mapa-detalhe h4 { margin: 12px 0 4px; }
+.mapa-detalhe-nome { margin: 0 0 8px; }
+@media (max-width: 1000px) { .mapa { grid-template-columns: 1fr; } }
