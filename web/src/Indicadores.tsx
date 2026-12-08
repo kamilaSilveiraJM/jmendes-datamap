@@ -2,6 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
+import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
 
 export type Perfil = { perfil: string; area_id: string | null };
@@ -70,6 +71,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Indicador | null>(null);
   const [responsaveisDe, setResponsaveisDe] = useState<Indicador | null>(null);
+  const [planilhasDe, setPlanilhasDe] = useState<Indicador | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -298,6 +300,9 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(i)}>
                     Fluxo
                   </button>
+                  <button type="button" className="neutro" onClick={() => setPlanilhasDe(i)}>
+                    Planilhas
+                  </button>
                   <button type="button" className="neutro" onClick={() => setResponsaveisDe(i)}>
                     Responsáveis
                   </button>
@@ -333,6 +338,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         </table>
       </div>
 
+      {planilhasDe && (
+        <VinculosSimples
+          key={planilhasDe.id}
+          de="INDICADOR"
+          id={planilhasDe.id}
+          nome={planilhasDe.nome}
+          para="PLANILHA"
+          editavel={podeEscrever(perfis, planilhasDe.area_id) && EDITAVEL.includes(planilhasDe.status) && Boolean(planilhasDe.ativo)}
+          fechar={() => setPlanilhasDe(null)}
+        />
+      )}
       {responsaveisDe && (
         <PainelResponsaveis
           key={responsaveisDe.id}

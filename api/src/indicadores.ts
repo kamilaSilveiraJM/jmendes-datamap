@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
+import { rotasVinculos } from './vinculos';
 import type { AppEnv, Perfil, Usuario } from './tipos';
 import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
@@ -280,6 +281,9 @@ export function rotasIndicadores() {
     ]);
     return c.body(null, 204);
   });
+
+  // Planilhas (vínculo simples, #23).
+  rotasVinculos(r, 'INDICADOR');
 
   return r;
 }

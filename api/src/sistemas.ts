@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { alterarVinculo, dadosDoSistema, incluirVinculo, lerPapel, removerVinculo } from './dado-sistema';
 import { PERFIS_ESCRITA } from './indicadores';
+import { rotasVinculos } from './vinculos';
 import type { AppEnv, Usuario } from './tipos';
 import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
@@ -184,6 +185,9 @@ export function rotasSistemas() {
     await removerVinculo(db, usuario.id, { dado_id: c.req.param('dado'), sistema_id: s.id, papel: lerPapel(c.req.param('papel')) });
     return c.body(null, 204);
   });
+
+  // Planilhas (vínculo simples, #23).
+  rotasVinculos(r, 'SISTEMA');
 
   return r;
 }

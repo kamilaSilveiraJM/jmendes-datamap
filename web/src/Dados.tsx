@@ -4,6 +4,7 @@ import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever 
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
+import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
@@ -56,6 +57,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [sistemasDe, setSistemasDe] = useState<Dado | null>(null);
   const sistemaFiltro = useParametroRota('sistema_id'); // vindo da tela de Sistemas (RF-SIS-002)
   const [responsaveisDe, setResponsaveisDe] = useState<Dado | null>(null);
+  const [planilhasDe, setPlanilhasDe] = useState<Dado | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -285,6 +287,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
                     Fluxo
                   </button>
+                  <button type="button" className="neutro" onClick={() => setPlanilhasDe(d)}>
+                    Planilhas
+                  </button>
                   <button type="button" className="neutro" onClick={() => setResponsaveisDe(d)}>
                     Responsáveis
                   </button>
@@ -305,6 +310,17 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+      {planilhasDe && (
+        <VinculosSimples
+          key={planilhasDe.id}
+          de="DADO"
+          id={planilhasDe.id}
+          nome={planilhasDe.nome}
+          para="PLANILHA"
+          editavel={podeEscrever(perfis, planilhasDe.area_id) && EDITAVEL.includes(planilhasDe.status) && Boolean(planilhasDe.ativo)}
+          fechar={() => setPlanilhasDe(null)}
+        />
+      )}
       {responsaveisDe && (
         <PainelResponsaveis
           key={responsaveisDe.id}

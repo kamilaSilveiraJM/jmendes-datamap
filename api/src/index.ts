@@ -8,6 +8,7 @@ import { rotasGrafo } from './grafo';
 import { rotasIndicadores } from './indicadores';
 import { rotasWorkflow } from './workflow';
 import { rotasPesquisa } from './pesquisa';
+import { rotasPlanilhas } from './planilhas';
 import { rotasResponsaveis } from './responsaveis';
 import { rotasSistemas } from './sistemas';
 import type { AppEnv } from './tipos';
@@ -71,6 +72,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/indicadores', rotasIndicadores());
   v1.route('/dados', rotasDados());
   v1.route('/sistemas', rotasSistemas());
+  v1.route('/planilhas', rotasPlanilhas());
   v1.route('/grafo', rotasGrafo());
   v1.route('/pesquisa', rotasPesquisa());
   v1.route('/responsaveis', rotasResponsaveis());
