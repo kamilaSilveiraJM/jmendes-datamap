@@ -1,11 +1,12 @@
 import { Hono } from 'hono';
 import { pendenciasDado } from './dados';
 import { pendenciasIndicador } from './indicadores';
+import { pendenciasSistema } from './sistemas';
 import type { AppEnv, Usuario } from './tipos';
 import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
 /**
- * Workflow de aprovação (#26, RF-WKF-001; AV-07 Devolvido; ADR 008).
+ * Workflow de aprovação (#26, RF-WKF-001; AV-07 Devolvido; ADR 008). Indicador, Dado e Sistema (#19).
  * Regras decididas pela responsável pelo produto (04/12/2026):
  * - Curador e Dono são os responsáveis atribuídos ao próprio item (#25); Admin também pode agir.
  * - Rascunho/Devolvido → Submetido: só o Curador do item, sem pendências (AV-08).
@@ -21,13 +22,14 @@ import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, 
  * - Auditoria detalhada (antes/depois): responsáveis do item, Admin e Segurança/Privacidade.
  */
 
-const TIPOS = { indicador: 'INDICADOR', dado: 'DADO' } as const;
+const TIPOS = { indicador: 'INDICADOR', dado: 'DADO', sistema: 'SISTEMA' } as const;
 type Tipo = (typeof TIPOS)[keyof typeof TIPOS];
 type Item = { id: string; nome: string; status: string; revisao: number; ativo: number } & Record<string, unknown>;
 
 const PENDENCIAS: Record<Tipo, (db: D1Database, id: string) => Promise<string[]>> = {
   INDICADOR: pendenciasIndicador,
   DADO: pendenciasDado,
+  SISTEMA: pendenciasSistema,
 };
 
 /** Transições: ação → status de origem aceitos, papel exigido e status final. */
@@ -90,7 +92,12 @@ async function snapshot(db: D1Database, tipo: Tipo, item: Item) {
           dados: await todos('SELECT dado_id FROM indicador_dado WHERE indicador_id = ? ORDER BY dado_id'),
           consumidores: await todos('SELECT area_id, tipo_consumo, frequencia FROM indicador_consumidor WHERE indicador_id = ? ORDER BY area_id'),
         }
-      : { indicadores: await todos('SELECT indicador_id FROM indicador_dado WHERE dado_id = ? ORDER BY indicador_id') };
+      : tipo === 'DADO'
+        ? {
+            indicadores: await todos('SELECT indicador_id FROM indicador_dado WHERE dado_id = ? ORDER BY indicador_id'),
+            sistemas: await todos('SELECT sistema_id, papel, fonte_oficial FROM dado_sistema WHERE dado_id = ? ORDER BY sistema_id, papel'),
+          }
+        : { dados: await todos('SELECT dado_id, papel, fonte_oficial FROM dado_sistema WHERE sistema_id = ? ORDER BY dado_id, papel') };
   return { item: { ...item, status: 'PUBLICADO' }, responsaveis, ...extra };
 }
 
@@ -170,11 +177,13 @@ export function rotasWorkflow() {
     await exigirItem(db, tipo, id);
     const pode = u.perfis.some((p) => p.perfil === 'ADMIN' || p.perfil === 'SEGURANCA_PRIVACIDADE') || (await temPapel(db, tipo, id, u.id));
     if (!pode) throw negado();
-    // Vínculo indicador↔dado é auditado no indicador; no dado, achado pelo dado_id gravado.
-    const vinculos =
-      tipo === 'INDICADOR'
-        ? "OR (a.tipo_ativo IN ('INDICADOR_DADO', 'INDICADOR_CONSUMIDOR') AND a.ativo_id = ?2)"
-        : "OR (a.tipo_ativo = 'INDICADOR_DADO' AND json_extract(COALESCE(a.depois, a.antes), '$.dado_id') = ?2)";
+    // Vínculo indicador↔dado é auditado no indicador e dado↔sistema no dado; o outro lado é achado pelo id gravado.
+    const VINCULOS: Record<Tipo, string> = {
+      INDICADOR: "OR (a.tipo_ativo IN ('INDICADOR_DADO', 'INDICADOR_CONSUMIDOR') AND a.ativo_id = ?2)",
+      DADO: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND a.ativo_id = ?2) OR (a.tipo_ativo = 'INDICADOR_DADO' AND json_extract(COALESCE(a.depois, a.antes), '$.dado_id') = ?2)",
+      SISTEMA: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND json_extract(COALESCE(a.depois, a.antes), '$.sistema_id') = ?2)",
+    };
+    const vinculos = VINCULOS[tipo];
     const { results } = await db
       .prepare(
         `SELECT a.em, a.acao, a.tipo_ativo AS objeto, p.nome AS pessoa_nome, a.antes, a.depois

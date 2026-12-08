@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
+import { alterarVinculo, incluirVinculo, lerPapel, removerVinculo, sistemasDoDado } from './dado-sistema';
 import { PERFIS_ESCRITA } from './indicadores';
 import type { AppEnv, Usuario } from './tipos';
 import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
@@ -12,7 +13,8 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Área obrigatória já no rascunho; Dono, Curador, criticidade e LGPD só na submissão (AV-08, #26),
  *   conferidos por `pendenciasDado`. LGPD obrigatória conforme o parâmetro exigir_lgpd_na_submissao (AV-05).
  * - Edição só em RASCUNHO/DEVOLVIDO; sem exclusão (inativar).
- * - Fonte oficial fica em dado_sistema (#20, AV-06); processo, no módulo de Processos (#21, AV-27).
+ * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema;
+ *   processo, no módulo de Processos (#21, AV-27).
  */
 
 const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
@@ -97,6 +99,12 @@ export function rotasDados() {
       filtros.push('EXISTS (SELECT 1 FROM indicador_dado x WHERE x.dado_id = d.id AND x.indicador_id = ?)');
       params.push(indicador);
     }
+    // RF-SIS-002: dados ligados a um sistema.
+    const sistema = c.req.query('sistema_id');
+    if (sistema) {
+      filtros.push('EXISTS (SELECT 1 FROM dado_sistema x WHERE x.dado_id = d.id AND x.sistema_id = ?)');
+      params.push(sistema);
+    }
     if (c.req.query('ativo') !== 'todos') filtros.push('d.ativo = 1');
     const q = c.req.query('q')?.trim();
     if (q) {
@@ -126,6 +134,46 @@ export function rotasDados() {
       .bind(c.req.param('id'))
       .all();
     return c.json(results);
+  });
+
+  // ===== Sistemas do dado (#20, RF-SIS-002) =====
+  async function paraEscrita(db: D1Database, usuario: Usuario, id: string) {
+    const d = await db.prepare('SELECT * FROM dado WHERE id = ?').bind(id).first<Dado>();
+    if (!d) throw naoEncontrado();
+    if (!podeEscrever(usuario, d.area_id)) throw negado();
+    if (!EDITAVEL.includes(d.status)) throw conflito('dado_em_fluxo');
+    return d;
+  }
+
+  r.get('/:id/sistemas', async (c) => {
+    const db = c.env.DB;
+    if (!(await db.prepare('SELECT 1 FROM dado WHERE id = ?').bind(c.req.param('id')).first())) throw naoEncontrado();
+    return c.json(await sistemasDoDado(db, c.req.param('id')));
+  });
+
+  r.post('/:id/sistemas', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const d = await paraEscrita(db, usuario, c.req.param('id'));
+    const b = await corpo(c.req.raw);
+    const sistemaId = texto(b.sistema_id, 'sistema_id', { obrigatorio: true, max: 64 }) as string;
+    return c.json(await incluirVinculo(db, usuario.id, d.id, sistemaId, b), 201);
+  });
+
+  r.put('/:id/sistemas/:sistema/:papel', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const d = await paraEscrita(db, usuario, c.req.param('id'));
+    const chave = { dado_id: d.id, sistema_id: c.req.param('sistema'), papel: lerPapel(c.req.param('papel')) };
+    return c.json(await alterarVinculo(db, usuario.id, chave, await corpo(c.req.raw)));
+  });
+
+  r.delete('/:id/sistemas/:sistema/:papel', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const d = await paraEscrita(db, usuario, c.req.param('id'));
+    await removerVinculo(db, usuario.id, { dado_id: d.id, sistema_id: c.req.param('sistema'), papel: lerPapel(c.req.param('papel')) });
+    return c.body(null, 204);
   });
 
   r.get('/:id/pendencias', async (c) => c.json({ pendencias: await pendenciasDado(c.env.DB, c.req.param('id')) }));

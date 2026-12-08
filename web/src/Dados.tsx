@@ -3,6 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
+import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { FluxoAtivo } from './Workflow';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
@@ -52,6 +53,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const [indicadoresDe, setIndicadoresDe] = useState<Dado | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Dado | null>(null);
+  const [sistemasDe, setSistemasDe] = useState<Dado | null>(null);
+  const sistemaFiltro = useParametroRota('sistema_id'); // vindo da tela de Sistemas (RF-SIS-002)
   const [responsaveisDe, setResponsaveisDe] = useState<Dado | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
@@ -67,12 +70,13 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     for (const k of ['area_id', 'criticidade', 'lgpd'] as const) if (filtro[k]) q.set(k, filtro[k]);
     if (filtro.todos) q.set('ativo', 'todos');
     if (indicadorFiltro) q.set('indicador_id', indicadorFiltro);
+    if (sistemaFiltro) q.set('sistema_id', sistemaFiltro);
     try {
       setLista(await apiAutenticada<Dado[]>(`/api/v1/dados?${q}`));
     } catch (e) {
       setAviso({ tipo: 'erro', texto: mensagem(e) });
     }
-  }, [filtro, indicadorFiltro]);
+  }, [filtro, indicadorFiltro, sistemaFiltro]);
 
   useEffect(() => {
     Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
@@ -151,6 +155,12 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       {indicadorFiltro && (
         <p className="aviso ok">
           Mostrando só os dados que compõem o indicador escolhido. <a href="#/dados">Mostrar todos</a>
+        </p>
+      )}
+
+      {sistemaFiltro && (
+        <p className="aviso ok">
+          Mostrando só os dados ligados ao sistema escolhido. <a href="#/dados">Mostrar todos</a>
         </p>
       )}
 
@@ -281,6 +291,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
                     Indicadores
                   </button>
+                  <button type="button" className="neutro" onClick={() => setSistemasDe(d)}>
+                    Sistemas
+                  </button>
                   {podeEscrever(perfis, d.area_id) && EDITAVEL.includes(d.status) && (
                     <button type="button" className="neutro" onClick={() => editar(d)}>
                       Editar
@@ -304,6 +317,16 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       )}
       {fluxoDe && (
         <FluxoAtivo key={fluxoDe.id} tipo="DADO" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />
+      )}
+      {sistemasDe && (
+        <VinculosDadoSistema
+          key={sistemasDe.id}
+          lado="DADO"
+          id={sistemasDe.id}
+          nome={sistemasDe.nome}
+          editavel={podeEscrever(perfis, sistemasDe.area_id) && EDITAVEL.includes(sistemasDe.status) && Boolean(sistemasDe.ativo)}
+          fechar={() => setSistemasDe(null)}
+        />
       )}
       {indicadoresDe && <IndicadoresDoDado key={indicadoresDe.id} dado={indicadoresDe} avisar={setAviso} fechar={() => setIndicadoresDe(null)} />}
     </>
