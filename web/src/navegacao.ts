@@ -25,7 +25,7 @@ export const MENU: Pagina[] = [
     titulo: 'Dashboard',
     descricao: 'Catálogo de dashboards (Power BI e outros) e das informações e dados que exibem.',
   },
-  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.', emBreve: 'Etapa 5' },
+  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.' },
   {
     rota: 'mapa',
     titulo: 'Mapa',

@@ -97,3 +97,15 @@ button.link { padding: 0; border: 0; background: none; color: var(--azul-turques
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px 16px; margin: 12px 0; }
 dl dt { font-size: 0.85em; color: var(--cinza); }
 dl dd { margin: 0; }
+
+/* Áreas (Etapa 5): árvore à esquerda, visão da área à direita. */
+.areas { display: grid; grid-template-columns: minmax(200px, 280px) 1fr; gap: 24px; align-items: start; }
+.arvore { border: 1px solid var(--borda); border-radius: 4px; padding: 8px; max-height: 70vh; overflow-y: auto; }
+.arvore ul { list-style: none; margin: 0; padding-left: 0; }
+.arvore ul ul { padding-left: 16px; }
+.link-arvore { background: none; border: 0; color: #000; text-align: left; padding: 4px 6px; width: 100%; cursor: pointer; font: inherit; }
+.link-arvore:hover { text-decoration: underline; }
+.link-arvore.ativo { background: var(--azul-turquesa); color: #fff; border-radius: 3px; }
+.grupo-arvore { display: block; padding: 4px 6px; color: var(--cinza); font-size: 0.9rem; }
+.totais { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 8px 0 16px; }
+@media (max-width: 760px) { .areas { grid-template-columns: 1fr; } }

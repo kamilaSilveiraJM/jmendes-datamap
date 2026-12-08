@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.5 (08/12/2026, Etapa 4: Dashboard).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.6 (08/12/2026, Etapa 5: Áreas).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -41,7 +41,8 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 | Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
 | Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
 | Dashboard | Catalogar os dashboards (Power BI e outros), quem os usa e as informações e dados que exibem | Disponível |
-| Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+| Áreas | Consultar gerências e áreas, seus ativos e responsáveis | Disponível |
+| Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
@@ -126,6 +127,14 @@ Na lista, use os botões da linha da informação:
 - O botão **Dashboards** nas telas Informação e Dado mostra a mesma ligação pelo outro lado.
 - Na edição de uma informação, o campo **Dashboard de origem** indica onde ela é apresentada oficialmente.
 
+## 7.4 Consultar uma área
+1. Menu **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
+2. Clique em uma gerência ou área. À direita aparecem:
+   - os totais por tipo (Informação, Dado, Sistema, Planilha, Dashboard). Clique em um total para filtrar a lista;
+   - os **ativos**. Ao abrir uma gerência, entram também os ativos das áreas ligadas a ela. Clique no nome para ver a ficha na Pesquisa;
+   - os **responsáveis**: quem é Dono, Curador ou Técnico dos ativos e quem tem perfil na área.
+3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, use **Administração**.
+
 ## 8. Responsáveis
 Na lista de Informação, Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
@@ -203,7 +212,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

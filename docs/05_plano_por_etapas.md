@@ -37,8 +37,8 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 | Dado | `dado` | Disponível |
 | Sistema | `sistema`, `dado_sistema` | Etapa 1 (PR #80) |
 | Planilha | `planilha` e vínculos | Etapa 3 ✅ |
-| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 (em validação) |
-| Áreas | `area` | Etapa 5 |
+| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 ✅ |
+| Áreas | `area` | Etapa 5 (em validação) |
 | Mapa | `grafo_aresta` (API #29 pronta) | Etapa 6 |
 | Governança | responsáveis, workflow, revisões | Disponível |
 | Oportunidades | `oportunidade` | V2 |
@@ -65,14 +65,15 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 - **Decidido (08/12/2026):** AV-26 — nome único por área.
 - Na submissão: localização e criticidade, além do Dono. Risco em texto curto (sem lista controlada).
 
-### Etapa 4 — Dashboard (#22) — em validação
+### Etapa 4 — Dashboard (#22) ✅ PR #83 integrado
 - Catálogo de dashboards: nome, finalidade, audiência, área, frequência, plataforma (sistema, ex.: Power BI), criticidade.
 - Vínculos: Informação ↔ Dashboard, Dashboard ↔ Dado, e o campo "dashboard de origem" na informação.
 - **Decidido (08/12/2026):** sem campo "tipo" (AV-04), todos são dashboards e a ferramenta é a Plataforma; nome único por área (AV-26).
 - Na submissão: plataforma e criticidade, além do Dono.
 
-### Etapa 5 — Áreas (consulta)
+### Etapa 5 — Áreas (consulta) — em validação
 - Árvore Gerência → Área e, ao selecionar, os ativos e responsáveis da área. Só leitura (manutenção segue na Administração).
+- Premissas: ao abrir uma Gerência, entram também os ativos das áreas ligadas a ela; responsáveis mostram só o nome (sem e-mail), com os papéis nos ativos e os perfis na área.
 
 ### Etapa 6 — Mapa Corporativo de Informações (#30)
 - Iniciar por qualquer ativo (busca), expandir por clique, ficha lateral, filtros por tipo. A API (#29) já existe.
