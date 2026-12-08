@@ -17,7 +17,8 @@ erDiagram
   INDICADOR }o--o{ AREA : "indicador_consumidor"
   INDICADOR }o--o{ RELATORIO : indicador_relatorio
   INDICADOR }o--o{ PLANILHA : indicador_planilha
-  DADO }o--o{ SISTEMA : "dado_sistema (origem/destino/consumo, fonte_oficial)"
+  DADO }o--o{ SISTEMA : "dado_sistema (origem/destino/consumo, fonte_oficial, modulo_id, responsavel_atualizacao_id)"
+  SISTEMA ||--o{ SISTEMA_MODULO : "sistema_modulo"
   DADO }o--o{ PLANILHA : dado_planilha
   DADO }o--o{ RELATORIO : relatorio_dado
   PLANILHA }o--o{ SISTEMA : planilha_sistema
@@ -32,7 +33,7 @@ erDiagram
 | Configuração | `config_lista`, `config_parametro` |
 | Organização | `area` (Gerência→Área via `parent_id`), `pessoa`, `pessoa_perfil` |
 | Ativos | `indicador` (Informação), `dado`, `sistema`, `relatorio` (Dashboard), `planilha` |
-| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `relatorio_dado`, `planilha_sistema`, `ativo_responsavel`* |
+| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `relatorio_dado`, `planilha_sistema`, `sistema_modulo`, `ativo_responsavel`* |
 | Governança | `revisao`, `workflow_evento`, `recertificacao`, `alerta`, `auditoria` |
 | Backlog (V2) | `oportunidade`, `oportunidade_vinculo`* |
 | Busca | `busca_fts` (FTS5, sem acento) |
@@ -60,7 +61,7 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 | RN-SIS-001/002 e cadastro de sistema (#19) | Nome único por área proprietária (AV-26, decidido em 08/12/2026; `ux_sistema_area_nome`, migration 0011, e comparação acentuada na API); área proprietária obrigatória já no rascunho; Responsável Técnico conferido na submissão (`GET /sistemas/:id/pendencias`) e Dono exigido pelo workflow; mesmas permissões e fluxo do indicador e do dado |
 | Dashboard (#22) | Tabela `relatorio` (tipo interno `RELATORIO`, rota `/dashboards`). **Sem campo tipo** (AV-04, decidido em 08/12/2026: todos são dashboards; a ferramenta é a Plataforma `sistema_id`), coluna e lista `tipo_relatorio` removidas na migration 0014; nome único por área (AV-26, `ux_relatorio_area_nome`); audiência em texto curto; na submissão, plataforma e criticidade (`GET /dashboards/:id/pendencias`) e Dono pelo workflow. Vínculos `indicador_relatorio` e `relatorio_dado` pelos dois lados (`/dashboards/:id/{indicadores,dados}` e `/{indicadores,dados}/:id/dashboards`), auditados como `INDICADOR_RELATORIO` e `RELATORIO_DADO` e guardados no snapshot; `indicador.relatorio_origem_id` (dashboard de origem) editável na informação |
 | Planilha (#23) | Nome único por área (AV-26, decidido em 08/12/2026; `ux_planilha_area_nome`, migration 0013, e comparação acentuada na API); `localizacao` aceita só referência (link http/https, caminho de rede `\\servidor\…` ou de unidade `X:\…`, uma linha, até 500 caracteres) — nunca o conteúdo; `risco` em texto curto; na submissão, localização e criticidade (`GET /planilhas/:id/pendencias`) e Dono pelo workflow. Vínculos `dado_planilha`, `indicador_planilha`, `planilha_sistema` mantidos pelos dois lados (`api/src/vinculos.ts`: `/planilhas/:id/{dados,indicadores,sistemas}` e `/{dados,indicadores,sistemas}/:id/planilhas`), auditados como `DADO_PLANILHA`, `INDICADOR_PLANILHA`, `PLANILHA_SISTEMA` e guardados no snapshot publicado |
-| RF-SIS-002 dado ↔ sistema (#20) | `dado_sistema` (PK dado+sistema+papel ORIGEM/DESTINO/CONSUMO; `fonte_oficial`), mantido pelos dois lados (`/dados/:id/sistemas`, `/sistemas/:id/dados`) com o item do lado editado em Rascunho/Devolvido; mais de um sistema como fonte oficial do mesmo dado é **sinalizado** (`conflito_fonte_oficial`), sem bloquear (**decidido em 08/12/2026: só alertar**); auditado como `DADO_SISTEMA` e visível na auditoria dos dois itens; filtros `?dado_id=` / `?sistema_id=` |
+| RF-SIS-002 dado ↔ sistema (#20) | `dado_sistema` (PK dado+sistema+papel ORIGEM/DESTINO/CONSUMO; `fonte_oficial`), mantido pelos dois lados (`/dados/:id/sistemas`, `/sistemas/:id/dados`) com o item do lado editado em Rascunho/Devolvido; mais de um sistema como fonte oficial do mesmo dado é **sinalizado** (`conflito_fonte_oficial`), sem bloquear (**decidido em 08/12/2026: só alertar**); auditado como `DADO_SISTEMA` e visível na auditoria dos dois itens; filtros `?dado_id=` / `?sistema_id=`. Etapa 8 (migration 0015): `modulo_id` (módulo de origem, de `sistema_modulo` do mesmo sistema) e `responsavel_atualizacao_id` (pessoa ativa), opcionais; módulos em `/sistemas/:id/modulos` (nome único por sistema, remoção bloqueada se em uso, auditado como `SISTEMA_MODULO`); lista unificada e vínculos em `GET /fontes` e `GET /fontes/:tipo/:id/vinculos` |
 | RN-WKF-001/002 (só Dono aprova, só Curador submete) | API (papel em `ativo_responsavel` + `pessoa_perfil`) |
 | RN-WKF-003 nova revisão ao editar publicado (#27) | Publicado não se edita direto: `POST /workflow/:tipo/:id/nova-revisao` (Curador ou Dono atribuído, ou Admin) volta o item a Rascunho com `revisao` N+1; a versão N fica no snapshot de `revisao`. Versões publicadas em `GET /workflow/:tipo/:id/revisoes[/:numero]` (qualquer usuário); auditoria do item e vínculos, campo a campo, em `GET /workflow/:tipo/:id/auditoria` (responsáveis do item, Admin, Segurança/Privacidade). Inativar indicador/dado é auditado como EXCLUSAO. `revisao` e `workflow_evento` imutáveis por trigger (0010) |
 | RN-REC-001..004 | Cron Trigger gera `alerta` (30/15/5, único por destinatário); `vw_vencidos` |

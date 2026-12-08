@@ -42,6 +42,7 @@ export const MENU: Pagina[] = [
     icone: 'banco',
     descricao: 'Consulte as fontes cadastradas (sistemas, planilhas e dashboards) e seus vínculos com dados e informações.',
     abas: [
+      { id: 'todas', titulo: 'Todas as fontes' },
       { id: 'sistemas', titulo: 'Sistemas' },
       { id: 'planilhas', titulo: 'Planilhas' },
       { id: 'dashboards', titulo: 'Dashboards' },

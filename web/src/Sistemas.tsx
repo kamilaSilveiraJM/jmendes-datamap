@@ -118,6 +118,18 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
     await atualizarPendencias(s.id);
   };
 
+  // Vindo de Fontes de dados (Etapa 8): ?editar=<id> abre o formulário do item; ?novo=1 abre um cadastro vazio.
+  const editarId = useParametroRota('editar');
+  const novo = useParametroRota('novo');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: abre o formulário uma vez por endereço
+  useEffect(() => {
+    if (novo) setForm({ ...VAZIO });
+    else if (editarId)
+      apiAutenticada<Sistema>(`/api/v1/sistemas/${encodeURIComponent(editarId)}`)
+        .then(editar)
+        .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
+  }, [editarId, novo]);
+
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!form) return;

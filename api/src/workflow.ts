@@ -190,7 +190,8 @@ export function rotasWorkflow() {
     const VINCULOS: Record<Tipo, string> = {
       INDICADOR: "OR (a.tipo_ativo IN ('INDICADOR_DADO', 'INDICADOR_CONSUMIDOR') AND a.ativo_id = ?2)",
       DADO: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND a.ativo_id = ?2) OR (a.tipo_ativo = 'INDICADOR_DADO' AND json_extract(COALESCE(a.depois, a.antes), '$.dado_id') = ?2)",
-      SISTEMA: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND json_extract(COALESCE(a.depois, a.antes), '$.sistema_id') = ?2)",
+      SISTEMA:
+        "OR (a.tipo_ativo = 'SISTEMA_MODULO' AND a.ativo_id = ?2) OR (a.tipo_ativo = 'DADO_SISTEMA' AND json_extract(COALESCE(a.depois, a.antes), '$.sistema_id') = ?2)",
       PLANILHA: '',
       RELATORIO: '',
     };
