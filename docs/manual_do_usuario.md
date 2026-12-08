@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.8 (08/12/2026, Etapa 7: lista e detalhe de Informações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.9 (08/12/2026, Etapa 8: Fontes de dados).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -104,6 +104,21 @@ Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O de
 **Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
 
 > O nome de uma informação, dado, sistema ou planilha não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+
+## 7.0 Consultar as fontes de dados
+Menu **Fontes de dados**, aba **Todas as fontes**: sistemas, planilhas e dashboards numa lista só, com área responsável, quantidade de dados e de informações vinculadas e status. Filtre por **Tipo de fonte**, **Fonte**, **Dado**, **Informação**, **Área responsável** e **Status**; **Limpar filtros** volta à lista completa.
+- **Nova fonte** escolhe o tipo (sistema, planilha ou dashboard) e abre o cadastro na aba do tipo.
+- **Ver mais detalhes ›** abre o detalhe da fonte, com as seções:
+  - **Dados gerais:** ficha da fonte (inclui Dono e Responsável técnico), relacionamentos e, para sistema, os **Módulos**.
+  - **Vínculos:** cada dado ligado à fonte com o papel do sistema, o **módulo de origem**, o **responsável pela atualização** e as informações que usam o dado; abaixo, as informações vinculadas e os consumidores delas. **Incluir ou remover vínculos** abre a manutenção dos vínculos.
+  - **Histórico:** fluxo de aprovação e auditoria (seção 9).
+- **Editar** (no detalhe) abre o formulário do item na aba do tipo.
+
+### Módulos do sistema
+No detalhe do sistema, seção **Dados gerais**, bloco **Módulos**: digite o nome e clique em **Incluir módulo**. O nome não se repete no mesmo sistema. Um módulo em uso em algum vínculo não pode ser removido: troque antes o módulo desses dados. Como os demais campos, os módulos só mudam com o sistema em Rascunho ou Devolvido.
+
+### Módulo de origem e responsável pela atualização
+Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem** (um dos módulos do sistema) e o **Responsável pela atualização** (uma pessoa ativa). Os dois são opcionais e ficam gravados no vínculo dado ↔ sistema.
 
 ## 7.1 Cadastrar um sistema
 1. Menu **Fontes de dados**, aba **Sistemas** → **Novo sistema**.

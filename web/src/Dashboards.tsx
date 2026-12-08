@@ -1,5 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
+import { useParametroRota } from './navegacao';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
@@ -126,6 +127,18 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
     setPendencias([]);
     await atualizarPendencias(s.id);
   };
+
+  // Vindo de Fontes de dados (Etapa 8): ?editar=<id> abre o formulário do item; ?novo=1 abre um cadastro vazio.
+  const editarId = useParametroRota('editar');
+  const novo = useParametroRota('novo');
+  // biome-ignore lint/correctness/useExhaustiveDependencies: abre o formulário uma vez por endereço
+  useEffect(() => {
+    if (novo) setForm({ ...VAZIO });
+    else if (editarId)
+      apiAutenticada<Dashboard>(`/api/v1/dashboards/${encodeURIComponent(editarId)}`)
+        .then(editar)
+        .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
+  }, [editarId, novo]);
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();

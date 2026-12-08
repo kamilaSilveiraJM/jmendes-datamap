@@ -186,6 +186,46 @@ export function rotasSistemas() {
     return c.body(null, 204);
   });
 
+  // ===== Módulos do sistema (Etapa 8) =====
+  r.get('/:id/modulos', async (c) => {
+    const db = c.env.DB;
+    if (!(await db.prepare('SELECT 1 FROM sistema WHERE id = ?').bind(c.req.param('id')).first())) throw naoEncontrado();
+    const { results } = await db
+      .prepare(
+        `SELECT m.id, m.nome, (SELECT COUNT(*) FROM dado_sistema x WHERE x.modulo_id = m.id) AS n_vinculos
+         FROM sistema_modulo m WHERE m.sistema_id = ? ORDER BY m.nome COLLATE NOCASE`,
+      )
+      .bind(c.req.param('id'))
+      .all();
+    return c.json(results);
+  });
+
+  r.post('/:id/modulos', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const s = await sistemaParaEscrita(db, usuario, c.req.param('id'));
+    const nome = texto((await corpo(c.req.raw)).nome, 'nome', { obrigatorio: true, max: 100 }) as string;
+    const { results } = await db.prepare('SELECT nome FROM sistema_modulo WHERE sistema_id = ?').bind(s.id).all<{ nome: string }>();
+    if (results.some((m) => chaveNome(m.nome) === chaveNome(nome))) throw conflito('modulo_duplicado');
+    const m = { id: crypto.randomUUID(), sistema_id: s.id, nome };
+    await db.batch([
+      db.prepare('INSERT INTO sistema_modulo (id, sistema_id, nome) VALUES (?, ?, ?)').bind(m.id, m.sistema_id, m.nome),
+      auditar(db, usuario.id, 'INCLUSAO', 'SISTEMA_MODULO', s.id, null, m),
+    ]);
+    return c.json(m, 201);
+  });
+
+  r.delete('/:id/modulos/:modulo', async (c) => {
+    const db = c.env.DB;
+    const usuario = c.get('usuario');
+    const s = await sistemaParaEscrita(db, usuario, c.req.param('id'));
+    const m = await db.prepare('SELECT id, sistema_id, nome FROM sistema_modulo WHERE id = ? AND sistema_id = ?').bind(c.req.param('modulo'), s.id).first<{ id: string }>();
+    if (!m) throw naoEncontrado();
+    if (await db.prepare('SELECT 1 FROM dado_sistema WHERE modulo_id = ?').bind(m.id).first()) throw conflito('modulo_em_uso');
+    await db.batch([db.prepare('DELETE FROM sistema_modulo WHERE id = ?').bind(m.id), auditar(db, usuario.id, 'EXCLUSAO', 'SISTEMA_MODULO', s.id, m, null)]);
+    return c.body(null, 204);
+  });
+
   // Planilhas (vínculo simples, #23).
   rotasVinculos(r, 'SISTEMA');
 

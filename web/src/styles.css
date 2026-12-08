@@ -193,3 +193,14 @@ dl dd { margin: 0; }
   .ficha div { grid-template-columns: 1fr; gap: 2px; }
 }
 .acoes.alinhar-fim { margin-left: auto; }
+
+/* Etapa 8 — Fontes de dados */
+.menu-nova { position: relative; }
+.opcoes-nova { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; list-style: none; margin: 0; padding: 4px 0; background: var(--branco); border: 1px solid var(--borda); border-radius: 6px; min-width: 180px; }
+.opcoes-nova a { display: block; padding: 8px 14px; color: var(--preto); text-decoration: none; }
+.opcoes-nova a:hover, .opcoes-nova a:focus { background: var(--cinza-claro); color: var(--azul-turquesa); }
+a.botao { display: inline-block; padding: 8px 14px; border-radius: 6px; text-decoration: none; border: 1px solid var(--azul-turquesa); }
+a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
+.dica { color: var(--cinza); font-size: .9em; margin: 8px 0 0; }
+.acoes-bloco { display: flex; justify-content: flex-end; margin-bottom: 8px; }
+.acoes-bloco:empty { display: none; }

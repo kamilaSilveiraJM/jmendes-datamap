@@ -223,6 +223,7 @@ const OBJETO: Record<string, string> = {
   INDICADOR_DADO: 'vínculo informação ↔ dado',
   INDICADOR_CONSUMIDOR: 'área consumidora',
   DADO_SISTEMA: 'vínculo dado ↔ sistema',
+  SISTEMA_MODULO: 'módulo do sistema',
   DADO_PLANILHA: 'vínculo dado ↔ planilha',
   INDICADOR_PLANILHA: 'vínculo informação ↔ planilha',
   PLANILHA_SISTEMA: 'vínculo planilha ↔ sistema',

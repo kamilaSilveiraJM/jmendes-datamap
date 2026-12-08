@@ -11,6 +11,7 @@ import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
 import { Governanca } from './Responsaveis';
 import { Sistemas } from './Sistemas';
+import { Fontes } from './Fontes';
 import { VisaoGeral } from './VisaoGeral';
 
 type Usuario = { id: string; nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[] };
@@ -79,6 +80,8 @@ export function App() {
         return <Indicadores perfis={perfis} />;
       case 'informacoes/dados':
         return <Dados perfis={perfis} />;
+      case 'fontes/todas':
+        return <Fontes perfis={perfis} />;
       case 'fontes/sistemas':
         return <Sistemas perfis={perfis} />;
       case 'fontes/planilhas':

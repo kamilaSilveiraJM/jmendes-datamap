@@ -89,14 +89,16 @@ Decisões da reformulação (08/12/2026):
 - Visão geral: filtros por área e status, cartões, status das informações, fontes por tipo, pontos de atenção, informações mapeadas e acesso rápido.
 - Telas atuais reaproveitadas em abas até as etapas seguintes; endereços antigos (#/dados, #/sistemas…) continuam abrindo a tela certa.
 
-### Etapa 7 — Informações e Dados — em validação
+### Etapa 7 — Informações e Dados — ✅ concluída (PR #86)
 - Lista de Informações (filtros por nome, área, consumidor e status; descrição curta, nº de dados, consumidores), detalhe da informação e "Abrir mapa". O cadastro de Dado fica dentro de Informações.
 - Entregue: lista paginada com filtros e status agrupado; detalhe com Dados gerais, Dados vinculados, Consumidores, Planilhas e dashboards, Responsáveis e Fluxo e histórico; aba Dados no mesmo padrão.
 - Premissas: "Abrir mapa" entra com o Mapa (Etapa 10); o filtro Consumidor usa as áreas até o cadastro de Equipes/Grupos (Etapa 9).
 
-### Etapa 8 — Fontes de dados
+### Etapa 8 — Fontes de dados — em validação
 - Lista única de Sistema, Planilha e Dashboard (filtros por tipo, fonte, dado e informação) e detalhe da fonte com abas Dados gerais, Vínculos e Histórico.
 - Banco: módulos do sistema; módulo de origem e responsável pela atualização no vínculo dado ↔ fonte.
+- Entregue: aba **Todas as fontes** (lista única com filtros por tipo, fonte, dado, informação, área e status) e detalhe da fonte; módulos do sistema (migration 0015, tabela `sistema_modulo`); módulo de origem e responsável pela atualização no vínculo dado ↔ sistema; "Editar" e "Nova fonte" abrem o cadastro de cada tipo.
+- Premissas: módulo e responsável pela atualização valem para o vínculo com **sistema** (planilha e dashboard não têm módulos); o responsável é uma pessoa até o cadastro de Equipes (Etapa 9); as abas Sistemas, Planilhas e Dashboards continuam como cadastro.
 
 ### Etapa 9 — Equipes, Responsáveis e Consumidores
 - Cadastro de Equipe/Grupo; papel "Atualização do dado"; responsável pessoa ou equipe; consumidor área ou equipe/grupo com Finalidade de uso e Forma de consumo.
