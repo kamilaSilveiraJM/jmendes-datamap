@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { ResponsaveisAtivo } from './Responsaveis';
+import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { FluxoAtivo } from './Workflow';
 
 export type Perfil = { perfil: string; area_id: string | null };
@@ -69,6 +69,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
   const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Indicador | null>(null);
+  const [responsaveisDe, setResponsaveisDe] = useState<Indicador | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -297,6 +298,9 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(i)}>
                     Fluxo
                   </button>
+                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(i)}>
+                    Responsáveis
+                  </button>
                   <button
                     type="button"
                     className="neutro"
@@ -329,6 +333,16 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         </table>
       </div>
 
+      {responsaveisDe && (
+        <PainelResponsaveis
+          key={responsaveisDe.id}
+          tipo="INDICADOR"
+          id={responsaveisDe.id}
+          nome={responsaveisDe.nome}
+          editavel={podeEscrever(perfis, responsaveisDe.area_id) && Boolean(responsaveisDe.ativo)}
+          fechar={() => setResponsaveisDe(null)}
+        />
+      )}
       {fluxoDe && (
         <FluxoAtivo key={fluxoDe.id} tipo="INDICADOR" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />
       )}

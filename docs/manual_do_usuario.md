@@ -65,6 +65,7 @@ Na lista, use os botões da linha do indicador:
 - **Dados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
 - **Consumidores:** registra as áreas que usam o indicador, com o tipo e a frequência de consumo. Clique em **Incluir**.
 - **Fluxo:** submissão, aprovação, histórico e versões (seção 9).
+- **Responsáveis:** consulta e troca o Dono, os Curadores e os Técnicos, em qualquer situação do item (seção 8).
 
 **Para submeter um indicador é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
 
@@ -79,11 +80,12 @@ Na lista, use os botões da linha do indicador:
 > O nome de um indicador ou de um dado não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
 ## 8. Responsáveis
-Os responsáveis ficam em **Editar** → seção **Responsáveis**.
+Na lista de Indicadores ou de Dados, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
 
+Só quem pode cadastrar na área do item vê os botões de alteração; os demais veem apenas a lista. Toda troca fica registrada na auditoria.
 A pessoa precisa ter o perfil correspondente na área do item. Por exemplo, para ser Dono, precisa do perfil Dono naquela área. Se a lista vier vazia, peça o perfil a um Administrador.
 
 ## 9. Fluxo de aprovação

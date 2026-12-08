@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
-import { ResponsaveisAtivo } from './Responsaveis';
+import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { FluxoAtivo } from './Workflow';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
@@ -52,6 +52,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const [indicadoresDe, setIndicadoresDe] = useState<Dado | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Dado | null>(null);
+  const [responsaveisDe, setResponsaveisDe] = useState<Dado | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -274,6 +275,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
                     Fluxo
                   </button>
+                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(d)}>
+                    Responsáveis
+                  </button>
                   <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
                     Indicadores
                   </button>
@@ -288,6 +292,16 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
+      {responsaveisDe && (
+        <PainelResponsaveis
+          key={responsaveisDe.id}
+          tipo="DADO"
+          id={responsaveisDe.id}
+          nome={responsaveisDe.nome}
+          editavel={podeEscrever(perfis, responsaveisDe.area_id) && Boolean(responsaveisDe.ativo)}
+          fechar={() => setResponsaveisDe(null)}
+        />
+      )}
       {fluxoDe && (
         <FluxoAtivo key={fluxoDe.id} tipo="DADO" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />
       )}

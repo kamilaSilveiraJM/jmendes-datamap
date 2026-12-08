@@ -137,6 +137,24 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
   );
 }
 
+/**
+ * Painel de responsáveis aberto pela lista (#74): troca em qualquer situação do item (em fluxo ou publicado),
+ * sem liberar a edição dos demais campos. A API confere a permissão e audita.
+ */
+export function PainelResponsaveis({ tipo, id, nome, editavel, fechar }: { tipo: string; id: string; nome: string; editavel: boolean; fechar: () => void }) {
+  return (
+    <section className="painel gerenciar" aria-label={`Responsáveis de ${nome}`}>
+      <div className="titulo-painel">
+        <h2>Responsáveis: {nome}</h2>
+        <button type="button" className="neutro" onClick={fechar}>
+          Fechar
+        </button>
+      </div>
+      <ResponsaveisAtivo tipo={tipo} id={id} editavel={editavel} />
+    </section>
+  );
+}
+
 /** Página Governança: ativos sem Dono e visão por pessoa (#25). */
 export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string }) {
   const [areas, setAreas] = useState<Area[]>([]);
