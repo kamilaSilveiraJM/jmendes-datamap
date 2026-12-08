@@ -1,0 +1,160 @@
+# Manual do usuário — J. Mendes DataMap
+
+> **Versão 0.1 (08/12/2026).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
+
+## 1. O que é o DataMap
+O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **indicadores**, **dados** e, em breve, sistemas, processos, relatórios e planilhas. Também registra quem responde por cada um e como eles se ligam.
+Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Dono vira informação oficial (Publicado).
+
+> 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
+> Não escreva nomes de pessoas, CPF, salários ou qualquer dado pessoal em nomes, descrições ou comentários.
+
+## 2. Acesso
+1. Abra o endereço do DataMap informado pela equipe do projeto.
+2. Clique em **Entrar** e use a sua conta corporativa Microsoft (a mesma do e-mail e do Teams).
+3. No primeiro acesso você entra com o perfil **Consulta**: pode ver e pesquisar, mas não cadastrar. Para receber outro perfil, peça a um Administrador.
+4. Para sair, clique em **Sair**.
+
+**[Imagem: tela inicial com o botão Entrar]**
+
+## 3. Perfis: o que cada um pode fazer
+| Perfil | Vale para | Pode |
+|---|---|---|
+| **Consulta** | Todas as áreas | Ver, pesquisar, abrir fichas e exportar para Excel |
+| **Curador** | Sua(s) área(s) | Cadastrar e editar indicadores e dados; submeter para aprovação os itens em que é Curador |
+| **Dono** | Sua(s) área(s) | Cadastrar e editar; aprovar ou devolver os itens em que é Dono |
+| **Entrevistador** | Sua(s) área(s) | Cadastrar e editar durante a coleta |
+| **Segurança/Privacidade** | Todas as áreas | Consultar a auditoria detalhada dos itens |
+| **Administrador** | Todas as áreas | Cadastrar áreas, pessoas, perfis e listas de opções |
+
+O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador ou Técnico) diz por quais itens você responde. Os papéis são definidos no próprio item (seção 6).
+
+## 4. Menu
+| Menu | Para quê | Situação |
+|---|---|---|
+| Pesquisa | Encontrar qualquer item, ver a ficha e exportar | Disponível |
+| Indicadores | Cadastrar e manter indicadores | Disponível |
+| Dados | Cadastrar e manter dados de negócio | Disponível |
+| Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
+| Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
+| Dashboard, Áreas, Sistemas, Processos, Relatórios, Oportunidades | — | *Em breve* |
+
+## 5. Situações de um item
+| Situação | Significado | Quem age |
+|---|---|---|
+| **Rascunho** | Em preenchimento; pode ser editado | Curador submete |
+| **Submetido** | Enviado ao Dono para aprovação | Dono |
+| **Em revisão** | O Dono está analisando | Dono aprova ou devolve |
+| **Devolvido** | O Dono pediu ajustes (veja o comentário) | Curador ajusta e submete de novo |
+| **Publicado** | Aprovado; é a versão oficial | Curador ou Dono pode abrir nova revisão |
+
+Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados diretamente.
+
+## 6. Cadastrar um indicador
+1. Menu **Indicadores** → **Novo indicador**.
+2. Preencha **Nome** e **Área**. Só eles são obrigatórios agora; os demais campos podem ser completados depois.
+3. Se tiver as informações, preencha também: Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação.
+4. Clique em **Cadastrar**. O indicador nasce como **Rascunho**.
+
+**[Imagem: formulário Novo indicador]**
+
+### Completar o indicador
+Na lista, use os botões da linha do indicador:
+- **Editar:** altera os campos e mostra **Responsáveis** (seção 8). Também mostra o aviso *"Falta para submeter: …"* com o que ainda falta.
+- **Dados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
+- **Consumidores:** registra as áreas que usam o indicador, com o tipo e a frequência de consumo. Clique em **Incluir**.
+- **Fluxo:** submissão, aprovação, histórico e versões (seção 9).
+
+**Para submeter um indicador é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
+
+## 7. Cadastrar um dado
+1. Menu **Dados** → **Novo dado**.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
+3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
+4. O botão **Indicadores** mostra os indicadores que usam o dado.
+
+**Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
+
+> O nome de um indicador ou de um dado não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+
+## 8. Responsáveis
+Os responsáveis ficam em **Editar** → seção **Responsáveis**.
+1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
+2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
+3. Para tirar alguém, clique em **Remover**.
+
+A pessoa precisa ter o perfil correspondente na área do item. Por exemplo, para ser Dono, precisa do perfil Dono naquela área. Se a lista vier vazia, peça o perfil a um Administrador.
+
+## 9. Fluxo de aprovação
+Abra o item e clique em **Fluxo**.
+
+| Você é | Situação do item | Ação |
+|---|---|---|
+| Curador do item | Rascunho ou Devolvido | **Submeter** |
+| Dono do item | Submetido | **Iniciar revisão** (opcional), **Aprovar e publicar** ou **Devolver** |
+| Dono do item | Em revisão | **Aprovar e publicar** ou **Devolver** |
+| Curador ou Dono do item | Publicado | **Abrir nova revisão** |
+
+- **Devolver** exige um comentário explicando o que ajustar.
+- **Quem submeteu não pode aprovar** o mesmo item, nem sendo Administrador.
+- Se faltar algo, a submissão é recusada com a mensagem *"Ainda falta preencher antes de submeter"*. Veja o aviso no formulário de edição.
+
+**[Imagem: painel Fluxo de aprovação]**
+
+### Minha fila de aprovação
+Em **Governança**, a **Minha fila de aprovação** mostra o que espera por você:
+- como **Dono**, os itens Submetidos ou Em revisão;
+- como **Curador**, os itens Devolvidos.
+
+Clique em **Abrir** para agir.
+
+### Alterar um item publicado (nova revisão)
+1. No **Fluxo** do item publicado, escreva o motivo (opcional) e clique em **Abrir nova revisão**.
+2. O item volta a **Rascunho** com o número de revisão seguinte (por exemplo, Rev. 2) e pode ser editado.
+3. Ele segue o fluxo normal: submeter e aprovar.
+4. A versão anterior continua guardada em **Versões publicadas**. Clique em **Ver versão** para consultá-la.
+
+> Nesta versão não é possível cancelar uma revisão aberta: ela precisa seguir o fluxo até ser publicada de novo.
+
+### Histórico e auditoria
+- **Histórico do fluxo:** mostra quem submeteu, devolveu ou aprovou, e quando. Todos veem.
+- **Auditoria de alterações:** mostra cada inclusão, alteração ou exclusão, com o valor antes e depois. Só os **responsáveis do item**, o **Administrador** e **Segurança/Privacidade** veem.
+- O histórico e a auditoria **não podem ser alterados nem apagados** por ninguém.
+
+## 10. Governança
+- **Ativos sem Dono:** lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
+- **Visão por pessoa:** escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
+
+## 11. Pesquisa
+1. Menu **Pesquisa**. Digite parte do nome ou da descrição; os acentos são opcionais.
+2. Se quiser, filtre por tipo, área, criticidade e situação.
+3. Clique no nome para abrir a **ficha**, com os campos, os responsáveis e as ligações com outros itens.
+4. **Exportar Excel** gera uma planilha com o resultado da pesquisa.
+
+> A planilha exportada é de uso interno: não a compartilhe fora da empresa.
+
+## 12. Inativar um item
+Em **Editar**, desmarque **Ativo** e clique em **Salvar**. Só é possível enquanto o item estiver em Rascunho ou Devolvido.
+O item some das listas, mas continua no histórico; a inativação fica registrada na auditoria como **exclusão**. Para vê-lo de novo, marque **Incluir inativos** na lista.
+
+## 13. Administração (só Administrador)
+- **Áreas e gerências:** cadastro em dois níveis. Uma Área pode ficar abaixo de uma Gerência ativa.
+- **Pessoas e perfis:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas).
+- **Listas e parâmetros:** opções de criticidade, LGPD, frequências e demais listas, além de parâmetros como os dias dos alertas e a exigência da LGPD na submissão.
+
+## 14. Mensagens comuns
+| Mensagem | O que fazer |
+|---|---|
+| *Você não tem permissão para alterar … dessa área* | Peça o perfil Curador, Dono ou Entrevistador da área a um Administrador |
+| *… em aprovação ou publicado não pode ser editado diretamente* | Espere o Dono decidir ou, se o item estiver publicado, abra uma nova revisão |
+| *Já existe … com esse nome nessa área* | Use outro nome ou procure o item existente na Pesquisa |
+| *Essa pessoa não tem o perfil exigido para o papel nessa área* | Peça ao Administrador o perfil para a pessoa |
+| *Quem submeteu não pode aprovar o mesmo item* | Outro Dono do item deve aprovar |
+| *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
+
+## 15. Em breve
+Sistemas, Processos, Relatórios e dashboards, Planilhas críticas, Mapa corporativo, Importação por planilha Excel e Dashboard executivo. Estas funcionalidades dependem das decisões do workshop de validação.
+
+## 16. Suporte
+Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.
