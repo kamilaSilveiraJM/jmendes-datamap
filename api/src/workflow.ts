@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { pendenciasDado } from './dados';
 import { pendenciasIndicador } from './indicadores';
 import { pendenciasPlanilha } from './planilhas';
+import { pendenciasDashboard } from './dashboards';
 import { pendenciasSistema } from './sistemas';
 import type { AppEnv, Usuario } from './tipos';
 import { filtroAuditoria, vizinhosParaSnapshot } from './vinculos';
@@ -24,7 +25,7 @@ import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, 
  * - Auditoria detalhada (antes/depois): responsáveis do item, Admin e Segurança/Privacidade.
  */
 
-const TIPOS = { indicador: 'INDICADOR', dado: 'DADO', sistema: 'SISTEMA', planilha: 'PLANILHA' } as const;
+const TIPOS = { indicador: 'INDICADOR', dado: 'DADO', sistema: 'SISTEMA', planilha: 'PLANILHA', dashboard: 'RELATORIO' } as const;
 type Tipo = (typeof TIPOS)[keyof typeof TIPOS];
 type Item = { id: string; nome: string; status: string; revisao: number; ativo: number } & Record<string, unknown>;
 
@@ -33,6 +34,7 @@ const PENDENCIAS: Record<Tipo, (db: D1Database, id: string) => Promise<string[]>
   DADO: pendenciasDado,
   SISTEMA: pendenciasSistema,
   PLANILHA: pendenciasPlanilha,
+  RELATORIO: pendenciasDashboard,
 };
 
 /** Transições: ação → status de origem aceitos, papel exigido e status final. */
@@ -190,6 +192,7 @@ export function rotasWorkflow() {
       DADO: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND a.ativo_id = ?2) OR (a.tipo_ativo = 'INDICADOR_DADO' AND json_extract(COALESCE(a.depois, a.antes), '$.dado_id') = ?2)",
       SISTEMA: "OR (a.tipo_ativo = 'DADO_SISTEMA' AND json_extract(COALESCE(a.depois, a.antes), '$.sistema_id') = ?2)",
       PLANILHA: '',
+      RELATORIO: '',
     };
     const vinculos = `${VINCULOS[tipo]} ${filtroAuditoria(tipo)}`;
     const { results } = await db

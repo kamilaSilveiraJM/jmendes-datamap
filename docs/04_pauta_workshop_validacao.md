@@ -55,7 +55,7 @@ Usar só dados fictícios na demonstração.
 |---|---|---|
 | **AV-27** Cardinalidade Processo ↔ Dado | O BRD exige 1 processo por dado | Um dado pode servir a vários processos? A proposta é N:N |
 | #21 Campos de Processo | Área, finalidade, entradas e saídas; vínculo com sistemas e indicadores | Confirmar os campos mínimos |
-| **AV-04** Dashboard ou Relatório | Entidade "Relatório" com tipo (Dashboard, Relatório gerencial, Operacional) | Confirmar os tipos e os vínculos com indicadores, dados e sistema de execução |
+| **AV-04** Dashboard ou Relatório | Entidade "Relatório" com tipo (Dashboard, Relatório gerencial, Operacional) | **Decidido em 08/12/2026:** sem tipo, todos são dashboards (plataforma = sistema). Confirmar os vínculos com indicadores, dados e sistema de execução |
 
 ### 4. Mapa corporativo no MVP (20 min)
 | Decisão | Proposta atual | Pergunta ao grupo |

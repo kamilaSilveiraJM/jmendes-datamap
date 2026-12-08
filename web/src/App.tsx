@@ -15,6 +15,7 @@ import { Indicadores } from './Indicadores';
 import { MENU, OCULTAS, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
+import { Dashboards } from './Dashboards';
 import { Governanca } from './Responsaveis';
 import { Sistemas } from './Sistemas';
 import { ROTULO_PERFIL } from './perfis';
@@ -194,6 +195,8 @@ export function App() {
               <Sistemas perfis={usuario.perfis} />
             ) : pagina.rota === 'planilhas' && usuario ? (
               <Planilhas perfis={usuario.perfis} />
+            ) : pagina.rota === 'dashboards' && usuario ? (
+              <Dashboards perfis={usuario.perfis} />
             ) : pagina.rota === 'governanca' && usuario ? (
               <Governanca perfis={usuario.perfis} meuId={usuario.id} />
             ) : pagina.rota === 'administracao' && usuario ? (

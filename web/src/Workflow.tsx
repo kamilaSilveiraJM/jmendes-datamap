@@ -8,9 +8,9 @@ import { CAMPOS } from './Pesquisa';
  * a tela mostra as ações cabíveis pela situação.
  */
 
-type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA';
-const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema', PLANILHA: 'planilha' };
-const NOME_TIPO: Record<string, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema', PLANILHA: 'Planilha' };
+type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA' | 'RELATORIO';
+const ROTA: Record<Tipo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema', PLANILHA: 'planilha', RELATORIO: 'dashboard' };
+const NOME_TIPO: Record<string, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
 
 type Evento = { revisao: number; de_status: string | null; para_status: string; comentario: string | null; em: string; pessoa_nome: string };
 type ItemFila = { tipo_ativo: Tipo; id: string; nome: string; area_nome: string | null; status: string };
@@ -226,6 +226,8 @@ const OBJETO: Record<string, string> = {
   DADO_PLANILHA: 'vínculo dado ↔ planilha',
   INDICADOR_PLANILHA: 'vínculo informação ↔ planilha',
   PLANILHA_SISTEMA: 'vínculo planilha ↔ sistema',
+  INDICADOR_RELATORIO: 'vínculo informação ↔ dashboard',
+  RELATORIO_DADO: 'vínculo dashboard ↔ dado',
 };
 
 /** Auditoria detalhada: só aparece para quem a API autoriza (responsáveis, Admin, Segurança/Privacidade). */

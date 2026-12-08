@@ -57,7 +57,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [sistemasDe, setSistemasDe] = useState<Dado | null>(null);
   const sistemaFiltro = useParametroRota('sistema_id'); // vindo da tela de Sistemas (RF-SIS-002)
   const [responsaveisDe, setResponsaveisDe] = useState<Dado | null>(null);
-  const [planilhasDe, setPlanilhasDe] = useState<Dado | null>(null);
+  const [simples, setSimples] = useState<{ item: Dado; para: 'PLANILHA' | 'RELATORIO' } | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -287,8 +287,11 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
                     Fluxo
                   </button>
-                  <button type="button" className="neutro" onClick={() => setPlanilhasDe(d)}>
+                  <button type="button" className="neutro" onClick={() => setSimples({ item: d, para: 'PLANILHA' })}>
                     Planilhas
+                  </button>
+                  <button type="button" className="neutro" onClick={() => setSimples({ item: d, para: 'RELATORIO' })}>
+                    Dashboards
                   </button>
                   <button type="button" className="neutro" onClick={() => setResponsaveisDe(d)}>
                     Responsáveis
@@ -310,15 +313,15 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </tbody>
         </table>
       </div>
-      {planilhasDe && (
+      {simples && (
         <VinculosSimples
-          key={planilhasDe.id}
+          key={`${simples.item.id}-${simples.para}`}
           de="DADO"
-          id={planilhasDe.id}
-          nome={planilhasDe.nome}
-          para="PLANILHA"
-          editavel={podeEscrever(perfis, planilhasDe.area_id) && EDITAVEL.includes(planilhasDe.status) && Boolean(planilhasDe.ativo)}
-          fechar={() => setPlanilhasDe(null)}
+          id={simples.item.id}
+          nome={simples.item.nome}
+          para={simples.para}
+          editavel={podeEscrever(perfis, simples.item.area_id) && EDITAVEL.includes(simples.item.status) && Boolean(simples.item.ativo)}
+          fechar={() => setSimples(null)}
         />
       )}
       {responsaveisDe && (

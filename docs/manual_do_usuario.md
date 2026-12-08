@@ -1,10 +1,10 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.4 (08/12/2026, Etapa 3: Planilha).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.5 (08/12/2026, Etapa 4: Dashboard).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
-O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas**, **planilhas** e, em breve, dashboards. Também registra quem responde por cada um e como eles se ligam.
+O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas**, **planilhas** e **dashboards**. Também registra quem responde por cada um e como eles se ligam.
 Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Dono vira informação oficial (Publicado).
 
 > 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
@@ -40,7 +40,8 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 | Planilha | Registrar onde estão as planilhas críticas e ligá-las a dados, informações e sistemas | Disponível |
 | Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
 | Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
-| Dashboard, Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+| Dashboard | Catalogar os dashboards (Power BI e outros), quem os usa e as informações e dados que exibem | Disponível |
+| Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
@@ -112,8 +113,21 @@ Na lista, use os botões da linha da informação:
 - O botão **Planilhas** nas telas Dado, Informação e Sistema mostra a mesma ligação pelo outro lado.
 - As ligações só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
+## 7.3 Cadastrar um dashboard
+1. Menu **Dashboard** → **Novo dashboard**.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dashboard nasce como **Rascunho**. O nome não pode se repetir na mesma área.
+3. Em **Plataforma**, escolha o sistema onde o dashboard roda (ex.: Power BI). Cadastre a plataforma antes no menu **Sistema**, se ela não aparecer na lista.
+4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Audiência** (quem usa o dashboard).
+
+**Para submeter um dashboard é preciso:** **Plataforma**, **Criticidade** e **Dono**.
+
+### Ligações do dashboard
+- Na linha do dashboard, os botões **Informações** e **Dados** mostram e mantêm as ligações.
+- O botão **Dashboards** nas telas Informação e Dado mostra a mesma ligação pelo outro lado.
+- Na edição de uma informação, o campo **Dashboard de origem** indica onde ela é apresentada oficialmente.
+
 ## 8. Responsáveis
-Na lista de Informação, Dado, Sistema ou Planilha, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
+Na lista de Informação, Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
@@ -189,7 +203,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Catálogo de Dashboards, Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

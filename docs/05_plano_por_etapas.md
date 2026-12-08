@@ -36,8 +36,8 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 | Informação | `indicador` (o nome "Indicador" saiu da tela; a base não muda) | Disponível |
 | Dado | `dado` | Disponível |
 | Sistema | `sistema`, `dado_sistema` | Etapa 1 (PR #80) |
-| Planilha | `planilha` e vínculos | Etapa 3 (em validação) |
-| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 |
+| Planilha | `planilha` e vínculos | Etapa 3 ✅ |
+| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 (em validação) |
 | Áreas | `area` | Etapa 5 |
 | Mapa | `grafo_aresta` (API #29 pronta) | Etapa 6 |
 | Governança | responsáveis, workflow, revisões | Disponível |
@@ -59,16 +59,17 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 ### Etapa 2 — Reestruturação dos módulos ✅ PR #81 integrado
 - Menu conforme a seção 3; "Indicador" passa a "Informação" na tela; Pesquisa no topo; Painel Executivo como página inicial; remoção de Processo, Integração e Regra do banco e da API.
 
-### Etapa 3 — Planilha (#23) — em validação
+### Etapa 3 — Planilha (#23) ✅ PR #82 integrado
 - Campos: nome, finalidade, área, **localização (somente referência; nunca o conteúdo)**, frequência, criticidade, risco.
 - Vínculos: Dado ↔ Planilha, Informação ↔ Planilha, Planilha ↔ Sistema.
 - **Decidido (08/12/2026):** AV-26 — nome único por área.
 - Na submissão: localização e criticidade, além do Dono. Risco em texto curto (sem lista controlada).
 
-### Etapa 4 — Dashboard (#22)
+### Etapa 4 — Dashboard (#22) — em validação
 - Catálogo de dashboards: nome, finalidade, audiência, área, frequência, plataforma (sistema, ex.: Power BI), criticidade.
 - Vínculos: Informação ↔ Dashboard, Dashboard ↔ Dado, e o campo "dashboard de origem" na informação.
-- **Decisão pedida:** manter o campo "tipo" (ex.: Power BI, Excel, painel web) ou tratar todos como dashboard.
+- **Decidido (08/12/2026):** sem campo "tipo" (AV-04), todos são dashboards e a ferramenta é a Plataforma; nome único por área (AV-26).
+- Na submissão: plataforma e criticidade, além do Dono.
 
 ### Etapa 5 — Áreas (consulta)
 - Árvore Gerência → Área e, ao selecionar, os ativos e responsáveis da área. Só leitura (manutenção segue na Administração).

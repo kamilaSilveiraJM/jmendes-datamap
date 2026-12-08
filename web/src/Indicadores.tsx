@@ -19,6 +19,8 @@ type Indicador = {
   criticidade: string | null;
   frequencia: string | null;
   freq_recertificacao: string | null;
+  relatorio_origem_id: string | null;
+  relatorio_origem_nome: string | null;
   status: string;
   ativo: number;
 };
@@ -46,6 +48,7 @@ const MENSAGEM: Record<string, string> = {
   criticidade_invalido: 'Criticidade inválida.',
   frequencia_invalido: 'Frequência inválida.',
   freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
+  relatorio_invalido: 'Escolha um dashboard ativo.',
   indicador_em_fluxo: 'Informação em aprovação ou publicada não pode ser editada diretamente.',
   area_ja_consumidora: 'Essa área já consta como consumidora.',
   tipo_consumo_invalido: 'Tipo de consumo inválido.',
@@ -58,20 +61,21 @@ const mensagem = (e: unknown) =>
 
 const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsável', dados: 'ao menos um dado' };
 
-const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', ativo: true };
+const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', relatorio_origem_id: '', ativo: true };
 type Form = typeof VAZIO & { id?: string };
 
 export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Indicador[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
+  const [dashboards, setDashboards] = useState<{ id: string; nome: string }[]>([]);
   const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', todos: false });
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
   const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
   const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Indicador | null>(null);
   const [responsaveisDe, setResponsaveisDe] = useState<Indicador | null>(null);
-  const [planilhasDe, setPlanilhasDe] = useState<Indicador | null>(null);
+  const [simples, setSimples] = useState<{ item: Indicador; para: 'PLANILHA' | 'RELATORIO' } | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -95,10 +99,15 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   }, [filtro, dadoFiltro]);
 
   useEffect(() => {
-    Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
-      .then(([a, l]) => {
+    Promise.all([
+      apiAutenticada<Area[]>('/api/v1/areas'),
+      apiAutenticada<ItemLista[]>('/api/v1/listas'),
+      apiAutenticada<{ id: string; nome: string }[]>('/api/v1/dashboards'),
+    ])
+      .then(([a, l, db]) => {
         setAreas(a);
         setItens(l);
+        setDashboards(db);
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
@@ -125,6 +134,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       criticidade: i.criticidade ?? '',
       frequencia: i.frequencia ?? '',
       freq_recertificacao: i.freq_recertificacao ?? '',
+      relatorio_origem_id: i.relatorio_origem_id ?? '',
       ativo: Boolean(i.ativo),
     });
   };
@@ -200,6 +210,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           {selecao('criticidade', 'criticidade', 'Criticidade')}
           {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
           {selecao('freq_recertificacao', 'freq_recertificacao', 'Recertificação')}
+          <label>
+            Dashboard de origem
+            <select {...campo('relatorio_origem_id')}>
+              <option value="">Não informado</option>
+              {dashboards.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.nome}
+                </option>
+              ))}
+            </select>
+          </label>
           <label className="largo">
             Descrição
             <textarea maxLength={2000} rows={3} {...campo('descricao')} />
@@ -300,8 +321,11 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   <button type="button" className="neutro" onClick={() => setFluxoDe(i)}>
                     Fluxo
                   </button>
-                  <button type="button" className="neutro" onClick={() => setPlanilhasDe(i)}>
+                  <button type="button" className="neutro" onClick={() => setSimples({ item: i, para: 'PLANILHA' })}>
                     Planilhas
+                  </button>
+                  <button type="button" className="neutro" onClick={() => setSimples({ item: i, para: 'RELATORIO' })}>
+                    Dashboards
                   </button>
                   <button type="button" className="neutro" onClick={() => setResponsaveisDe(i)}>
                     Responsáveis
@@ -338,15 +362,15 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         </table>
       </div>
 
-      {planilhasDe && (
+      {simples && (
         <VinculosSimples
-          key={planilhasDe.id}
+          key={`${simples.item.id}-${simples.para}`}
           de="INDICADOR"
-          id={planilhasDe.id}
-          nome={planilhasDe.nome}
-          para="PLANILHA"
-          editavel={podeEscrever(perfis, planilhasDe.area_id) && EDITAVEL.includes(planilhasDe.status) && Boolean(planilhasDe.ativo)}
-          fechar={() => setPlanilhasDe(null)}
+          id={simples.item.id}
+          nome={simples.item.nome}
+          para={simples.para}
+          editavel={podeEscrever(perfis, simples.item.area_id) && EDITAVEL.includes(simples.item.status) && Boolean(simples.item.ativo)}
+          fechar={() => setSimples(null)}
         />
       )}
       {responsaveisDe && (

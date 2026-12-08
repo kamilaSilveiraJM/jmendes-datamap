@@ -6,14 +6,15 @@ import { auditar, conflito, corpo, invalido, naoEncontrado, negado, texto } from
 
 /**
  * Vínculos simples (sem atributos) entre ativos, mantidos pelos dois lados (#23):
- * Planilha ↔ Dado, Planilha ↔ Informação (indicador) e Planilha ↔ Sistema.
+ * Planilha ↔ Dado, Planilha ↔ Informação (indicador) e Planilha ↔ Sistema (#23);
+ * Dashboard (relatorio) ↔ Informação e Dashboard ↔ Dado (#22).
  * - Quem edita: quem pode escrever na área do item do lado em que está, com esse item em Rascunho/Devolvido.
  * - O outro item precisa existir e estar ativo.
  * - Auditoria com o nome do vínculo (ex.: DADO_PLANILHA) e ativo_id = id da primeira coluna da tabela;
  *   a auditoria de cada item acha o vínculo pela coluna gravada (VINCULOS_AUDITORIA).
  */
 
-export type TipoAtivo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA';
+export type TipoAtivo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA' | 'RELATORIO';
 
 /** Tabela, rota (segmento da URL) e campos exibidos de cada tipo. */
 export const ATIVO: Record<TipoAtivo, { tabela: string; rota: string; erroFluxo: string }> = {
@@ -21,6 +22,7 @@ export const ATIVO: Record<TipoAtivo, { tabela: string; rota: string; erroFluxo:
   DADO: { tabela: 'dado', rota: 'dados', erroFluxo: 'dado_em_fluxo' },
   SISTEMA: { tabela: 'sistema', rota: 'sistemas', erroFluxo: 'sistema_em_fluxo' },
   PLANILHA: { tabela: 'planilha', rota: 'planilhas', erroFluxo: 'planilha_em_fluxo' },
+  RELATORIO: { tabela: 'relatorio', rota: 'dashboards', erroFluxo: 'dashboard_em_fluxo' },
 };
 
 /** Vínculo: tabela, as duas colunas (na ordem da tabela) e o nome usado na auditoria. */
@@ -28,6 +30,8 @@ type Def = { tabela: string; auditoria: string; a: { tipo: TipoAtivo; coluna: st
 export const VINCULOS: Def[] = [
   { tabela: 'dado_planilha', auditoria: 'DADO_PLANILHA', a: { tipo: 'DADO', coluna: 'dado_id' }, b: { tipo: 'PLANILHA', coluna: 'planilha_id' } },
   { tabela: 'indicador_planilha', auditoria: 'INDICADOR_PLANILHA', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'PLANILHA', coluna: 'planilha_id' } },
+  { tabela: 'indicador_relatorio', auditoria: 'INDICADOR_RELATORIO', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'RELATORIO', coluna: 'relatorio_id' } },
+  { tabela: 'relatorio_dado', auditoria: 'RELATORIO_DADO', a: { tipo: 'RELATORIO', coluna: 'relatorio_id' }, b: { tipo: 'DADO', coluna: 'dado_id' } },
   { tabela: 'planilha_sistema', auditoria: 'PLANILHA_SISTEMA', a: { tipo: 'PLANILHA', coluna: 'planilha_id' }, b: { tipo: 'SISTEMA', coluna: 'sistema_id' } },
 ];
 
