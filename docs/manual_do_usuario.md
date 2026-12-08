@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.6 (08/12/2026, Etapa 5: Áreas).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.7 (08/12/2026, Etapa 6: novo layout e Visão geral).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -31,35 +31,47 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador ou Técnico) diz por quais itens você responde. Os papéis são definidos no próprio item (seção 6).
 
 ## 4. Menu
+O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes de dados / Sistemas**) mostra onde você está; clique em uma parte dele para voltar.
+
 | Menu | Para quê | Situação |
 |---|---|---|
-| Painel Executivo | Página inicial; visão geral do catálogo | Disponível (números executivos em breve) |
-| Informação | Cadastrar e manter informações (indicadores) | Disponível |
-| Dado | Cadastrar e manter dados de negócio | Disponível |
-| Sistema | Cadastrar sistemas e ligar dados a eles (origem, destino, consumo, fonte oficial) | Disponível |
-| Planilha | Registrar onde estão as planilhas críticas e ligá-las a dados, informações e sistemas | Disponível |
-| Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
-| Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
-| Dashboard | Catalogar os dashboards (Power BI e outros), quem os usa e as informações e dados que exibem | Disponível |
-| Áreas | Consultar gerências e áreas, seus ativos e responsáveis | Disponível |
-| Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+| Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
+| Informações | Abas **Informações** e **Dados** | Disponível |
+| Mapa de informações | Rastreabilidade de cada informação | *Em breve* (Etapa 10) |
+| Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
+| Responsáveis | Itens sem Dono, visão por pessoa e fila de aprovação | Disponível |
+| Consumidores | Quem usa cada informação e para quê | *Em breve* (Etapa 9) |
+| Configurações | Abas **Áreas** (consulta) e **Administração** (só Administrador) | Disponível |
+
+Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
+
+### 4.1 Visão geral
+- **Filtros:** escolha a **Área responsável** e o **Status da informação** e clique em **Aplicar filtros**.
+- **Cartões:** total de informações (por status), fontes de dados (ativas e inativas), áreas responsáveis e áreas consumidoras.
+- **Status das informações:** gráfico com o total e a quantidade de cada status.
+- **Fontes por tipo:** quantos sistemas, planilhas e dashboards existem; clique no tipo para abrir a lista.
+- **Pontos de atenção:** informações em validação, devolvidas ou em rascunho e fontes inativas, com exemplos.
+- **Informações mapeadas:** as últimas alteradas; clique no nome para ver a ficha.
+- **Minha fila de aprovação:** o que espera por você (seção 9).
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
 ## 5. Situações de um item
-| Situação | Significado | Quem age |
-|---|---|---|
-| **Rascunho** | Em preenchimento; pode ser editado | Curador submete |
-| **Submetido** | Enviado ao Dono para aprovação | Dono |
-| **Em revisão** | O Dono está analisando | Dono aprova ou devolve |
-| **Devolvido** | O Dono pediu ajustes (veja o comentário) | Curador ajusta e submete de novo |
-| **Publicado** | Aprovado; é a versão oficial | Curador ou Dono pode abrir nova revisão |
+As listas mostram a situação de forma resumida. A etapa exata do fluxo aparece ao passar o mouse sobre o selo e no painel **Fluxo**.
+
+| Na tela | Etapa do fluxo | Significado | Quem age |
+|---|---|---|---|
+| **Rascunho** | Rascunho | Em preenchimento; pode ser editado | Curador submete |
+| **Em validação** | Submetido | Enviado ao Dono para aprovação | Dono |
+| **Em validação** | Em revisão | O Dono está analisando | Dono aprova ou devolve |
+| **Devolvido** | Devolvido | O Dono pediu ajustes (veja o comentário) | Curador ajusta e submete de novo |
+| **Validada** | Publicado | Aprovado; é a versão oficial | Curador ou Dono pode abrir nova revisão |
 
 Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados diretamente.
 
 ## 6. Cadastrar uma informação
 No DataMap, **informação** é o que antes chamávamos de indicador: um número ou resultado acompanhado pela área (por exemplo, turnover).
-1. Menu **Informação** → **Nova informação**.
+1. Menu **Informações**, aba **Informações** → **Nova informação**.
 2. Preencha **Nome** e **Área**. Só eles são obrigatórios agora; os demais campos podem ser completados depois.
 3. Se tiver as informações, preencha também: Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação.
 4. Clique em **Cadastrar**. A informação nasce como **Rascunho**.
@@ -77,7 +89,7 @@ Na lista, use os botões da linha da informação:
 **Para submeter uma informação é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
 
 ## 7. Cadastrar um dado
-1. Menu **Dado** → **Novo dado**.
+1. Menu **Informações**, aba **Dados** → **Novo dado**.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
 4. O botão **Informações** mostra as informações que usam o dado.
@@ -88,7 +100,7 @@ Na lista, use os botões da linha da informação:
 > O nome de uma informação, dado, sistema ou planilha não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
 ## 7.1 Cadastrar um sistema
-1. Menu **Sistema** → **Novo sistema**.
+1. Menu **Fontes de dados**, aba **Sistemas** → **Novo sistema**.
 2. Preencha **Nome** e **Área proprietária** e clique em **Cadastrar**. O sistema nasce como **Rascunho**.
 3. Com **Editar**, complete: Fabricante, Categoria (ERP, ALFRESCO, HCM), Criticidade, Ciclo de vida, Recertificação e Finalidade.
 4. Registre só metadados: não informe senhas, endereços de acesso ou dados pessoais.
@@ -102,7 +114,7 @@ Na lista, use os botões da linha da informação:
 - Os vínculos só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
 ## 7.2 Cadastrar uma planilha crítica
-1. Menu **Planilha** → **Nova planilha**.
+1. Menu **Fontes de dados**, aba **Planilhas** → **Nova planilha**.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. A planilha nasce como **Rascunho**.
 3. Em **Localização**, informe **só onde a planilha está**: um link (`https://…`, por exemplo do SharePoint) ou um caminho de rede ou de unidade (`G:\RH\Controle.xlsx`). O DataMap **nunca guarda o conteúdo** da planilha e não aceita anexos.
 4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Risco** (ex.: cálculo manual, sem cópia de segurança).
@@ -115,7 +127,7 @@ Na lista, use os botões da linha da informação:
 - As ligações só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
 ## 7.3 Cadastrar um dashboard
-1. Menu **Dashboard** → **Novo dashboard**.
+1. Menu **Fontes de dados**, aba **Dashboards** → **Novo dashboard**.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dashboard nasce como **Rascunho**. O nome não pode se repetir na mesma área.
 3. Em **Plataforma**, escolha o sistema onde o dashboard roda (ex.: Power BI). Cadastre a plataforma antes no menu **Sistema**, se ela não aparecer na lista.
 4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Audiência** (quem usa o dashboard).
@@ -128,7 +140,7 @@ Na lista, use os botões da linha da informação:
 - Na edição de uma informação, o campo **Dashboard de origem** indica onde ela é apresentada oficialmente.
 
 ## 7.4 Consultar uma área
-1. Menu **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
+1. Menu **Configurações**, aba **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
 2. Clique em uma gerência ou área. À direita aparecem:
    - os totais por tipo (Informação, Dado, Sistema, Planilha, Dashboard). Clique em um total para filtrar a lista;
    - os **ativos**. Ao abrir uma gerência, entram também os ativos das áreas ligadas a ela. Clique no nome para ver a ficha na Pesquisa;
@@ -161,7 +173,7 @@ Abra o item e clique em **Fluxo**.
 **[Imagem: painel Fluxo de aprovação]**
 
 ### Minha fila de aprovação
-Em **Governança**, a **Minha fila de aprovação** mostra o que espera por você:
+Na **Visão geral** e em **Responsáveis**, a **Minha fila de aprovação** mostra o que espera por você:
 - como **Dono**, os itens Submetidos ou Em revisão;
 - como **Curador**, os itens Devolvidos.
 
@@ -180,7 +192,7 @@ Clique em **Abrir** para agir.
 - **Auditoria de alterações:** mostra cada inclusão, alteração ou exclusão, com o valor antes e depois. Só os **responsáveis do item**, o **Administrador** e **Segurança/Privacidade** veem.
 - O histórico e a auditoria **não podem ser alterados nem apagados** por ninguém.
 
-## 10. Governança
+## 10. Responsáveis (antiga Governança)
 - **Ativos sem Dono:** lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
 - **Visão por pessoa:** escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 
@@ -197,6 +209,7 @@ Em **Editar**, desmarque **Ativo** e clique em **Salvar**. Só é possível enqu
 O item some das listas, mas continua no histórico; a inativação fica registrada na auditoria como **exclusão**. Para vê-lo de novo, marque **Incluir inativos** na lista.
 
 ## 13. Administração (só Administrador)
+Fica em **Configurações**, aba **Administração**.
 - **Áreas e gerências:** cadastro em dois níveis. Uma Área pode ficar abaixo de uma Gerência ativa.
 - **Pessoas e perfis:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas).
 - **Listas e parâmetros:** opções de criticidade, LGPD, frequências e demais listas, além de parâmetros como os dias dos alertas e a exigência da LGPD na submissão.
@@ -212,7 +225,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Telas reformuladas de Informações, Fontes de dados, Responsáveis, Consumidores, Mapa de informações e Configurações; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

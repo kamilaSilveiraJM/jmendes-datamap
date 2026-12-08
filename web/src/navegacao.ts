@@ -1,55 +1,109 @@
 import { useEffect, useState } from 'react';
 
+export type Aba = { id: string; titulo: string; somenteAdmin?: boolean };
 export type Pagina = {
   rota: string;
   titulo: string;
   descricao: string;
+  icone: string;
   somenteAdmin?: boolean;
   /** Módulo ainda sem tela: aparece como "Em breve", com a etapa do plano (docs/05_plano_por_etapas.md). */
   emBreve?: string;
+  /** Telas atuais reunidas em abas até a etapa que reformula o módulo. A primeira é a padrão. */
+  abas?: Aba[];
 };
 
-/** Menu principal (reestruturado em 08/12/2026). A Pesquisa fica na caixa de busca do topo, fora do menu. */
+/**
+ * Menu principal (reformulação de 08/12/2026, Etapa 6), a partir das telas de referência.
+ * A Pesquisa fica na caixa de busca do topo, fora do menu.
+ */
 export const MENU: Pagina[] = [
-  { rota: 'painel', titulo: 'Painel Executivo', descricao: 'Visão geral do catálogo de informações.' },
-  { rota: 'informacoes', titulo: 'Informação', descricao: 'Informações (indicadores), os dados que as compõem e quem as consome.' },
-  { rota: 'dados', titulo: 'Dado', descricao: 'Dados de negócio e onde são usados.' },
-  { rota: 'sistemas', titulo: 'Sistema', descricao: 'Sistemas de origem, destino e consumo dos dados.' },
+  { rota: 'visao-geral', titulo: 'Visão geral', icone: 'inicio', descricao: 'Acompanhe o mapeamento das informações, suas fontes e responsabilidades.' },
   {
-    rota: 'planilhas',
-    titulo: 'Planilha',
-    descricao: 'Planilhas críticas e onde estão (somente referência, nunca o conteúdo).',
+    rota: 'informacoes',
+    titulo: 'Informações',
+    icone: 'documento',
+    descricao: 'Gerencie as informações, seus dados, responsáveis e consumidores.',
+    abas: [
+      { id: 'informacoes', titulo: 'Informações' },
+      { id: 'dados', titulo: 'Dados' },
+    ],
   },
-  {
-    rota: 'dashboards',
-    titulo: 'Dashboard',
-    descricao: 'Catálogo de dashboards (Power BI e outros) e das informações e dados que exibem.',
-  },
-  { rota: 'areas', titulo: 'Áreas', descricao: 'Áreas e gerências e seus ativos de informação.' },
   {
     rota: 'mapa',
-    titulo: 'Mapa',
-    descricao: 'Mapa Corporativo de Informações: navegue a partir de qualquer ativo.',
-    emBreve: 'Etapa 6',
+    titulo: 'Mapa de informações',
+    icone: 'mapa',
+    descricao: 'Explore os dados, as fontes e as pessoas por trás de cada informação.',
+    emBreve: 'Etapa 10',
   },
-  { rota: 'governanca', titulo: 'Governança', descricao: 'Responsáveis, revisões e fluxo de aprovação.' },
-  { rota: 'oportunidades', titulo: 'Oportunidades', descricao: 'Oportunidades de melhoria identificadas no mapeamento.', emBreve: 'V2 (etapas 14 e 15)' },
   {
-    rota: 'administracao',
-    titulo: 'Administração',
-    descricao: 'Áreas, pessoas, perfis e listas controladas.',
-    somenteAdmin: true,
+    rota: 'fontes',
+    titulo: 'Fontes de dados',
+    icone: 'banco',
+    descricao: 'Consulte as fontes cadastradas (sistemas, planilhas e dashboards) e seus vínculos com dados e informações.',
+    abas: [
+      { id: 'sistemas', titulo: 'Sistemas' },
+      { id: 'planilhas', titulo: 'Planilhas' },
+      { id: 'dashboards', titulo: 'Dashboards' },
+    ],
+  },
+  {
+    rota: 'responsaveis',
+    titulo: 'Responsáveis',
+    icone: 'pessoa',
+    descricao: 'Quem responde pelas informações, atualiza os dados e mantém as fontes; fila de aprovação.',
+  },
+  {
+    rota: 'consumidores',
+    titulo: 'Consumidores',
+    icone: 'camadas',
+    descricao: 'Quem utiliza cada informação, para qual finalidade e como ela é acessada.',
+    emBreve: 'Etapa 9',
+  },
+  {
+    rota: 'configuracoes',
+    titulo: 'Configurações',
+    icone: 'engrenagem',
+    descricao: 'Padrões de cadastro, áreas, pessoas, perfis e listas controladas.',
+    abas: [
+      { id: 'areas', titulo: 'Áreas' },
+      { id: 'administracao', titulo: 'Administração', somenteAdmin: true },
+    ],
   },
 ];
 
 /** Páginas fora do menu, abertas por outros caminhos (busca do topo). */
 export const OCULTAS: Pagina[] = [
-  { rota: 'pesquisa', titulo: 'Pesquisa', descricao: 'Pesquise qualquer ativo, veja a ficha e exporte para Excel.' },
+  { rota: 'pesquisa', titulo: 'Pesquisa', icone: 'busca', descricao: 'Pesquise qualquer ativo, veja a ficha e exporte para Excel.' },
 ];
 
-const INICIAL = MENU[0].rota;
-const lerRota = () => window.location.hash.replace(/^#\/?/, '').split('?')[0] || INICIAL;
-const lerConsulta = () => window.location.hash.split('?')[1] ?? '';
+/** Endereços anteriores à reformulação → rota e aba novas. Links e favoritos antigos continuam funcionando. */
+const ANTIGAS: Record<string, [string, string?]> = {
+  painel: ['visao-geral'],
+  dados: ['informacoes', 'dados'],
+  sistemas: ['fontes', 'sistemas'],
+  planilhas: ['fontes', 'planilhas'],
+  dashboards: ['fontes', 'dashboards'],
+  areas: ['configuracoes', 'areas'],
+  administracao: ['configuracoes', 'administracao'],
+  governanca: ['responsaveis'],
+};
+
+export const INICIAL = MENU[0].rota;
+const partes = () => window.location.hash.replace(/^#\/?/, '').split('?');
+const lerRota = () => partes()[0] || INICIAL;
+const lerConsulta = () => partes()[1] ?? '';
+
+/** Troca um endereço antigo pelo novo, mantendo os parâmetros (ex.: #/dados?indicador_id=1). */
+function redirecionarAntiga() {
+  const destino = ANTIGAS[lerRota()];
+  if (!destino) return false;
+  const q = new URLSearchParams(lerConsulta());
+  if (destino[1]) q.set('aba', destino[1]);
+  const consulta = q.toString();
+  window.location.replace(`#/${destino[0]}${consulta ? `?${consulta}` : ''}`);
+  return true;
+}
 
 /** Parâmetro da rota atual (#/informacoes?dado_id=…), usado na navegação entre telas. */
 export function useParametroRota(nome: string): string {
@@ -62,11 +116,14 @@ export function useParametroRota(nome: string): string {
   return new URLSearchParams(consulta).get(nome) ?? '';
 }
 
-/** Rota atual pelo hash (#/dados). Hash evita configurar fallback de SPA no Pages. */
+/** Rota atual pelo hash (#/fontes). Hash evita configurar fallback de SPA no Pages. */
 export function useRota(): string {
   const [rota, setRota] = useState(lerRota);
   useEffect(() => {
-    const ouvir = () => setRota(lerRota());
+    const ouvir = () => {
+      if (!redirecionarAntiga()) setRota(lerRota());
+    };
+    ouvir();
     window.addEventListener('hashchange', ouvir);
     return () => window.removeEventListener('hashchange', ouvir);
   }, []);

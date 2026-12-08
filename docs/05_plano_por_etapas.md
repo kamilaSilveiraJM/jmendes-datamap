@@ -1,6 +1,6 @@
-# Plano de Desenvolvimento por Etapas — J. Mendes DataMap (v1.1)
+# Plano de Desenvolvimento por Etapas — J. Mendes DataMap (v1.2)
 
-Data: 08/12/2026 · v1.1 (mesmo dia): módulos reestruturados por decisão da responsável pelo produto · Substitui a "Ordem sugerida de construção" de `03_backlog.md`.
+Data: 08/12/2026 · v1.1 (mesmo dia): módulos reestruturados por decisão da responsável pelo produto · v1.2 (mesmo dia): reformulação visual e funcional a partir de 8 telas de referência · Substitui a "Ordem sugerida de construção" de `03_backlog.md`.
 Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo de dados**, um módulo por vez.
 
 ## 1. Regra de avanço (gate por etapa)
@@ -28,21 +28,28 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 | P11 | Manual do usuário atualizado (seção do módulo) |
 | P12 | Aviso "não registre dados pessoais" em campos livres (AV-21) |
 
-## 3. Módulos da aplicação (decisão de 08/12/2026)
+## 3. Módulos da aplicação (reformulação de 08/12/2026)
 
-| Menu | Base no banco | Situação |
+Menu definido a partir das telas de referência enviadas pela responsável pelo produto (usadas como inspiração, na identidade visual da J. Mendes; o nome continua "J. Mendes DataMap").
+
+| Menu | Conteúdo | Etapa |
 |---|---|---|
-| Painel Executivo (página inicial) | `vw_dashboard_resumo` | Ambiente e perfis hoje; números executivos na etapa 11 |
-| Informação | `indicador` (o nome "Indicador" saiu da tela; a base não muda) | Disponível |
-| Dado | `dado` | Disponível |
-| Sistema | `sistema`, `dado_sistema` | Etapa 1 (PR #80) |
-| Planilha | `planilha` e vínculos | Etapa 3 ✅ |
-| Dashboard (catálogo de dashboards) | `relatorio` (tipo interno RELATORIO) e vínculos | Etapa 4 ✅ |
-| Áreas | `area` | Etapa 5 (em validação) |
-| Mapa | `grafo_aresta` (API #29 pronta) | Etapa 6 |
-| Governança | responsáveis, workflow, revisões | Disponível |
-| Oportunidades | `oportunidade` | V2 |
-| Administração | áreas, pessoas, perfis, listas | Disponível |
+| Visão geral (página inicial) | Cartões, status das informações, fontes por tipo, pontos de atenção (inclui a fila de aprovação), acesso rápido | 6 |
+| Informações | Informações e, dentro delas, os Dados | 7 (provisório na 6: abas Informações e Dados) |
+| Mapa de informações | Rastreabilidade informação → dados → fontes → consumidores (`grafo_aresta`) | 10 |
+| Fontes de dados | Sistema, Planilha e Dashboard numa lista só, com detalhe da fonte | 8 (provisório na 6: abas) |
+| Responsáveis | Vínculos pessoa ou equipe ↔ item, por papel | 9 (provisório na 6: tela de Governança) |
+| Consumidores | Vínculos área ou equipe/grupo ↔ informação, com finalidade e forma de consumo | 9 |
+| Configurações | Geral, Cadastros auxiliares (Áreas, Equipes, listas), Perfis e permissões, Notificações, Auditoria | 11 (provisório na 6: abas Áreas e Administração) |
+
+Decisões da reformulação (08/12/2026):
+- **Status:** o fluxo de 5 situações continua; a tela agrupa Submetido e Em revisão como **Em validação** e Publicado como **Validada**; Devolvido aparece à parte.
+- **Equipes e grupos:** novo cadastro; responsável pode ser pessoa ou equipe e consumidor pode ser área ou equipe/grupo. A aprovação continua exigindo uma pessoa como Dono.
+- **Papéis:** somados aos atuais. Na tela, Dono = "Responsável pela informação", Técnico = "Responsável técnico" e há um papel novo "Atualização do dado"; Dono e Curador seguem no fluxo.
+- **Módulos do sistema:** o sistema ganha uma lista de módulos; o vínculo dado ↔ fonte ganha módulo de origem e responsável pela atualização.
+- **Consumo:** o vínculo de consumidor ganha Finalidade de uso e Forma de consumo (lista editável); tipo de consumo e frequência ficam no detalhe.
+- **Avisos:** só dentro do DataMap (sino do topo e pontos de atenção); e-mail fica para etapa futura (serviço da TI e avaliação de LGPD).
+- **Fora do menu:** Áreas vai para Configurações; a fila da Governança vai para a Visão geral; Oportunidades fica para a V2.
 
 - **Pesquisa** saiu do menu e virou a caixa de busca do topo (abre a mesma tela de resultados, ficha e exportação).
 - **Removidos do produto e do banco** (migration 0012): Processo, Integração e Regra, com seus vínculos e o campo "processo" do Dado e da Oportunidade. Relatório deixa de existir como módulo; a tabela `relatorio` passa a guardar o catálogo de Dashboards.
@@ -71,37 +78,59 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 - **Decidido (08/12/2026):** sem campo "tipo" (AV-04), todos são dashboards e a ferramenta é a Plataforma; nome único por área (AV-26).
 - Na submissão: plataforma e criticidade, além do Dono.
 
-### Etapa 5 — Áreas (consulta) — em validação
+### Etapa 5 — Áreas (consulta) ✅ PR #84 integrado
 - Árvore Gerência → Área e, ao selecionar, os ativos e responsáveis da área. Só leitura (manutenção segue na Administração).
 - Premissas: ao abrir uma Gerência, entram também os ativos das áreas ligadas a ela; responsáveis mostram só o nome (sem e-mail), com os papéis nos ativos e os perfis na área.
 
-### Etapa 6 — Mapa Corporativo de Informações (#30)
-- Iniciar por qualquer ativo (busca), expandir por clique, ficha lateral, filtros por tipo. A API (#29) já existe.
+### Reformulação pelas telas de referência (Etapas 6 a 11)
 
-### Etapa 7 — Importação Excel (#28)
+### Etapa 6 — Layout, menu e Visão geral — em validação
+- Barra lateral preta com o menu da seção 3, caminho de navegação no topo, padrão visual de filtros, tabelas e selos de status agrupados.
+- Visão geral: filtros por área e status, cartões, status das informações, fontes por tipo, pontos de atenção, informações mapeadas e acesso rápido.
+- Telas atuais reaproveitadas em abas até as etapas seguintes; endereços antigos (#/dados, #/sistemas…) continuam abrindo a tela certa.
+
+### Etapa 7 — Informações e Dados
+- Lista de Informações (filtros por nome, área, consumidor e status; descrição curta, nº de dados, consumidores), detalhe da informação e "Abrir mapa". O cadastro de Dado fica dentro de Informações.
+
+### Etapa 8 — Fontes de dados
+- Lista única de Sistema, Planilha e Dashboard (filtros por tipo, fonte, dado e informação) e detalhe da fonte com abas Dados gerais, Vínculos e Histórico.
+- Banco: módulos do sistema; módulo de origem e responsável pela atualização no vínculo dado ↔ fonte.
+
+### Etapa 9 — Equipes, Responsáveis e Consumidores
+- Cadastro de Equipe/Grupo; papel "Atualização do dado"; responsável pessoa ou equipe; consumidor área ou equipe/grupo com Finalidade de uso e Forma de consumo.
+
+### Etapa 10 — Mapa de informações (#30)
+- Informação ao centro, dados com origem e quem atualiza, consumidores com finalidade; painel de detalhes e relacionamentos; zoom, ajustar à tela e exportar.
+
+### Etapa 11 — Configurações
+- Abas Geral, Cadastros auxiliares, Perfis e permissões, Notificações e Auditoria. Exigências de cadastro, periodicidade de revisão, lembrete e página inicial passam a ser configuráveis; lembretes no sino do topo.
+
+### Etapa 12 — Importação Excel (#28)
 - Só após os campos estarem estáveis e validados. Template por módulo, pré-validação, relatório de duplicidades, confirmação.
 
-### Etapa 8 — Fechamento do MVP
+### Etapa 13 — Fechamento do MVP
 - Revisão de segurança e privacidade (#43), manual completo (#45), workshop de validação com o RH (`04_pauta_workshop_validacao.md`).
 - **Gate MVP:** aceite formal antes de iniciar V1. Pendente: AV-23 (aprovação corporativa do Cloudflare).
 
 ### Etapas V1 (após o Gate MVP, mesma regra de avanço)
 | Etapa | Módulo | Issue | Decisão pendente |
 |---|---|---|---|
-| 9 | Classificação e riscos (regras de bloqueio por parâmetro) | #32 | AV-05 |
-| 10 | Recertificação e alertas 30/15/5 | #35 | AV-14 |
-| 11 | Painel Executivo: números do catálogo por área, exportação Excel/PDF | #36 | — |
-| 12 | Consulta de auditoria; exportação completa e backup | #37, #38 | AV-23 |
-| 13 | Mapa: filtros, caminho, linhagem, impacto | #31 | — |
+| 14 | Classificação e riscos (regras de bloqueio por parâmetro) | #32 | AV-05 |
+| 15 | Recertificação e alertas por e-mail | #35 | AV-14 |
+| 16 | Visão geral: exportação Excel/PDF e indicadores por área | #36 | — |
+| 17 | Consulta de auditoria; exportação completa e backup | #37, #38 | AV-23 |
+| 18 | Mapa: filtros, caminho, linhagem, impacto | #31 | — |
 
 ### Etapas V2
 | Etapa | Módulo | Issue | Decisão pendente |
 |---|---|---|---|
-| 14 | Oportunidades: cadastro, vínculos, classificação, status | #39, #41 | AV-16 |
-| 15 | Prioridade e painel do backlog | #40, #42 | AV-10 |
+| 19 | Oportunidades: cadastro, vínculos, classificação, status | #39, #41 | AV-16 |
+| 20 | Prioridade e painel do backlog | #40, #42 | AV-10 |
 
 ## 5. Riscos e premissas
 - **Premissa:** o padrão de tela de Informação/Dado/Sistema é reaproveitado nas etapas 3 e 4.
+- **Premissa:** os textos e números das telas de referência são fictícios e não entram no banco.
+- **Risco:** as etapas 8 e 9 mudam o banco; as migrations acumuladas (0011 em diante) exigem backup (`wrangler d1 export`) antes de aplicar no D1 remoto.
 - **Premissa:** a tabela `relatorio` e o código interno RELATORIO foram mantidos para o Dashboard; renomear exigiria recriar gatilhos do mapa e da busca sem ganho para o usuário.
 - **Risco:** capacidade compartilhada do desenvolvedor — o gate por etapa evita trabalho parcial acumulado.
 - **Risco:** decisões A Validar travarem a etapa — cada uma é pedida **antes** de iniciar a etapa correspondente.
