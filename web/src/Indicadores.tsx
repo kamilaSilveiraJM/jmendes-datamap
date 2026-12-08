@@ -355,7 +355,12 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                       <td>
                         <a className="botao-detalhes" href={`#/informacoes?id=${i.id}`}>
                           Ver mais detalhes ›
-                        </a>
+                        </a>{' '}
+                        {i.ativo && (
+                          <a className="botao-detalhes" href={`#/mapa?id=${i.id}`}>
+                            Abrir mapa
+                          </a>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -448,11 +453,18 @@ function DetalheInformacao({
         <h2>
           {item.nome} <SeloStatus status={item.status} inativo={!item.ativo} />
         </h2>
-        {editavel && (
-          <button type="button" className="neutro" onClick={() => editar(item)}>
-            Editar informação
-          </button>
-        )}
+        <div className="acoes-pagina">
+          {item.ativo && (
+            <a className="botao neutro" href={`#/mapa?id=${item.id}`}>
+              Abrir mapa
+            </a>
+          )}
+          {editavel && (
+            <button type="button" className="neutro" onClick={() => editar(item)}>
+              Editar informação
+            </button>
+          )}
+        </div>
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da informação">
         {SECOES.map(([k, t]) => (

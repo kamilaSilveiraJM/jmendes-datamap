@@ -34,7 +34,6 @@ export const MENU: Pagina[] = [
     titulo: 'Mapa de informações',
     icone: 'mapa',
     descricao: 'Explore os dados, as fontes e as pessoas por trás de cada informação.',
-    emBreve: 'Etapa 10',
   },
   {
     rota: 'fontes',

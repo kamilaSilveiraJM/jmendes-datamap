@@ -13,6 +13,7 @@ import { Governanca } from './Responsaveis';
 import { ResponsaveisLista } from './ResponsaveisLista';
 import { ConsumidoresLista } from './ConsumidoresLista';
 import { Equipes } from './Equipes';
+import { Mapa } from './Mapa';
 import { Sistemas } from './Sistemas';
 import { Fontes } from './Fontes';
 import { VisaoGeral } from './VisaoGeral';
@@ -93,6 +94,8 @@ export function App() {
         return <Dashboards perfis={perfis} />;
       case 'responsaveis/vinculos':
         return <ResponsaveisLista perfis={perfis} />;
+      case 'mapa/':
+        return <Mapa />;
       case 'consumidores/':
         return <ConsumidoresLista />;
       case 'configuracoes/equipes':
