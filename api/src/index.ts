@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
+import { rotasAreas } from './areas';
 import { CABECALHO_SIMULADO, PREFIXO_SIMULADO, autenticar, simuladoPermitido } from './auth';
 import { rotasDados } from './dados';
 import { rotasGrafo } from './grafo';
@@ -79,13 +80,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/pesquisa', rotasPesquisa());
   v1.route('/responsaveis', rotasResponsaveis());
   v1.route('/workflow', rotasWorkflow());
-  // Áreas ativas, para filtros e formulários (qualquer usuário autenticado).
-  v1.get('/areas', async (c) => {
-    const { results } = await c.env.DB.prepare(
-      'SELECT id, nome, sigla, tipo, parent_id FROM area WHERE ativo = 1 ORDER BY nome COLLATE NOCASE',
-    ).all();
-    return c.json(results);
-  });
+  v1.route('/areas', rotasAreas());
   // Itens ativos das listas controladas, para preencher formulários (qualquer usuário autenticado).
   v1.get('/listas', async (c) => {
     const { results } = await c.env.DB.prepare(
