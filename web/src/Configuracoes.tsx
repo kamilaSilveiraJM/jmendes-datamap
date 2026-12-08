@@ -20,7 +20,6 @@ const NOME_LISTA: Record<string, string> = {
   lgpd: 'Classificação LGPD',
   qualidade: 'Qualidade',
   tipo_consumo: 'Tipo de consumo',
-  tipo_relatorio: 'Tipo de relatório',
 };
 const nomeLista = (l: string) => NOME_LISTA[l] ?? l;
 

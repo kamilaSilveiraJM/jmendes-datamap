@@ -3,23 +3,24 @@ import { ErroApi, apiAutenticada } from './auth';
 import { STATUS } from './Indicadores';
 
 /**
- * Vínculo simples entre dois tipos (#23): Planilha ↔ Dado, Planilha ↔ Informação, Planilha ↔ Sistema.
+ * Vínculo simples entre dois tipos: Planilha ↔ Dado, Informação e Sistema (#23); Dashboard ↔ Informação e Dado (#22).
  * Serve aos dois lados: `de` é o item aberto; `para` é o tipo do vizinho.
  */
 
-export type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA';
-const ROTA: Record<Tipo, string> = { INDICADOR: 'indicadores', DADO: 'dados', SISTEMA: 'sistemas', PLANILHA: 'planilhas' };
-const CAMPO: Record<Tipo, string> = { INDICADOR: 'indicador_id', DADO: 'dado_id', SISTEMA: 'sistema_id', PLANILHA: 'planilha_id' };
+export type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA' | 'RELATORIO';
+const ROTA: Record<Tipo, string> = { INDICADOR: 'indicadores', DADO: 'dados', SISTEMA: 'sistemas', PLANILHA: 'planilhas', RELATORIO: 'dashboards' };
+const CAMPO: Record<Tipo, string> = { INDICADOR: 'indicador_id', DADO: 'dado_id', SISTEMA: 'sistema_id', PLANILHA: 'planilha_id', RELATORIO: 'relatorio_id' };
 /** Rótulos no singular e no plural. */
 const NOME: Record<Tipo, [string, string]> = {
   INDICADOR: ['Informação', 'Informações'],
   DADO: ['Dado', 'Dados'],
   SISTEMA: ['Sistema', 'Sistemas'],
   PLANILHA: ['Planilha', 'Planilhas'],
+  RELATORIO: ['Dashboard', 'Dashboards'],
 };
 
 /** Complemento do título do painel, pelo tipo do item aberto. */
-const DO_ITEM: Record<Tipo, string> = { INDICADOR: 'da informação', DADO: 'do dado', SISTEMA: 'do sistema', PLANILHA: 'da planilha' };
+const DO_ITEM: Record<Tipo, string> = { INDICADOR: 'da informação', DADO: 'do dado', SISTEMA: 'do sistema', PLANILHA: 'da planilha', RELATORIO: 'do dashboard' };
 
 type Vizinho = { id: string; nome: string; area_nome: string | null; status: string; ativo: number };
 
@@ -30,6 +31,7 @@ const MENSAGEM: Record<string, string> = {
   dado_em_fluxo: 'Item em aprovação ou publicado: abra nova revisão para mudar os vínculos.',
   sistema_em_fluxo: 'Item em aprovação ou publicado: abra nova revisão para mudar os vínculos.',
   planilha_em_fluxo: 'Item em aprovação ou publicado: abra nova revisão para mudar os vínculos.',
+  dashboard_em_fluxo: 'Item em aprovação ou publicado: abra nova revisão para mudar os vínculos.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi

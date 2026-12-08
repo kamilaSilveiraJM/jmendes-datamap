@@ -1,0 +1,94 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { criarAmbiente } from './apoio';
+
+let amb: Awaited<ReturnType<typeof criarAmbiente>>;
+let pbi: string;
+
+beforeEach(async () => {
+  amb = await criarAmbiente();
+  amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('rh', 'RH'), ('ti', 'TI')");
+  pbi = (await amb.chamar('POST', '/sistemas', { nome: 'Power BI', area_id: 'ti' })).json.id;
+});
+
+const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Painel de pessoas', area_id: 'rh', ...extra });
+const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/dashboards', corpo, oid);
+const pessoa = (oid: string) => (amb.db.sql.prepare('SELECT id FROM pessoa WHERE entra_oid = ?').get(oid) as { id: string }).id;
+const atribuir = async (tipo: string, id: string, oid: string, papel: string) => {
+  const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: tipo, ativo_id: id, pessoa_id: pessoa(oid), papel });
+  expect(r.status, JSON.stringify(r.json)).toBe(201);
+};
+
+describe('dashboards: catálogo (#22)', () => {
+  it('cria como RASCUNHO com plataforma, audiência e auditoria; sem campo tipo (AV-04)', async () => {
+    const r = await criar(novo({ finalidade: 'Acompanhar headcount', audiencia: 'Diretoria', sistema_id: pbi, frequencia: 'MENSAL', criticidade: 'ALTA' }));
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ area_nome: 'RH', sistema_nome: 'Power BI', audiencia: 'Diretoria', status: 'RASCUNHO' });
+    expect(r.json).not.toHaveProperty('tipo');
+    expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'RELATORIO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
+    expect(amb.db.sql.prepare("SELECT COUNT(*) AS n FROM config_lista WHERE lista = 'tipo_relatorio'").get()).toEqual({ n: 0 });
+    expect((await amb.chamar('GET', `/dashboards?sistema_id=${pbi}`)).json).toHaveLength(1);
+  });
+
+  it('recusa plataforma inexistente', async () => {
+    expect((await criar(novo({ sistema_id: 'nao-existe' }))).status).toBe(400);
+  });
+
+  it('nome único por área (AV-26)', async () => {
+    await criar(novo({ nome: 'Previsão' }));
+    expect((await criar(novo({ nome: 'PREVISÃO' }))).status).toBe(409);
+    expect((await criar(novo({ nome: 'Previsão', area_id: 'ti' }))).status).toBe(201);
+    expect(() => amb.db.sql.exec("INSERT INTO relatorio (id, nome, area_id) VALUES ('y', 'previsão', 'ti')")).toThrow();
+  });
+
+  it('Consulta lê, mas não cadastra', async () => {
+    await criar();
+    expect((await amb.chamar('GET', '/dashboards', undefined, 'leitor')).json).toHaveLength(1);
+    expect((await criar(novo({ nome: 'Outro' }), 'leitor')).status).toBe(403);
+  });
+
+  it('exige plataforma e criticidade para submeter e segue o fluxo até publicar', async () => {
+    await amb.darPerfil('curadora', 'CURADOR', 'rh');
+    await amb.darPerfil('dona', 'DONO', 'rh');
+    const id = (await criar()).json.id;
+    expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual(['plataforma', 'criticidade']);
+    await atribuir('RELATORIO', id, 'curadora', 'CURADOR');
+    await atribuir('RELATORIO', id, 'dona', 'DONO');
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).status).toBe(409);
+    await amb.chamar('PUT', `/dashboards/${id}`, novo({ sistema_id: pbi, criticidade: 'MEDIA' }));
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).json.status).toBe('SUBMETIDO');
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/aprovar`, undefined, 'dona')).json.status).toBe('PUBLICADO');
+    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo())).status).toBe(409);
+  });
+});
+
+describe('vínculos do dashboard com informação e dado', () => {
+  let db: string;
+  let dado: string;
+  let ind: string;
+  beforeEach(async () => {
+    db = (await criar(novo({ sistema_id: pbi }))).json.id;
+    dado = (await amb.chamar('POST', '/dados', { nome: 'Admissões', area_id: 'rh' })).json.id;
+    ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
+  });
+
+  it('vincula pelos dois lados, com arestas no mapa e auditoria nos dois itens', async () => {
+    expect((await amb.chamar('POST', `/dashboards/${db}/dados`, { dado_id: dado })).status).toBe(201);
+    expect((await amb.chamar('POST', `/indicadores/${ind}/dashboards`, { relatorio_id: db })).status).toBe(201);
+    expect((await amb.chamar('GET', `/dados/${dado}/dashboards`)).json.map((x: { id: string }) => x.id)).toEqual([db]);
+    expect((await amb.chamar('GET', `/dashboards/${db}/indicadores`)).json.map((x: { nome: string }) => x.nome)).toEqual(['Turnover']);
+    const n = amb.db.sql.prepare("SELECT COUNT(*) AS n FROM grafo_aresta WHERE origem_tipo = 'RELATORIO' OR destino_tipo = 'RELATORIO'").get() as { n: number };
+    expect(n.n).toBe(4); // dado, indicador, plataforma e área
+    const objetos = async (tipo: string, id: string) =>
+      (await amb.chamar('GET', `/workflow/${tipo}/${id}/auditoria`)).json.map((a: { objeto: string }) => a.objeto);
+    expect(await objetos('dashboard', db)).toEqual(expect.arrayContaining(['RELATORIO_DADO', 'INDICADOR_RELATORIO']));
+    expect(await objetos('dado', dado)).toContain('RELATORIO_DADO');
+  });
+
+  it('informação guarda o dashboard de origem, que precisa estar ativo', async () => {
+    const corpo = { nome: 'Turnover', area_id: 'rh' };
+    const r = await amb.chamar('PUT', `/indicadores/${ind}`, { ...corpo, relatorio_origem_id: db });
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+    expect(r.json).toMatchObject({ relatorio_origem_id: db, relatorio_origem_nome: 'Painel de pessoas' });
+    expect((await amb.chamar('PUT', `/indicadores/${ind}`, { ...corpo, relatorio_origem_id: 'nao-existe' })).status).toBe(400);
+  });
+});

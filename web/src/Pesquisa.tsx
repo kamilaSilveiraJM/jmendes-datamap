@@ -35,7 +35,6 @@ export const CAMPOS: [string, string, string?][] = [
   ['objetivo', 'Objetivo'],
   ['formula', 'Fórmula'],
   ['area_nome', 'Área'],
-  ['tipo', 'Tipo', 'tipo_relatorio'],
   ['categoria', 'Categoria', 'categoria_sistema'],
   ['fabricante', 'Fabricante'],
   ['criticidade', 'Criticidade', 'criticidade'],
