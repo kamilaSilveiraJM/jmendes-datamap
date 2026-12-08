@@ -3,6 +3,8 @@
 Banco: **Cloudflare D1 (SQLite)**. Scripts: `db/migrations/0001..0003`. Issue #3.
 Princípio: **só metadados** (planilha guarda *referência* de localização, nunca conteúdo).
 
+> **Reestruturação (08/12/2026, migration 0012):** Processo, Integração e Regra saíram do produto e do banco (tabelas `processo`, `integracao`, `regra`, `indicador_processo`, `sistema_processo`, `dado_integracao`, `regra_vinculo` e colunas `dado.processo_id`, `oportunidade.processo_id`). Na tela, Indicador chama-se **Informação** e `relatorio` é o catálogo de **Dashboards**; os nomes internos não mudaram. O diagrama e a tabela abaixo já refletem a remoção.
+
 ## 1. Diagrama (núcleo)
 
 ```mermaid
@@ -14,15 +16,11 @@ erDiagram
   INDICADOR }o--o{ DADO : indicador_dado
   INDICADOR }o--o{ AREA : "indicador_consumidor"
   INDICADOR }o--o{ RELATORIO : indicador_relatorio
-  INDICADOR }o--o{ PROCESSO : indicador_processo
   INDICADOR }o--o{ PLANILHA : indicador_planilha
   DADO }o--o{ SISTEMA : "dado_sistema (origem/destino/consumo, fonte_oficial)"
   DADO }o--o{ PLANILHA : dado_planilha
-  DADO }o--o{ INTEGRACAO : dado_integracao
   DADO }o--o{ RELATORIO : relatorio_dado
-  INTEGRACAO }o--|| SISTEMA : "origem e destino"
   PLANILHA }o--o{ SISTEMA : planilha_sistema
-  SISTEMA }o--o{ PROCESSO : sistema_processo
   PESSOA }o--o{ INDICADOR : "ativo_responsavel (Dono/Curador/Técnico)"
   OPORTUNIDADE }o--o{ INDICADOR : oportunidade_vinculo
 ```
@@ -33,8 +31,8 @@ erDiagram
 |---|---|
 | Configuração | `config_lista`, `config_parametro` |
 | Organização | `area` (Gerência→Área via `parent_id`), `pessoa`, `pessoa_perfil` |
-| Ativos | `indicador`, `dado`, `sistema`, `processo`, `relatorio`, `planilha`, `integracao`, `regra` |
-| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_processo`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `dado_integracao`, `relatorio_dado`, `planilha_sistema`, `sistema_processo`, `ativo_responsavel`*, `regra_vinculo`* |
+| Ativos | `indicador` (Informação), `dado`, `sistema`, `relatorio` (Dashboard), `planilha` |
+| Relacionamentos | `indicador_dado`, `indicador_consumidor`, `indicador_relatorio`, `indicador_planilha`, `dado_sistema`, `dado_planilha`, `relatorio_dado`, `planilha_sistema`, `ativo_responsavel`* |
 | Governança | `revisao`, `workflow_evento`, `recertificacao`, `alerta`, `auditoria` |
 | Backlog (V2) | `oportunidade`, `oportunidade_vinculo`* |
 | Busca | `busca_fts` (FTS5, sem acento) |
@@ -82,6 +80,6 @@ Colunas comuns a todo ativo: `status` (Rascunho→Submetido→Em Revisão→Devo
 |---|---|
 | AV-25 | **Resolvido por delegação (26/11/2026):** valores propostos em `0004_seed_listas_propostas.sql` (criticidade, frequência, LGPD, confidencialidade, qualidade, confiabilidade, tipo de consumo, tipo de relatório, ciclo de vida). Revisar no workshop de validação com Segurança/Privacidade |
 | AV-26 | Unicidade de Dado, Sistema e Planilha (BRD só define para Indicador). **Dado: nome único por área (decidido em #17)**; **Sistema: nome único por área proprietária (decidido em 08/12/2026, #19)**; Planilha segue em aberto |
-| AV-27 | Cardinalidade Processo↔Dado: BRD exige 1 processo por dado; um dado pode servir a vários processos? |
-| AV-28 | Regra (premissa/exceção) do TAP não está no BRD: confirmar se entra no MVP |
+| AV-27 | ~~Cardinalidade Processo↔Dado~~ **Não se aplica (08/12/2026):** Processo saiu do produto (migration 0012) |
+| AV-28 | ~~Regra (premissa/exceção)~~ **Não se aplica (08/12/2026):** Regra saiu do produto (migration 0012) |
 | AV-24 | **POC concluída (#9, `docs/poc_d1.md`):** D1 mantido. Grafo deve usar tabela de arestas materializada e indexada (a CTE sobre a view leva ~750 ms com 50 mil ativos). **Resolvido (03/12/2026):** volume do RH (27/11/2026): 39 indicadores, 200 dados, 11 sistemas, 32 planilhas e 25 dashboards (~300 ativos) |

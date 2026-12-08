@@ -1,10 +1,10 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.2 (08/12/2026, Etapa 1: Sistemas).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.3 (08/12/2026, módulos reestruturados).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
-O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **indicadores**, **dados** e, em breve, sistemas, processos, relatórios e planilhas. Também registra quem responde por cada um e como eles se ligam.
+O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas** e, em breve, planilhas e dashboards. Também registra quem responde por cada um e como eles se ligam.
 Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Dono vira informação oficial (Publicado).
 
 > 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
@@ -22,7 +22,7 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 | Perfil | Vale para | Pode |
 |---|---|---|
 | **Consulta** | Todas as áreas | Ver, pesquisar, abrir fichas e exportar para Excel |
-| **Curador** | Sua(s) área(s) | Cadastrar e editar indicadores e dados; submeter para aprovação os itens em que é Curador |
+| **Curador** | Sua(s) área(s) | Cadastrar e editar informações, dados e sistemas; submeter para aprovação os itens em que é Curador |
 | **Dono** | Sua(s) área(s) | Cadastrar e editar; aprovar ou devolver os itens em que é Dono |
 | **Entrevistador** | Sua(s) área(s) | Cadastrar e editar durante a coleta |
 | **Segurança/Privacidade** | Todas as áreas | Consultar a auditoria detalhada dos itens |
@@ -33,13 +33,15 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 ## 4. Menu
 | Menu | Para quê | Situação |
 |---|---|---|
-| Pesquisa | Encontrar qualquer item, ver a ficha e exportar | Disponível |
-| Indicadores | Cadastrar e manter indicadores | Disponível |
-| Dados | Cadastrar e manter dados de negócio | Disponível |
-| Sistemas | Cadastrar sistemas e ligar dados a eles (origem, destino, consumo, fonte oficial) | Disponível |
+| Painel Executivo | Página inicial; visão geral do catálogo | Disponível (números executivos em breve) |
+| Informação | Cadastrar e manter informações (indicadores) | Disponível |
+| Dado | Cadastrar e manter dados de negócio | Disponível |
+| Sistema | Cadastrar sistemas e ligar dados a eles (origem, destino, consumo, fonte oficial) | Disponível |
 | Governança | Fila de aprovação, itens sem Dono e visão por pessoa | Disponível |
 | Administração | Áreas, pessoas, perfis e listas (só Administrador) | Disponível |
-| Dashboard, Áreas, Processos, Relatórios, Planilhas, Integrações, Regras, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+| Planilha, Dashboard, Áreas, Mapa, Oportunidades | Mostram em qual etapa do plano serão liberados | *Em breve* |
+
+A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
 ## 5. Situações de um item
 | Situação | Significado | Quem age |
@@ -52,37 +54,38 @@ O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador o
 
 Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados diretamente.
 
-## 6. Cadastrar um indicador
-1. Menu **Indicadores** → **Novo indicador**.
+## 6. Cadastrar uma informação
+No DataMap, **informação** é o que antes chamávamos de indicador: um número ou resultado acompanhado pela área (por exemplo, turnover).
+1. Menu **Informação** → **Nova informação**.
 2. Preencha **Nome** e **Área**. Só eles são obrigatórios agora; os demais campos podem ser completados depois.
 3. Se tiver as informações, preencha também: Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação.
-4. Clique em **Cadastrar**. O indicador nasce como **Rascunho**.
+4. Clique em **Cadastrar**. A informação nasce como **Rascunho**.
 
-**[Imagem: formulário Novo indicador]**
+**[Imagem: formulário Nova informação]**
 
-### Completar o indicador
-Na lista, use os botões da linha do indicador:
+### Completar a informação
+Na lista, use os botões da linha da informação:
 - **Editar:** altera os campos e mostra **Responsáveis** (seção 8). Também mostra o aviso *"Falta para submeter: …"* com o que ainda falta.
 - **Dados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
-- **Consumidores:** registra as áreas que usam o indicador, com o tipo e a frequência de consumo. Clique em **Incluir**.
+- **Consumidores:** registra as áreas que usam a informação, com o tipo e a frequência de consumo. Clique em **Incluir**.
 - **Fluxo:** submissão, aprovação, histórico e versões (seção 9).
 - **Responsáveis:** consulta e troca o Dono, os Curadores e os Técnicos, em qualquer situação do item (seção 8).
 
-**Para submeter um indicador é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
+**Para submeter uma informação é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
 
 ## 7. Cadastrar um dado
-1. Menu **Dados** → **Novo dado**.
+1. Menu **Dado** → **Novo dado**.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
-4. O botão **Indicadores** mostra os indicadores que usam o dado.
+4. O botão **Informações** mostra as informações que usam o dado.
 5. O botão **Sistemas** mostra e mantém os sistemas do dado (veja a seção 7.1).
 
 **Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
 
-> O nome de um indicador, dado ou sistema não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
+> O nome de uma informação, dado ou sistema não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
 ## 7.1 Cadastrar um sistema
-1. Menu **Sistemas** → **Novo sistema**.
+1. Menu **Sistema** → **Novo sistema**.
 2. Preencha **Nome** e **Área proprietária** e clique em **Cadastrar**. O sistema nasce como **Rascunho**.
 3. Com **Editar**, complete: Fabricante, Categoria (ERP, ALFRESCO, HCM), Criticidade, Ciclo de vida, Recertificação e Finalidade.
 4. Registre só metadados: não informe senhas, endereços de acesso ou dados pessoais.
@@ -90,13 +93,13 @@ Na lista, use os botões da linha do indicador:
 **Para submeter um sistema é preciso:** **Responsável Técnico** e **Dono** (quem aprova). Quem submete é o Curador do sistema.
 
 ### Dados do sistema (origem, destino, consumo e fonte oficial)
-- Na tela **Sistemas**, botão **Dados**; ou na tela **Dados**, botão **Sistemas**. Os dois mostram o mesmo vínculo.
+- Na tela **Sistema**, botão **Dados**; ou na tela **Dado**, botão **Sistemas**. Os dois mostram o mesmo vínculo.
 - Escolha o item, o **papel do sistema** (Origem, Destino ou Consumo) e, se for o caso, marque **Fonte oficial**. Um mesmo sistema pode ter mais de um papel para o mesmo dado.
 - Se mais de um sistema for **fonte oficial** do mesmo dado, aparece o aviso **Conflito de fonte oficial**: combine com o Dono qual é a fonte e desmarque as demais. O aviso não impede o fluxo.
 - Os vínculos só mudam com o item do lado em que você está em Rascunho ou Devolvido.
 
 ## 8. Responsáveis
-Na lista de Indicadores ou de Dados, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
+Na lista de Informação, Dado ou Sistema, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
@@ -145,7 +148,7 @@ Clique em **Abrir** para agir.
 - **Visão por pessoa:** escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 
 ## 11. Pesquisa
-1. Menu **Pesquisa**. Digite parte do nome ou da descrição; os acentos são opcionais.
+1. Na **caixa de pesquisa do topo**, digite parte do nome ou da descrição e tecle Enter (ou clique em **Pesquisar**). Os acentos são opcionais.
 2. Se quiser, filtre por tipo, área, criticidade e situação.
 3. Clique no nome para abrir a **ficha**, com os campos, os responsáveis e as ligações com outros itens.
 4. **Exportar Excel** gera uma planilha com o resultado da pesquisa.
@@ -172,7 +175,7 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Processos, Relatórios e dashboards, Planilhas críticas, Áreas, Mapa corporativo, Importação por planilha Excel e Dashboard executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Planilhas críticas, catálogo de Dashboards, Áreas, Mapa corporativo, Importação por planilha Excel e os números do Painel Executivo, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

@@ -11,7 +11,7 @@ import { invalido, naoEncontrado, tratarErro } from './validacao';
  * - Premissas (ajustáveis): profundidade padrão 1, máximo 3; até MAX_NOS nós, os mais próximos primeiro.
  */
 
-export const TIPOS_NO = ['INDICADOR', 'DADO', 'SISTEMA', 'PROCESSO', 'RELATORIO', 'PLANILHA', 'INTEGRACAO', 'AREA', 'PESSOA'] as const;
+export const TIPOS_NO = ['INDICADOR', 'DADO', 'SISTEMA', 'RELATORIO', 'PLANILHA', 'AREA', 'PESSOA'] as const;
 export const PROFUNDIDADE_MAX = 3;
 export const MAX_NOS = 500;
 
@@ -37,10 +37,8 @@ const NO: Record<string, { tabela: string; area: string; criticidade: string; st
   INDICADOR: { tabela: 'indicador', area: 'area_id', criticidade: 'criticidade', status: 'status' },
   DADO: { tabela: 'dado', area: 'area_id', criticidade: 'criticidade', status: 'status' },
   SISTEMA: { tabela: 'sistema', area: 'area_id', criticidade: 'criticidade', status: 'status' },
-  PROCESSO: { tabela: 'processo', area: 'area_id', criticidade: 'NULL', status: 'status' },
   RELATORIO: { tabela: 'relatorio', area: 'area_id', criticidade: 'criticidade', status: 'status' },
   PLANILHA: { tabela: 'planilha', area: 'area_id', criticidade: 'criticidade', status: 'status' },
-  INTEGRACAO: { tabela: 'integracao', area: 'NULL', criticidade: 'criticidade', status: 'status' },
   AREA: { tabela: 'area', area: 'parent_id', criticidade: 'NULL', status: 'NULL' },
   PESSOA: { tabela: 'pessoa', area: 'area_id', criticidade: 'NULL', status: 'NULL' },
 };

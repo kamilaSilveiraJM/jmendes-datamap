@@ -95,10 +95,8 @@ describe('ficha do ativo (#24)', () => {
     expect((await amb.chamar('GET', '/pesquisa/ficha/PESSOA/x')).status).toBe(400);
   });
 
-  it('ficha de integração (sem área própria)', async () => {
-    amb.db.sql.exec("INSERT INTO integracao (id, nome, sistema_origem_id) VALUES ('i1', 'Envio da folha', 's1')");
-    const r = await amb.chamar('GET', '/pesquisa/ficha/INTEGRACAO/i1');
-    expect(r.status).toBe(200);
-    expect(r.json.ligacoes).toEqual([expect.objectContaining({ relacao: 'ORIGEM', tipo: 'SISTEMA', id: 's1' })]);
+  it('tipos removidos na reestruturação (processo, integração) não têm ficha', async () => {
+    expect((await amb.chamar('GET', '/pesquisa/ficha/INTEGRACAO/i1')).status).toBe(400);
+    expect((await amb.chamar('GET', '/pesquisa/ficha/PROCESSO/p1')).status).toBe(400);
   });
 });

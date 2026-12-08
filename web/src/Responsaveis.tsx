@@ -7,13 +7,11 @@ import { FilaAprovacao } from './Workflow';
 
 export const PAPEL: Record<string, string> = { DONO: 'Dono', CURADOR: 'Curador', TECNICO: 'Técnico' };
 export const TIPO_ATIVO: Record<string, string> = {
-  INDICADOR: 'Indicador',
+  INDICADOR: 'Informação',
   DADO: 'Dado',
   SISTEMA: 'Sistema',
-  PROCESSO: 'Processo',
-  RELATORIO: 'Relatório',
+  RELATORIO: 'Dashboard',
   PLANILHA: 'Planilha',
-  INTEGRACAO: 'Integração',
 };
 
 type Responsavel = { pessoa_id: string; nome: string; cargo: string | null; papel: string };
