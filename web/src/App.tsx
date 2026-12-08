@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react';
-import { API_URL, apiAutenticada, authConfigurado, entrar, iniciarAuth, sair } from './auth';
+import {
+  API_URL,
+  type UsuarioSimulado,
+  apiAutenticada,
+  authConfigurado,
+  entrar,
+  entrarSimulado,
+  iniciarAuth,
+  sair,
+} from './auth';
 import { Administracao } from './Administracao';
 import { Dados } from './Dados';
 import { Indicadores } from './Indicadores';
@@ -17,6 +26,7 @@ export function App() {
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [estado, setEstado] = useState<'carregando' | 'anonimo' | 'logado' | 'erro'>('carregando');
   const [menuAberto, setMenuAberto] = useState(false);
+  const [simulados, setSimulados] = useState<UsuarioSimulado[] | null>(null);
   const rota = useRota();
 
   useEffect(() => {
@@ -25,8 +35,9 @@ export function App() {
       .then(setSaude)
       .catch(() => setErroApi(true));
     iniciarAuth()
-      .then(async (conta) => {
-        if (!conta) return setEstado('anonimo');
+      .then(async ({ logado, simulados }) => {
+        setSimulados(simulados);
+        if (!logado) return setEstado('anonimo');
         setUsuario(await apiAutenticada<Usuario>('/api/v1/me'));
         setEstado('logado');
       })
@@ -57,6 +68,11 @@ export function App() {
         <a className="marca" href="#/dashboard">
           J. Mendes <strong>DataMap</strong>
         </a>
+        {simulados && (
+          <span className="aviso-simulado" title="Usuários fictícios e banco local. Não existe em produção.">
+            Login simulado (dev)
+          </span>
+        )}
         <div className="sessao">
           {estado === 'logado' && usuario && (
             <>
@@ -66,7 +82,22 @@ export function App() {
               </button>
             </>
           )}
-          {authConfigurado && estado === 'anonimo' && (
+          {simulados && estado === 'anonimo' && (
+            <select
+              aria-label="Entrar como usuário fictício"
+              defaultValue=""
+              onChange={(e) => e.target.value && entrarSimulado(e.target.value)}
+            >
+              <option value="">Entrar como…</option>
+              {simulados.map((u) => (
+                <option key={u.oid} value={u.oid}>
+                  {u.nome}
+                  {u.perfis ? ` (${u.perfis})` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          {!simulados && authConfigurado && estado === 'anonimo' && (
             <button type="button" className="secundario" onClick={() => entrar()}>
               Entrar
             </button>
@@ -105,7 +136,7 @@ export function App() {
                   API:{' '}
                   {erroApi ? 'indisponível' : saude ? `${saude.status} (banco: ${saude.db})` : 'verificando…'}
                 </p>
-                {!authConfigurado && (
+                {!authConfigurado && !simulados && (
                   <p>Login corporativo ainda não configurado (registro no Entra ID pendente).</p>
                 )}
                 {estado === 'erro' && <p>Não foi possível concluir o login. Tente novamente.</p>}

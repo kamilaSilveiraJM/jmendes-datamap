@@ -17,7 +17,12 @@ function jwksEntra(tenant: string): JWTVerifyGetKey {
   return jwks;
 }
 
-type Erro = 'autenticacao_nao_configurada' | 'token_ausente' | 'token_invalido' | 'usuario_inativo';
+type Erro =
+  | 'autenticacao_nao_configurada'
+  | 'autenticacao_simulada_bloqueada'
+  | 'token_ausente'
+  | 'token_invalido'
+  | 'usuario_inativo';
 const falha = (c: Context<AppEnv>, status: 401 | 403 | 503, erro: Erro) => {
   if (status === 401) c.header('WWW-Authenticate', 'Bearer');
   return c.json({ erro }, status);
@@ -29,6 +34,7 @@ const falha = (c: Context<AppEnv>, status: 401 | 403 | 503, erro: Erro) => {
  */
 export function autenticar(opts: { jwks?: JWTVerifyGetKey } = {}): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
+    if (c.env.AUTH_SIMULADO === '1') return autenticarSimulado(c, next);
     const { ENTRA_TENANT_ID: tenant, ENTRA_CLIENT_ID: cliente } = c.env;
     if (!tenant || !cliente) return falha(c, 503, 'autenticacao_nao_configurada');
 
@@ -55,6 +61,36 @@ export function autenticar(opts: { jwks?: JWTVerifyGetKey } = {}): MiddlewareHan
     c.set('usuario', usuario);
     await next();
   };
+}
+
+// ===== Login simulado (somente desenvolvimento local) =====
+
+/** Prefixo obrigatório do oid dos usuários fictícios da semente local (scripts/simulado). */
+export const PREFIXO_SIMULADO = 'simulado-';
+export const CABECALHO_SIMULADO = 'X-Usuario-Simulado';
+const HOSTS_LOCAIS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/**
+ * O modo simulado exige duas travas: AUTH_SIMULADO=1 (só no .dev.vars, que não vai para o deploy)
+ * e a requisição chegando em localhost. Em produção o host é sempre o domínio público, então recusa.
+ */
+export function simuladoPermitido(c: Context<AppEnv>): boolean {
+  return c.env.AUTH_SIMULADO === '1' && HOSTS_LOCAIS.has(new URL(c.req.url).hostname);
+}
+
+async function autenticarSimulado(c: Context<AppEnv>, next: () => Promise<void>) {
+  if (!simuladoPermitido(c)) return falha(c, 503, 'autenticacao_simulada_bloqueada');
+  const oid = c.req.header(CABECALHO_SIMULADO) ?? '';
+  if (!oid) return falha(c, 401, 'token_ausente');
+  // Só pessoas fictícias já semeadas: nada de cadastro automático nem de oid real.
+  const existe = oid.startsWith(PREFIXO_SIMULADO)
+    ? await c.env.DB.prepare('SELECT 1 FROM pessoa WHERE entra_oid = ?').bind(oid).first()
+    : null;
+  if (!existe) return falha(c, 401, 'token_invalido');
+  const usuario = await provisionar(c.env.DB, { oid });
+  if (!usuario) return falha(c, 403, 'usuario_inativo');
+  c.set('usuario', usuario);
+  await next();
 }
 
 const texto = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : null);

@@ -1,5 +1,4 @@
 import {
-  type AccountInfo,
   InteractionRequiredAuthError,
   PublicClientApplication,
 } from '@azure/msal-browser';
@@ -14,9 +13,38 @@ const ESCOPOS = [`api://${CLIENTE}/acesso`];
 
 let msal: PublicClientApplication | null = null;
 
-/** Inicializa o MSAL e conclui o retorno do login (redirect). Devolve a conta ativa, se houver. */
-export async function iniciarAuth(): Promise<AccountInfo | null> {
-  if (!authConfigurado) return null;
+// ===== Login simulado (somente `npm run dev` + API local com AUTH_SIMULADO=1) =====
+// No build de produção import.meta.env.DEV é false e este caminho some do pacote; a API também recusa fora de localhost.
+export type UsuarioSimulado = { oid: string; nome: string; perfis: string | null };
+const CHAVE_SIMULADO = 'datamap.usuario-simulado';
+let simulado: string | null = null;
+
+async function carregarSimulados(): Promise<UsuarioSimulado[] | null> {
+  if (!import.meta.env.DEV) return null;
+  try {
+    const r = await fetch(`${API_URL}/api/v1/simulado/usuarios`);
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function entrarSimulado(oid: string) {
+  sessionStorage.setItem(CHAVE_SIMULADO, oid);
+  window.location.reload();
+}
+
+/**
+ * Inicializa o login. Em dev com a API em modo simulado, usa o usuário fictício escolhido;
+ * senão, MSAL (Entra ID) e conclusão do retorno do login (redirect).
+ */
+export async function iniciarAuth(): Promise<{ logado: boolean; simulados: UsuarioSimulado[] | null }> {
+  const simulados = await carregarSimulados();
+  if (simulados) {
+    simulado = sessionStorage.getItem(CHAVE_SIMULADO);
+    return { logado: Boolean(simulado), simulados };
+  }
+  if (!authConfigurado) return { logado: false, simulados: null };
   msal = new PublicClientApplication({
     auth: {
       clientId: CLIENTE as string,
@@ -31,11 +59,18 @@ export async function iniciarAuth(): Promise<AccountInfo | null> {
   const retorno = await msal.handleRedirectPromise();
   const conta = retorno?.account ?? msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
   if (conta) msal.setActiveAccount(conta);
-  return conta;
+  return { logado: Boolean(conta), simulados: null };
 }
 
 export const entrar = () => msal?.loginRedirect({ scopes: ESCOPOS });
-export const sair = () => msal?.logoutRedirect();
+export function sair() {
+  if (simulado) {
+    sessionStorage.removeItem(CHAVE_SIMULADO);
+    window.location.reload();
+    return;
+  }
+  msal?.logoutRedirect();
+}
 
 async function obterToken(): Promise<string> {
   const account = msal?.getActiveAccount();
@@ -60,7 +95,7 @@ export async function apiAutenticada<T>(caminho: string, opcoes: { metodo?: stri
   const r = await fetch(`${API_URL}${caminho}`, {
     method: opcoes.metodo ?? 'GET',
     headers: {
-      Authorization: `Bearer ${await obterToken()}`,
+      ...(simulado ? { 'X-Usuario-Simulado': simulado } : { Authorization: `Bearer ${await obterToken()}` }),
       ...(opcoes.corpo === undefined ? {} : { 'Content-Type': 'application/json' }),
     },
     body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
