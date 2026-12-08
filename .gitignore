@@ -5,3 +5,5 @@ dist/
 .env*
 *.log
 .DS_Store
+# Configuração local do Claude Code (launch.json, settings.local.json): não versionar
+.claude/
