@@ -46,7 +46,7 @@ Usar só dados fictícios na demonstração.
 |---|---|---|
 | **AV-03** Planilha é entidade própria ou categoria de Sistema? | Entidade própria. Categorias de Sistema: ERP, ALFRESCO, HCM | Confirmar e completar as categorias de Sistema |
 | **AV-26** Unicidade de Sistema e Planilha | Sistema: nome único no catálogo. Planilha: nome único por área | Confirmar |
-| **AV-06** Relação Dado ↔ Sistema | N:N com papel (Origem, Destino, Consumo) e marca "fonte oficial" | Um dado pode ter mais de uma fonte oficial? Como tratar o conflito: só sinalizar ou bloquear a submissão? |
+| **AV-06** Relação Dado ↔ Sistema | N:N com papel (Origem, Destino, Consumo) e marca "fonte oficial" | Um dado pode ter mais de uma fonte oficial? Conflito: **decidido em 08/12/2026, só alertar** (não bloqueia a submissão) |
 | #19 Obrigatórios do Sistema | Responsável técnico e área proprietária | Falta algum? |
 | #23 Planilha só como referência | Localização controlada, owner, risco e frequência; **nunca** o conteúdo | Que tipos de localização valem (SharePoint, rede, OneDrive)? |
 

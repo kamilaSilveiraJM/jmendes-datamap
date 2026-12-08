@@ -55,7 +55,7 @@ Não há na pasta: modelo de coleta em Excel, lista real de indicadores/sistemas
 | AV-03 | **Planilha** | BRD a trata como entidade **e** como categoria de Sistema | Entidade própria; remover da categoria de Sistema |
 | AV-04 | **Dashboard vs Relatório** | Seu prompt cita Dashboards; BRD usa "Relatório" (Dashboard Power BI como exemplo) | Entidade "Relatório" com tipo (Dashboard, Relatório gerencial…) |
 | AV-05 | **Fase de classificação LGPD** | BRD exige LGPD obrigatório no Dado (MVP); TAP coloca classificação na V1 | Campo existe no MVP; regras de bloqueio ativadas por parâmetro |
-| AV-06 | **Fonte oficial e qualidade** | TAP exige "fonte oficial" e "qualidade percebida" no Dado; BRD só tem "Sistema Origem" (único) | Modelar dado↔sistema N:N com papel (origem/destino/consumo) e flag "fonte oficial" |
+| AV-06 | **Fonte oficial e qualidade** | TAP exige "fonte oficial" e "qualidade percebida" no Dado; BRD só tem "Sistema Origem" (único) | Modelar dado↔sistema N:N com papel (origem/destino/consumo) e flag "fonte oficial". **Decidido (08/12/2026):** conflito de fonte oficial só gera alerta, não bloqueia a submissão |
 | AV-07 | **Workflow** | TAP cita "devolução"; BRD não tem estado Devolvido | **Resolvido (#26):** estado Devolvido com comentário obrigatório; Curador e Dono são os responsáveis do item; aprovar já publica; quem submete não aprova |
 | AV-08 | **Circularidade de regras** | RN-IND-005 (indicador exige dado) impede salvar rascunho incompleto | Validar obrigatórios na **submissão**, não no rascunho |
 | AV-09 | **RN-IND-001 e RN-IND-002** | Redundantes | Tratar como uma única regra |

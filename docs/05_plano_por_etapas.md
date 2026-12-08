@@ -54,7 +54,7 @@ Foco: **disponibilizar na aplicação web todos os módulos e campos do modelo d
 - PRs #75, #76, #77 e #79 integrados; itens sem tela aparecem como "Em breve".
 
 ### Etapa 1 — Sistema (#19, #20) ✅ PR #80 integrado
-- Cadastro completo, nome único por área (AV-26), Responsável Técnico na submissão, vínculo Dado ↔ Sistema com papel e fonte oficial (conflito sinalizado).
+- Cadastro completo, nome único por área (AV-26), Responsável Técnico na submissão, vínculo Dado ↔ Sistema com papel e fonte oficial (conflito só alerta, decidido em 08/12/2026).
 
 ### Etapa 2 — Reestruturação dos módulos ✅ PR #81 integrado
 - Menu conforme a seção 3; "Indicador" passa a "Informação" na tela; Pesquisa no topo; Painel Executivo como página inicial; remoção de Processo, Integração e Regra do banco e da API.
