@@ -60,6 +60,8 @@ Gerado a partir de BRD, TAP e Roteiro. Cada item é uma Issue (milestones **MVP*
 
 ## Ordem sugerida de construção (MVP)
 
+> **Substituída em 08/12/2026 por `05_plano_por_etapas.md`** (desenvolvimento por etapas com validação antes de avançar).
+
 1. Fundação (scaffold, CI, POC D1, autenticação, UI base)
 2. Administração e listas
 3. Catálogo: indicadores → dados → sistemas → demais ativos
