@@ -29,6 +29,8 @@ export type Bindings = {
   ENTRA_CLIENT_ID?: string;
   /** objectId (oid) de quem recebe ADMIN no primeiro acesso (bootstrap). */
   ADMIN_INICIAL_OID?: string;
+  /** '1' liga o login simulado de desenvolvimento (só em .dev.vars; recusado fora de localhost). */
+  AUTH_SIMULADO?: string;
 };
 
 export type AppEnv = { Bindings: Bindings; Variables: { usuario: Usuario } };

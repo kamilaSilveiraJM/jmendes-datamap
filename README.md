@@ -24,6 +24,24 @@ npm run dev:web                 # http://localhost:5173
 
 `npm run db:check` valida as migrations em SQLite sem Cloudflare.
 
+### Login simulado (enquanto o Entra ID não está registrado)
+
+Para ver e testar as telas sem o login corporativo:
+
+```bash
+npm run dev:simulado:preparar   # cria api/.dev.vars (AUTH_SIMULADO=1) e semeia o D1 LOCAL
+npm run dev:api
+npm run dev:web                 # no topo, "Entrar como…" lista os usuários fictícios
+```
+
+- Usuários fictícios, um por perfil (Admin, Curador, Dono, Entrevistador, Segurança e Privacidade, Consulta), e catálogo
+  fictício de 200 ativos. O Curador e o Dono fictícios respondem pelos itens `ci0`–`ci4` e `cd0`–`cd4`, em rascunho,
+  para testar o fluxo de aprovação.
+- Travas: só funciona com `AUTH_SIMULADO=1` (apenas no `.dev.vars`, fora do Git e do deploy) **e** com a requisição
+  chegando em `localhost`/`127.0.0.1`; fora disso a API responde 503 `autenticacao_simulada_bloqueada`. No build de
+  produção do front o seletor não existe (`import.meta.env.DEV`). Só aceita pessoas `simulado-*` já semeadas.
+- Para voltar ao Entra ID local, apague `AUTH_SIMULADO` do `api/.dev.vars`. Para zerar o banco local, apague `api/.wrangler/state`.
+
 ## Deploy (Cloudflare)
 - API (Worker): `cd api && npx wrangler deploy` → https://jmendes-datamap-api.kamila-silveira.workers.dev
 - Migrations no D1 remoto: `cd api && npx wrangler d1 migrations apply jmendes-datamap --remote`

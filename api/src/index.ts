@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
-import { autenticar } from './auth';
+import { CABECALHO_SIMULADO, PREFIXO_SIMULADO, autenticar, simuladoPermitido } from './auth';
 import { rotasDados } from './dados';
 import { rotasGrafo } from './grafo';
 import { rotasIndicadores } from './indicadores';
@@ -30,6 +30,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
     cors({
       origin: (origem) => origemPermitida(origem, c.env.CORS_ORIGIN),
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+      allowHeaders: ['Authorization', 'Content-Type', CABECALHO_SIMULADO],
       maxAge: 600,
     })(c, next),
   );
@@ -46,6 +47,19 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
       { status: db === 'ok' ? 'ok' : 'degradado', produto: c.env.PRODUCT_NAME, db },
       db === 'ok' ? 200 : 503,
     );
+  });
+
+  // Login simulado (dev local): lista os usuários fictícios para o seletor do front. 404 fora do modo local.
+  app.get('/api/v1/simulado/usuarios', async (c) => {
+    if (!simuladoPermitido(c)) return c.json({ erro: 'nao_encontrado' }, 404);
+    const { results } = await c.env.DB.prepare(
+      `SELECT p.entra_oid AS oid, p.nome, group_concat(pp.perfil, ', ') AS perfis
+         FROM pessoa p LEFT JOIN pessoa_perfil pp ON pp.pessoa_id = p.id
+        WHERE p.ativo = 1 AND p.entra_oid LIKE ? GROUP BY p.id ORDER BY p.nome`,
+    )
+      .bind(`${PREFIXO_SIMULADO}%`)
+      .all();
+    return c.json(results);
   });
 
   // Protegido: tudo abaixo exige token do Entra ID. Perfis por rota com exigirPerfil().

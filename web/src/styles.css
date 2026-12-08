@@ -28,6 +28,7 @@ button.secundario { background: var(--branco); color: var(--azul-turquesa); bord
   min-height: 100vh;
 }
 
+.aviso-simulado { border: 1px solid var(--branco); padding: 2px 8px; font-size: 0.85rem; }
 .topo { grid-area: topo; display: flex; align-items: center; gap: 16px; padding: 0 24px; background: var(--azul-turquesa); color: var(--branco); }
 .marca { color: var(--branco); text-decoration: none; font-size: 1.15rem; }
 .sessao { margin-left: auto; display: flex; align-items: center; gap: 12px; }
@@ -50,7 +51,7 @@ button.secundario { background: var(--branco); color: var(--azul-turquesa); bord
   .app { display: block; }
   .topo { height: var(--altura-topo); padding: 0 16px; gap: 12px; }
   .botao-menu { display: inline-block; background: transparent; }
-  .nome { display: none; }
+  .nome, .aviso-simulado { display: none; }
   .menu { display: none; }
   .menu.aberto { display: block; }
   .conteudo { padding: 16px; }
