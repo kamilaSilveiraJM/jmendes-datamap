@@ -12,9 +12,11 @@ import { invalido, tratarErro } from './validacao';
  * - Só nomes de itens e áreas; nenhum dado pessoal.
  */
 
-export const GRUPO_STATUS = `CASE status WHEN 'PUBLICADO' THEN 'VALIDADA' WHEN 'APROVADO' THEN 'VALIDADA'
-  WHEN 'SUBMETIDO' THEN 'EM_VALIDACAO' WHEN 'EM_REVISAO' THEN 'EM_VALIDACAO' ELSE status END`;
-const GRUPOS = ['RASCUNHO', 'EM_VALIDACAO', 'DEVOLVIDO', 'VALIDADA'] as const;
+/** Expressão SQL do status agrupado da tela, para a coluna informada. */
+export const grupoStatus = (col = 'status') => `CASE ${col} WHEN 'PUBLICADO' THEN 'VALIDADA' WHEN 'APROVADO' THEN 'VALIDADA'
+  WHEN 'SUBMETIDO' THEN 'EM_VALIDACAO' WHEN 'EM_REVISAO' THEN 'EM_VALIDACAO' ELSE ${col} END`;
+const GRUPO_STATUS = grupoStatus();
+export const GRUPOS = ['RASCUNHO', 'EM_VALIDACAO', 'DEVOLVIDO', 'VALIDADA'] as const;
 const FONTES = [
   ['SISTEMA', 'sistema'],
   ['PLANILHA', 'planilha'],

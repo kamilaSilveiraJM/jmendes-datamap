@@ -5,6 +5,8 @@ import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosSimples } from './VinculosSimples';
 import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
+import { Icone } from './Icone';
+import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
@@ -23,6 +25,9 @@ type Indicador = {
   relatorio_origem_id: string | null;
   relatorio_origem_nome: string | null;
   status: string;
+  status_grupo: string;
+  n_dados: number;
+  consumidores_nomes: string | null;
   ativo: number;
 };
 
@@ -64,18 +69,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [dashboards, setDashboards] = useState<{ id: string; nome: string }[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', todos: false });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', consumidor_area_id: '', status: '', todos: false });
+  const detalheId = useParametroRota('id'); // #/informacoes?id=… abre o detalhe
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
-  const [consumidoresDe, setConsumidoresDe] = useState<Indicador | null>(null);
-  const [dadosDe, setDadosDe] = useState<Indicador | null>(null);
-  const [fluxoDe, setFluxoDe] = useState<Indicador | null>(null);
-  const [responsaveisDe, setResponsaveisDe] = useState<Indicador | null>(null);
-  const [simples, setSimples] = useState<{ item: Indicador; para: 'PLANILHA' | 'RELATORIO' } | null>(null);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
+  const pag = usePaginacao(lista);
+  const limpar = () => setFiltro({ q: '', area_id: '', consumidor_area_id: '', status: '', todos: false });
+  const novo = () => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' });
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
 
@@ -84,6 +88,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     if (filtro.area_id) q.set('area_id', filtro.area_id);
     if (filtro.consumidor_area_id) q.set('consumidor_area_id', filtro.consumidor_area_id);
+    if (filtro.status) q.set('status', filtro.status);
     if (filtro.todos) q.set('ativo', 'todos');
     if (dadoFiltro) q.set('dado_id', dadoFiltro);
     try {
@@ -242,168 +247,264 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             </button>
           </div>
         </form>
-      ) : (
-        <div className="formulario">
-          <label>
-            Buscar
-            <input type="search" placeholder="Nome ou descrição" value={filtro.q} onChange={(e) => setFiltro({ ...filtro, q: e.target.value })} />
-          </label>
-          <label>
-            Área
-            <select value={filtro.area_id} onChange={(e) => setFiltro({ ...filtro, area_id: e.target.value })}>
-              <option value="">Todas</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Área consumidora
-            <select value={filtro.consumidor_area_id} onChange={(e) => setFiltro({ ...filtro, consumidor_area_id: e.target.value })}>
-              <option value="">Todas</option>
-              {areas.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="marcar">
-            <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
-            Incluir inativos
-          </label>
-          {areasEscrita.length > 0 && (
-            <div className="acoes">
-              <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
-                Nova informação
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      <div className="tabela">
-        <table>
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Área</th>
-              <th>Criticidade</th>
-              <th>Frequência</th>
-              <th>Situação</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {lista.length === 0 && (
-              <tr>
-                <td colSpan={6}>Nenhuma informação encontrada.</td>
-              </tr>
-            )}
-            {lista.map((i) => (
-              <tr key={i.id} className={i.ativo ? undefined : 'inativo'}>
-                <td title={i.descricao ?? undefined}>{i.nome}</td>
-                <td>{i.area_nome ?? '—'}</td>
-                <td>{rotulo('criticidade', i.criticidade)}</td>
-                <td>{rotulo('frequencia', i.frequencia)}</td>
-                <td>
-                  <SeloStatus status={i.status} inativo={!i.ativo} />
-                </td>
-                <td className="acoes">
-                  <button type="button" className="neutro" onClick={() => setFluxoDe(i)}>
-                    Fluxo
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setSimples({ item: i, para: 'PLANILHA' })}>
-                    Planilhas
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setSimples({ item: i, para: 'RELATORIO' })}>
-                    Dashboards
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(i)}>
-                    Responsáveis
-                  </button>
-                  <button
-                    type="button"
-                    className="neutro"
-                    onClick={() => {
-                      setConsumidoresDe(null);
-                      setDadosDe(i);
-                    }}
-                  >
-                    Dados
-                  </button>
-                  <button
-                    type="button"
-                    className="neutro"
-                    onClick={() => {
-                      setDadosDe(null);
-                      setConsumidoresDe(i);
-                    }}
-                  >
-                    Consumidores
-                  </button>
-                  {podeEscrever(perfis, i.area_id) && EDITAVEL.includes(i.status) && (
-                    <button type="button" className="neutro" onClick={() => editar(i)}>
-                      Editar
-                    </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {simples && (
-        <VinculosSimples
-          key={`${simples.item.id}-${simples.para}`}
-          de="INDICADOR"
-          id={simples.item.id}
-          nome={simples.item.nome}
-          para={simples.para}
-          editavel={podeEscrever(perfis, simples.item.area_id) && EDITAVEL.includes(simples.item.status) && Boolean(simples.item.ativo)}
-          fechar={() => setSimples(null)}
-        />
-      )}
-      {responsaveisDe && (
-        <PainelResponsaveis
-          key={responsaveisDe.id}
-          tipo="INDICADOR"
-          id={responsaveisDe.id}
-          nome={responsaveisDe.nome}
-          editavel={podeEscrever(perfis, responsaveisDe.area_id) && Boolean(responsaveisDe.ativo)}
-          fechar={() => setResponsaveisDe(null)}
-        />
-      )}
-      {fluxoDe && (
-        <FluxoAtivo key={fluxoDe.id} tipo="INDICADOR" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />
-      )}
-
-      {dadosDe && (
-        <DadosDoIndicador
-          key={dadosDe.id}
-          indicador={dadosDe}
-          editavel={podeEscrever(perfis, dadosDe.area_id) && EDITAVEL.includes(dadosDe.status)}
-          rotulo={rotulo}
-          avisar={setAviso}
-          fechar={() => setDadosDe(null)}
-        />
-      )}
-
-      {consumidoresDe && (
-        <Consumidores
-          key={consumidoresDe.id}
-          indicador={consumidoresDe}
-          editavel={podeEscrever(perfis, consumidoresDe.area_id) && EDITAVEL.includes(consumidoresDe.status)}
+      ) : detalheId ? (
+        <DetalheInformacao
+          key={detalheId}
+          id={detalheId}
+          perfis={perfis}
           areas={areas}
           opcoes={opcoes}
           rotulo={rotulo}
           avisar={setAviso}
-          fechar={() => setConsumidoresDe(null)}
+          editar={editar}
         />
+      ) : (
+        <>
+          {areasEscrita.length > 0 && (
+            <div className="acoes-pagina">
+              <button type="button" onClick={novo}>
+                <Icone nome="mais" tamanho={18} /> Nova informação
+              </button>
+            </div>
+          )}
+          <div className="barra-filtros">
+            <label>
+              Nome da informação
+              <input type="search" placeholder="Buscar informação" value={filtro.q} onChange={(e) => setFiltro({ ...filtro, q: e.target.value })} />
+            </label>
+            <label>
+              Área responsável
+              <select value={filtro.area_id} onChange={(e) => setFiltro({ ...filtro, area_id: e.target.value })}>
+                <option value="">Todas as áreas</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Consumidor
+              <select value={filtro.consumidor_area_id} onChange={(e) => setFiltro({ ...filtro, consumidor_area_id: e.target.value })}>
+                <option value="">Todos</option>
+                {areas.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Status
+              <select value={filtro.status} onChange={(e) => setFiltro({ ...filtro, status: e.target.value })}>
+                <option value="">Todos</option>
+                {Object.entries(ROTULO_GRUPO).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="marcar">
+              <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
+              Incluir inativas
+            </label>
+            <button type="button" className="neutro" onClick={limpar}>
+              Limpar filtros
+            </button>
+          </div>
+
+          <BlocoLista icone="documento" titulo="Informações cadastradas" total={lista.length} singular="informação encontrada" plural="informações encontradas">
+            <div className="tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Informação</th>
+                    <th>Área responsável</th>
+                    <th>Dados vinculados</th>
+                    <th>Consumidores</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {lista.length === 0 && (
+                    <tr>
+                      <td colSpan={6}>Nenhuma informação encontrada.</td>
+                    </tr>
+                  )}
+                  {pag.itens.map((i) => (
+                    <tr key={i.id} className={i.ativo ? undefined : 'inativo'}>
+                      <td>
+                        <strong>{i.nome}</strong>
+                        {i.descricao && <span className="subtitulo">{i.descricao.length > 90 ? `${i.descricao.slice(0, 90)}…` : i.descricao}</span>}
+                      </td>
+                      <td>{i.area_nome ?? '—'}</td>
+                      <td>
+                        <a className="contagem" href={`#/informacoes?id=${i.id}&secao=dados`}>
+                          <Icone nome="banco" tamanho={16} /> {i.n_dados} {i.n_dados === 1 ? 'dado' : 'dados'}
+                        </a>
+                      </td>
+                      <td>{i.consumidores_nomes ?? '—'}</td>
+                      <td>
+                        <SeloStatus status={i.status} inativo={!i.ativo} />
+                      </td>
+                      <td>
+                        <a className="botao-detalhes" href={`#/informacoes?id=${i.id}`}>
+                          Ver mais detalhes ›
+                        </a>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <Paginacao p={pag} nome="informações" />
+          </BlocoLista>
+        </>
       )}
+    </>
+  );
+}
+
+/** Seções do detalhe da informação (Etapa 7). */
+const SECOES = [
+  ['geral', 'Dados gerais'],
+  ['dados', 'Dados vinculados'],
+  ['consumidores', 'Consumidores'],
+  ['fontes', 'Planilhas e dashboards'],
+  ['responsaveis', 'Responsáveis'],
+  ['fluxo', 'Fluxo e histórico'],
+] as const;
+
+/** Detalhe da informação: dados gerais, vínculos, responsáveis e fluxo, em abas. Aberto por #/informacoes?id=…&secao=… */
+function DetalheInformacao({
+  id,
+  perfis,
+  areas,
+  opcoes,
+  rotulo,
+  avisar,
+  editar,
+}: {
+  id: string;
+  perfis: Perfil[];
+  areas: Area[];
+  opcoes: (l: string) => ItemLista[];
+  rotulo: (l: string, codigo: string | null) => string;
+  avisar: (a: { tipo: 'erro' | 'ok'; texto: string }) => void;
+  editar: (i: Indicador) => void;
+}) {
+  const [item, setItem] = useState<Indicador | null>(null);
+  const [erro, setErro] = useState(false);
+  const secaoPedida = useParametroRota('secao');
+  const secao = SECOES.find(([k]) => k === secaoPedida)?.[0] ?? 'geral';
+  const abrir = (k: string) => {
+    window.location.hash = `#/informacoes?id=${id}&secao=${k}`;
+  };
+  const voltar = () => abrir('geral');
+
+  const carregar = useCallback(async () => {
+    try {
+      setItem(await apiAutenticada<Indicador>(`/api/v1/indicadores/${encodeURIComponent(id)}`));
+    } catch {
+      setErro(true);
+    }
+  }, [id]);
+  useEffect(() => {
+    carregar();
+  }, [carregar]);
+
+  if (erro) {
+    return (
+      <p className="aviso erro" role="alert">
+        Informação não encontrada. <a href="#/informacoes">Voltar para informações</a>
+      </p>
+    );
+  }
+  if (!item) return <p>Carregando…</p>;
+  const editavel = podeEscrever(perfis, item.area_id) && EDITAVEL.includes(item.status) && Boolean(item.ativo);
+  const campos: [string, string][] = [
+    ['Nome', item.nome],
+    ['Área responsável', item.area_nome ?? '—'],
+    ['Descrição', item.descricao ?? '—'],
+    ['Objetivo', item.objetivo ?? '—'],
+    ['Fórmula de cálculo', item.formula ?? '—'],
+    ['Periodicidade', rotulo('frequencia', item.frequencia)],
+    ['Criticidade', rotulo('criticidade', item.criticidade)],
+    ['Recertificação', rotulo('freq_recertificacao', item.freq_recertificacao)],
+    ['Disponibilização (dashboard de origem)', item.relatorio_origem_nome ?? '—'],
+  ];
+
+  return (
+    <>
+      <a className="voltar" href="#/informacoes">
+        ‹ Voltar para informações
+      </a>
+      <div className="cabecalho-detalhe">
+        <h2>
+          {item.nome} <SeloStatus status={item.status} inativo={!item.ativo} />
+        </h2>
+        {editavel && (
+          <button type="button" className="neutro" onClick={() => editar(item)}>
+            Editar informação
+          </button>
+        )}
+      </div>
+      <div className="abas-pagina" role="tablist" aria-label="Seções da informação">
+        {SECOES.map(([k, t]) => (
+          <a key={k} role="tab" aria-selected={k === secao} href={`#/informacoes?id=${id}&secao=${k}`}>
+            {t}
+          </a>
+        ))}
+      </div>
+
+      {secao === 'geral' && (
+        <div className="grade-detalhe">
+          <section className="bloco">
+            <h3 className="bloco-titulo">Detalhes da informação</h3>
+            <dl className="ficha">
+              {campos.map(([t, v]) => (
+                <div key={t}>
+                  <dt>{t}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+          <section className="bloco">
+            <h3 className="bloco-titulo">Relacionamentos</h3>
+            <ul className="relacionamentos">
+              <li>
+                <button type="button" className="link" onClick={() => abrir('dados')}>
+                  <Icone nome="banco" /> <strong>{item.n_dados}</strong> {item.n_dados === 1 ? 'dado vinculado' : 'dados vinculados'}
+                </button>
+              </li>
+              <li>
+                <button type="button" className="link" onClick={() => abrir('consumidores')}>
+                  <Icone nome="camadas" /> Consumidores: {item.consumidores_nomes ?? 'nenhum'}
+                </button>
+              </li>
+            </ul>
+          </section>
+        </div>
+      )}
+      {secao === 'dados' && (
+        <DadosDoIndicador indicador={item} editavel={editavel} rotulo={rotulo} avisar={avisar} fechar={voltar} />
+      )}
+      {secao === 'consumidores' && (
+        <Consumidores indicador={item} editavel={editavel} areas={areas} opcoes={opcoes} rotulo={rotulo} avisar={avisar} fechar={voltar} />
+      )}
+      {secao === 'fontes' && (
+        <>
+          <VinculosSimples de="INDICADOR" id={item.id} nome={item.nome} para="PLANILHA" editavel={editavel} fechar={voltar} />
+          <VinculosSimples de="INDICADOR" id={item.id} nome={item.nome} para="RELATORIO" editavel={editavel} fechar={voltar} />
+        </>
+      )}
+      {secao === 'responsaveis' && (
+        <PainelResponsaveis tipo="INDICADOR" id={item.id} nome={item.nome} editavel={podeEscrever(perfis, item.area_id) && Boolean(item.ativo)} fechar={voltar} />
+      )}
+      {secao === 'fluxo' && <FluxoAtivo tipo="INDICADOR" id={item.id} nome={item.nome} status={item.status} aoMudar={carregar} fechar={voltar} />}
     </>
   );
 }

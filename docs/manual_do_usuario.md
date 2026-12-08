@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.7 (08/12/2026, Etapa 6: novo layout e Visão geral).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.8 (08/12/2026, Etapa 7: lista e detalhe de Informações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -78,18 +78,24 @@ No DataMap, **informação** é o que antes chamávamos de indicador: um número
 
 **[Imagem: formulário Nova informação]**
 
+### Encontrar uma informação
+A lista mostra nome e descrição curta, área responsável, quantidade de dados vinculados, consumidores e status. Filtre por **Nome da informação**, **Área responsável**, **Consumidor** e **Status** (Rascunho, Em validação, Validada, Devolvida, Inativa). **Limpar filtros** volta à lista completa. A lista mostra 10 itens por página.
+
 ### Completar a informação
-Na lista, use os botões da linha da informação:
-- **Editar:** altera os campos e mostra **Responsáveis** (seção 8). Também mostra o aviso *"Falta para submeter: …"* com o que ainda falta.
-- **Dados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
-- **Consumidores:** registra as áreas que usam a informação, com o tipo e a frequência de consumo. Clique em **Incluir**.
-- **Fluxo:** submissão, aprovação, histórico e versões (seção 9).
+Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O detalhe tem as seções:
+- **Dados gerais:** ficha da informação e resumo dos relacionamentos. O botão **Editar informação** altera os campos e mostra o aviso *"Falta para submeter: …"*.
+- **Dados vinculados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
+- **Consumidores:** registra as áreas que usam a informação, com o tipo e a frequência de consumo.
+- **Planilhas e dashboards:** fontes ligadas à informação.
 - **Responsáveis:** consulta e troca o Dono, os Curadores e os Técnicos, em qualquer situação do item (seção 8).
+- **Fluxo e histórico:** submissão, aprovação, histórico e versões (seção 9).
+
+**‹ Voltar para informações** retorna à lista.
 
 **Para submeter uma informação é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
 
 ## 7. Cadastrar um dado
-1. Menu **Informações**, aba **Dados** → **Novo dado**.
+1. Menu **Informações**, aba **Dados** → **Novo dado**. A lista de dados tem filtros por nome, área, criticidade e LGPD e mostra 10 itens por página.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
 4. O botão **Informações** mostra as informações que usam o dado.
