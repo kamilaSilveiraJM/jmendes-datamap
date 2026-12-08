@@ -1,11 +1,27 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type Perfil, STATUS, podeEscrever } from './Indicadores';
-import { FilaAprovacao } from './Workflow';
 
-/** Responsáveis por ativo (#25): Dono (um só), Curadores e Técnicos. */
+/**
+ * Responsáveis por ativo (#25): Dono (um só), Curadores, Responsáveis técnicos e, nos dados, Atualização do dado.
+ * Etapa 9: Técnico e Atualização podem ser uma equipe; Dono e Curador são sempre pessoas.
+ */
 
-export const PAPEL: Record<string, string> = { DONO: 'Dono', CURADOR: 'Curador', TECNICO: 'Técnico' };
+export const PAPEL: Record<string, string> = {
+  DONO: 'Dono',
+  CURADOR: 'Curador',
+  TECNICO: 'Responsável técnico',
+  ATUALIZACAO: 'Atualização do dado',
+};
+/** Descrição longa dos papéis (filtros e ajuda). */
+export const PAPEL_DESCRICAO: Record<string, string> = {
+  DONO: 'Dono — responsável pela informação e pela aprovação',
+  CURADOR: 'Curador — mantém o cadastro e submete',
+  TECNICO: 'Responsável técnico',
+  ATUALIZACAO: 'Atualização do dado',
+};
+const PAPEIS_EQUIPE = ['TECNICO', 'ATUALIZACAO'];
+type EquipeResumo = { id: string; nome: string; tipo: string; area_nome: string | null };
 export const TIPO_ATIVO: Record<string, string> = {
   INDICADOR: 'Informação',
   DADO: 'Dado',
@@ -14,7 +30,7 @@ export const TIPO_ATIVO: Record<string, string> = {
   PLANILHA: 'Planilha',
 };
 
-type Responsavel = { pessoa_id: string; nome: string; cargo: string | null; papel: string };
+type Responsavel = { pessoa_id: string | null; equipe_id: string | null; nome: string; cargo: string | null; papel: string; responsavel_tipo: string };
 type Candidato = { id: string; nome: string; cargo: string | null; area_nome: string | null };
 type AtivoResumo = { tipo_ativo: string; ativo_id: string; nome: string; area_id: string | null; area_nome: string | null; status: string; papel?: string };
 type PessoaResumo = { id: string; nome: string; cargo: string | null; area_nome: string | null; total: number };
@@ -22,7 +38,10 @@ type PessoaResumo = { id: string; nome: string; cargo: string | null; area_nome:
 const MENSAGEM: Record<string, string> = {
   pessoa_inelegivel: 'Essa pessoa não tem o perfil exigido para o papel nessa área.',
   ativo_ja_tem_dono: 'O ativo já tem Dono.',
-  responsavel_ja_atribuido: 'Essa pessoa já tem esse papel no ativo.',
+  responsavel_ja_atribuido: 'Esse responsável já tem esse papel no item.',
+  equipe_nao_permitida: 'Equipe só pode ser Responsável técnico ou Atualização do dado.',
+  equipe_invalida: 'Escolha uma equipe ativa.',
+  papel_invalido_para_tipo: 'Atualização do dado só se aplica a dados.',
   ativo_inativo: 'Ativo inativo não recebe novos responsáveis.',
   acesso_negado: 'Você não tem permissão para alterar os responsáveis desse ativo.',
 };
@@ -35,8 +54,13 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
   const [papel, setPapel] = useState('DONO');
   const [candidatos, setCandidatos] = useState<Candidato[]>([]);
   const [pessoa, setPessoa] = useState('');
+  const [quem, setQuem] = useState<'PESSOA' | 'EQUIPE'>('PESSOA');
+  const [equipes, setEquipes] = useState<EquipeResumo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const ativo = `tipo_ativo=${tipo}&ativo_id=${encodeURIComponent(id)}`;
+  const papeis = Object.keys(PAPEL).filter((p) => p !== 'ATUALIZACAO' || tipo === 'DADO');
+  const aceitaEquipe = PAPEIS_EQUIPE.includes(papel);
+  const porEquipe = aceitaEquipe && quem === 'EQUIPE';
 
   const carregar = useCallback(async () => {
     try {
@@ -55,6 +79,12 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
       .then(setCandidatos)
       .catch((e) => setAviso(mensagem(e)));
   }, [ativo, papel, editavel]);
+  useEffect(() => {
+    if (!editavel || !porEquipe || equipes.length) return;
+    apiAutenticada<EquipeResumo[]>('/api/v1/equipes')
+      .then(setEquipes)
+      .catch((e) => setAviso(mensagem(e)));
+  }, [editavel, porEquipe, equipes.length]);
 
   const dono = lista.find((r) => r.papel === 'DONO');
   const enviar = async (metodo: 'POST' | 'DELETE', corpo: Record<string, unknown>) => {
@@ -71,7 +101,7 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
     if (!pessoa) return;
     const troca = papel === 'DONO' && dono;
     if (troca && !window.confirm(`Substituir ${dono.nome} como Dono?`)) return;
-    enviar('POST', { pessoa_id: pessoa, papel, substituir: Boolean(troca) });
+    enviar('POST', { [porEquipe ? 'equipe_id' : 'pessoa_id']: pessoa, papel, substituir: Boolean(troca) });
   };
 
   return (
@@ -87,11 +117,15 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
       ) : (
         <ul>
           {lista.map((r) => (
-            <li key={`${r.papel}-${r.pessoa_id}`}>
+            <li key={`${r.papel}-${r.pessoa_id ?? r.equipe_id}`}>
               <strong>{PAPEL[r.papel] ?? r.papel}:</strong> {r.nome}
-              {r.cargo ? ` (${r.cargo})` : ''}{' '}
+              {r.responsavel_tipo === 'EQUIPE' ? ' (equipe)' : r.cargo ? ` (${r.cargo})` : ''}{' '}
               {editavel && (
-                <button type="button" className="neutro" onClick={() => enviar('DELETE', { pessoa_id: r.pessoa_id, papel: r.papel })}>
+                <button
+                  type="button"
+                  className="neutro"
+                  onClick={() => enviar('DELETE', r.equipe_id ? { equipe_id: r.equipe_id, papel: r.papel } : { pessoa_id: r.pessoa_id, papel: r.papel })}
+                >
                   Remover
                 </button>
               )}
@@ -104,31 +138,64 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
           <label>
             Papel
             <select value={papel} onChange={(e) => setPapel(e.target.value)}>
-              {Object.entries(PAPEL).map(([k, v]) => (
+              {papeis.map((k) => (
                 <option key={k} value={k}>
-                  {v}
+                  {PAPEL[k]}
                 </option>
               ))}
             </select>
           </label>
-          <label>
-            Pessoa
-            <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
-              <option value="">{candidatos.length ? 'Escolha' : 'Ninguém com o perfil exigido'}</option>
-              {candidatos.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.nome}
-                  {c.area_nome ? ` · ${c.area_nome}` : ''}
-                </option>
-              ))}
-            </select>
-          </label>
+          {aceitaEquipe && (
+            <label>
+              Responsável é
+              <select
+                value={quem}
+                onChange={(e) => {
+                  setQuem(e.target.value as 'PESSOA' | 'EQUIPE');
+                  setPessoa('');
+                }}
+              >
+                <option value="PESSOA">Pessoa</option>
+                <option value="EQUIPE">Equipe ou grupo</option>
+              </select>
+            </label>
+          )}
+          {porEquipe ? (
+            <label>
+              Equipe
+              <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
+                <option value="">{equipes.length ? 'Escolha' : 'Nenhuma equipe ativa cadastrada'}</option>
+                {equipes.map((q) => (
+                  <option key={q.id} value={q.id}>
+                    {q.nome}
+                    {q.area_nome ? ` · ${q.area_nome}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : (
+            <label>
+              Pessoa
+              <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
+                <option value="">{candidatos.length ? 'Escolha' : 'Ninguém com o perfil exigido'}</option>
+                {candidatos.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.nome}
+                    {c.area_nome ? ` · ${c.area_nome}` : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <div className="acoes">
             <button type="button" disabled={!pessoa} onClick={atribuir}>
               {papel === 'DONO' && dono ? 'Substituir Dono' : 'Atribuir'}
             </button>
           </div>
-          <p className="ajuda">Dono e Curador precisam ter o perfil correspondente na área do ativo. O ativo tem um único Dono.</p>
+          <p className="ajuda">
+            Dono e Curador são pessoas com o perfil correspondente na área do item; o item tem um único Dono. Responsável técnico e Atualização do dado podem ser
+            uma pessoa ou uma equipe.
+          </p>
         </div>
       )}
     </section>
@@ -253,8 +320,6 @@ export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
           </div>
         </div>
       )}
-
-      <FilaAprovacao />
 
       <section className="painel">
         <h2>Ativos sem Dono ({semDono.length})</h2>

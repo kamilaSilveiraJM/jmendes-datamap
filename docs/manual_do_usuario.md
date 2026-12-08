@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.9 (08/12/2026, Etapa 8: Fontes de dados).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.10 (08/12/2026, Etapa 9: Equipes, Responsáveis e Consumidores).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -85,7 +85,7 @@ A lista mostra nome e descrição curta, área responsável, quantidade de dados
 Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O detalhe tem as seções:
 - **Dados gerais:** ficha da informação e resumo dos relacionamentos. O botão **Editar informação** altera os campos e mostra o aviso *"Falta para submeter: …"*.
 - **Dados vinculados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
-- **Consumidores:** registra as áreas que usam a informação, com o tipo e a frequência de consumo.
+- **Consumidores:** registra quem usa a informação, uma **área** ou uma **equipe/grupo**, com **Finalidade de uso**, **Forma de consumo** (Dashboard, Relatório gerencial, Planilha), tipo e frequência. **Editar** altera esses campos. Consumir não dá permissão de edição nem responsabilidade sobre a informação.
 - **Planilhas e dashboards:** fontes ligadas à informação.
 - **Responsáveis:** consulta e troca o Dono, os Curadores e os Técnicos, em qualquer situação do item (seção 8).
 - **Fluxo e histórico:** submissão, aprovação, histórico e versões (seção 9).
@@ -170,7 +170,9 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 
 ## 8. Responsáveis
 Na lista de Informação, Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
-1. Escolha a pessoa e o papel (**Dono**, **Curador** ou **Técnico**) e clique em **Atribuir**.
+1. Escolha o papel (**Dono**, **Curador**, **Responsável técnico** ou, nos dados, **Atualização do dado**) e quem o assume, e clique em **Atribuir**.
+   - Responsável técnico e Atualização do dado podem ser uma **pessoa** ou uma **equipe/grupo** (campo **Responsável é**).
+   - Dono e Curador são sempre pessoas: o Dono aprova e o Curador submete.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
 
@@ -214,8 +216,17 @@ Clique em **Abrir** para agir.
 - O histórico e a auditoria **não podem ser alterados nem apagados** por ninguém.
 
 ## 10. Responsáveis (antiga Governança)
+Aba **Vínculos**: cada responsável (pessoa ou equipe) com o papel e o item vinculado. Filtre por **Nome ou equipe**, **Área do item**, **Papel**, **Responsável é**, **Tipo de item** e **Status do item**. O nome do item abre o detalhe; **Responsáveis do item ›** abre a troca de responsáveis.
+
+Aba **Sem Dono e por pessoa**:
 - **Ativos sem Dono:** lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
 - **Visão por pessoa:** escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
+
+## 10.1 Consumidores
+Menu **Consumidores**: quem usa cada informação (área ou equipe/grupo), com a finalidade de uso, a forma de consumo e o status da informação. Filtre por **Consumidor**, **Informação**, **Tipo de consumidor**, **Forma de consumo**, **Área responsável** e **Status**. Para incluir ou alterar, use **Ver informação ›** e a seção Consumidores (seção 6).
+
+## 10.2 Equipes e grupos
+Menu **Configurações**, aba **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
 
 ## 11. Pesquisa
 1. Na **caixa de pesquisa do topo**, digite parte do nome ou da descrição e tecle Enter (ou clique em **Pesquisar**). Os acentos são opcionais.
@@ -246,7 +257,7 @@ Fica em **Configurações**, aba **Administração**.
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Telas reformuladas de Informações, Fontes de dados, Responsáveis, Consumidores, Mapa de informações e Configurações; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Mapa de informações e Configurações reformulados; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

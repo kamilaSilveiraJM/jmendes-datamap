@@ -52,14 +52,17 @@ export const MENU: Pagina[] = [
     rota: 'responsaveis',
     titulo: 'Responsáveis',
     icone: 'pessoa',
-    descricao: 'Quem responde pelas informações, atualiza os dados e mantém as fontes; fila de aprovação.',
+    descricao: 'Quem responde pelas informações, atualiza os dados e mantém as fontes.',
+    abas: [
+      { id: 'vinculos', titulo: 'Vínculos' },
+      { id: 'pendencias', titulo: 'Sem Dono e por pessoa' },
+    ],
   },
   {
     rota: 'consumidores',
     titulo: 'Consumidores',
     icone: 'camadas',
     descricao: 'Quem utiliza cada informação, para qual finalidade e como ela é acessada.',
-    emBreve: 'Etapa 9',
   },
   {
     rota: 'configuracoes',
@@ -68,6 +71,7 @@ export const MENU: Pagina[] = [
     descricao: 'Padrões de cadastro, áreas, pessoas, perfis e listas controladas.',
     abas: [
       { id: 'areas', titulo: 'Áreas' },
+      { id: 'equipes', titulo: 'Equipes e grupos' },
       { id: 'administracao', titulo: 'Administração', somenteAdmin: true },
     ],
   },
@@ -87,7 +91,7 @@ const ANTIGAS: Record<string, [string, string?]> = {
   dashboards: ['fontes', 'dashboards'],
   areas: ['configuracoes', 'areas'],
   administracao: ['configuracoes', 'administracao'],
-  governanca: ['responsaveis'],
+  governanca: ['responsaveis', 'pendencias'],
 };
 
 export const INICIAL = MENU[0].rota;

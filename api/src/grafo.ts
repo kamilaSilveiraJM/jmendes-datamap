@@ -11,7 +11,7 @@ import { invalido, naoEncontrado, tratarErro } from './validacao';
  * - Premissas (ajustáveis): profundidade padrão 1, máximo 3; até MAX_NOS nós, os mais próximos primeiro.
  */
 
-export const TIPOS_NO = ['INDICADOR', 'DADO', 'SISTEMA', 'RELATORIO', 'PLANILHA', 'AREA', 'PESSOA'] as const;
+export const TIPOS_NO = ['INDICADOR', 'DADO', 'SISTEMA', 'RELATORIO', 'PLANILHA', 'AREA', 'PESSOA', 'EQUIPE'] as const;
 export const PROFUNDIDADE_MAX = 3;
 export const MAX_NOS = 500;
 
@@ -41,6 +41,7 @@ const NO: Record<string, { tabela: string; area: string; criticidade: string; st
   PLANILHA: { tabela: 'planilha', area: 'area_id', criticidade: 'criticidade', status: 'status' },
   AREA: { tabela: 'area', area: 'parent_id', criticidade: 'NULL', status: 'NULL' },
   PESSOA: { tabela: 'pessoa', area: 'area_id', criticidade: 'NULL', status: 'NULL' },
+  EQUIPE: { tabela: 'equipe', area: 'area_id', criticidade: 'NULL', status: 'NULL' },
 };
 /** CASE por tipo com subconsulta pela chave primária (a view vw_grafo_nos é uma união e custa caro por linha). */
 const porTipo = (tipo: string, id: string, coluna: (t: (typeof NO)[string]) => string) =>
@@ -54,7 +55,7 @@ export function sqlVizinhanca(nTipos: number) {
   const passo = (de: 'origem' | 'destino', para: 'origem' | 'destino') => `
   SELECT e.${para}_tipo, e.${para}_id, v.nivel + 1 FROM viz v
   JOIN grafo_aresta e ON e.${de}_tipo = v.tipo AND e.${de}_id = v.id
-  WHERE v.nivel < ?3 AND (v.nivel = 0 OR v.tipo NOT IN ('AREA', 'PESSOA'))
+  WHERE v.nivel < ?3 AND (v.nivel = 0 OR v.tipo NOT IN ('AREA', 'PESSOA', 'EQUIPE'))
     ${tipos ? `AND e.${para}_tipo IN (${tipos})` : ''}
     AND ${porTipo(`e.${para}_tipo`, `e.${para}_id`, () => 'ativo')} = 1`;
   const detalhe = (t: (typeof NO)[string]) =>

@@ -51,6 +51,9 @@ const MENSAGEM: Record<string, string> = {
   relatorio_invalido: 'Escolha um dashboard ativo.',
   indicador_em_fluxo: 'Informação em aprovação ou publicada não pode ser editada diretamente.',
   area_ja_consumidora: 'Essa área já consta como consumidora.',
+  equipe_ja_consumidora: 'Essa equipe já consta como consumidora.',
+  equipe_invalida: 'Escolha uma equipe ativa.',
+  consumidor_obrigatorio: 'Escolha uma área ou uma equipe.',
   tipo_consumo_invalido: 'Tipo de consumo inválido.',
   dado_invalido: 'Escolha um dado ativo.',
   dado_ja_vinculado: 'Esse dado já está relacionado à informação.',
@@ -509,9 +512,25 @@ function DetalheInformacao({
   );
 }
 
-type Consumidor = { area_id: string; area_nome: string; tipo_consumo: string | null; frequencia: string | null };
+type Consumidor = {
+  area_id: string | null;
+  equipe_id: string | null;
+  consumidor_tipo: 'AREA' | 'EQUIPE';
+  consumidor_id: string;
+  consumidor_nome: string;
+  equipe_tipo: string | null;
+  tipo_consumo: string | null;
+  frequencia: string | null;
+  finalidade: string | null;
+  forma_consumo: string | null;
+};
+type EquipeOpcao = { id: string; nome: string; tipo: string };
+const CONSUMO_VAZIO = { consumidor: '', finalidade: '', forma_consumo: '', tipo_consumo: '', frequencia: '' };
 
-/** Áreas que consomem o indicador (#16, RF-IND-003); cada área uma vez só (RN-IND-007). */
+/**
+ * Consumidores da informação (#16, RF-IND-003; Etapa 9): área ou equipe/grupo, cada um uma vez só (RN-IND-007),
+ * com finalidade de uso, forma de consumo, tipo e frequência. Consumir não dá permissão nem responsabilidade.
+ */
 function Consumidores({
   indicador,
   editavel,
@@ -530,13 +549,21 @@ function Consumidores({
   fechar: () => void;
 }) {
   const [itens, setItens] = useState<Consumidor[]>([]);
-  const [novo, setNovo] = useState({ area_id: '', tipo_consumo: '', frequencia: '' });
+  const [equipes, setEquipes] = useState<EquipeOpcao[]>([]);
+  const [novo, setNovo] = useState(CONSUMO_VAZIO);
+  const [editando, setEditando] = useState<Consumidor | null>(null);
   const base = `/api/v1/indicadores/${indicador.id}/consumidores`;
 
   const carregar = useCallback(async () => setItens(await apiAutenticada<Consumidor[]>(base)), [base]);
   useEffect(() => {
     carregar().catch((e) => avisar({ tipo: 'erro', texto: mensagem(e) }));
   }, [carregar, avisar]);
+  useEffect(() => {
+    if (editavel)
+      apiAutenticada<EquipeOpcao[]>('/api/v1/equipes')
+        .then(setEquipes)
+        .catch(() => setEquipes([]));
+  }, [editavel]);
 
   const rodar = async (acao: () => Promise<unknown>, texto: string) => {
     try {
@@ -549,13 +576,33 @@ function Consumidores({
       return false;
     }
   };
-  const incluir = async (e: FormEvent) => {
+  const url = (i: Consumidor) => (i.consumidor_tipo === 'EQUIPE' ? `${base}/equipe/${i.consumidor_id}` : `${base}/${i.consumidor_id}`);
+  const atributos = () => ({ finalidade: novo.finalidade, forma_consumo: novo.forma_consumo, tipo_consumo: novo.tipo_consumo, frequencia: novo.frequencia });
+  const salvar = async (e: FormEvent) => {
     e.preventDefault();
-    if (await rodar(() => apiAutenticada(base, { metodo: 'POST', corpo: novo }), 'Área consumidora incluída.'))
-      setNovo({ area_id: '', tipo_consumo: '', frequencia: '' });
+    if (editando) {
+      if (await rodar(() => apiAutenticada(url(editando), { metodo: 'PUT', corpo: atributos() }), 'Consumidor atualizado.')) {
+        setEditando(null);
+        setNovo(CONSUMO_VAZIO);
+      }
+      return;
+    }
+    const [tipo, id] = novo.consumidor.split(':');
+    const corpo = { [tipo === 'EQUIPE' ? 'equipe_id' : 'area_id']: id, ...atributos() };
+    if (await rodar(() => apiAutenticada(base, { metodo: 'POST', corpo }), 'Consumidor incluído.')) setNovo(CONSUMO_VAZIO);
   };
-  const livres = areas.filter((a) => !itens.some((i) => i.area_id === a.id));
-  const selecao = (l: string, k: 'tipo_consumo' | 'frequencia', titulo: string) => (
+  const editar = (i: Consumidor) => {
+    setEditando(i);
+    setNovo({
+      consumidor: `${i.consumidor_tipo}:${i.consumidor_id}`,
+      finalidade: i.finalidade ?? '',
+      forma_consumo: i.forma_consumo ?? '',
+      tipo_consumo: i.tipo_consumo ?? '',
+      frequencia: i.frequencia ?? '',
+    });
+  };
+  const usado = (tipo: string, id: string) => itens.some((i) => i.consumidor_tipo === tipo && i.consumidor_id === id);
+  const selecao = (l: string, k: 'tipo_consumo' | 'frequencia' | 'forma_consumo', titulo: string) => (
     <label>
       {titulo}
       <select value={novo[k]} onChange={(e) => setNovo({ ...novo, [k]: e.target.value })}>
@@ -570,50 +617,89 @@ function Consumidores({
   );
 
   return (
-    <section className="painel gerenciar" aria-label={`Áreas consumidoras de ${indicador.nome}`}>
+    <section className="painel gerenciar" aria-label={`Consumidores de ${indicador.nome}`}>
       <div className="titulo-painel">
-        <h2>Áreas consumidoras: {indicador.nome}</h2>
+        <h2>Consumidores: {indicador.nome}</h2>
         <button type="button" className="neutro" onClick={fechar}>
           Fechar
         </button>
       </div>
+      <p className="ajuda">Consumir uma informação não dá permissão de edição nem responsabilidade sobre ela.</p>
       <ul className="vinculos">
-        {itens.length === 0 && <li>Nenhuma área consumidora registrada.</li>}
+        {itens.length === 0 && <li>Nenhum consumidor registrado.</li>}
         {itens.map((i) => (
-          <li key={i.area_id}>
+          <li key={`${i.consumidor_tipo}-${i.consumidor_id}`}>
             <span>
-              <strong>{i.area_nome}</strong> — {rotulo('tipo_consumo', i.tipo_consumo)}, {rotulo('frequencia', i.frequencia)}
+              <strong>{i.consumidor_nome}</strong> ({i.consumidor_tipo === 'AREA' ? 'área' : i.equipe_tipo === 'GRUPO' ? 'grupo' : 'equipe'}) —{' '}
+              {rotulo('forma_consumo', i.forma_consumo)}
+              {i.finalidade ? ` · ${i.finalidade}` : ''} · {rotulo('tipo_consumo', i.tipo_consumo)}, {rotulo('frequencia', i.frequencia)}
             </span>
             {editavel && (
-              <button
-                type="button"
-                className="neutro"
-                aria-label={`Remover ${i.area_nome}`}
-                onClick={() => rodar(() => apiAutenticada(`${base}/${i.area_id}`, { metodo: 'DELETE' }), 'Área consumidora removida.')}
-              >
-                Remover
-              </button>
+              <span className="acoes">
+                <button type="button" className="neutro" onClick={() => editar(i)}>
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className="neutro"
+                  aria-label={`Remover ${i.consumidor_nome}`}
+                  onClick={() => rodar(() => apiAutenticada(url(i), { metodo: 'DELETE' }), 'Consumidor removido.')}
+                >
+                  Remover
+                </button>
+              </span>
             )}
           </li>
         ))}
       </ul>
-      {editavel && livres.length > 0 && (
-        <form className="formulario" onSubmit={incluir}>
+      {editavel && (
+        <form className="formulario" onSubmit={salvar}>
           <label>
-            Área
-            <select required value={novo.area_id} onChange={(e) => setNovo({ ...novo, area_id: e.target.value })}>
+            Consumidor
+            <select required disabled={Boolean(editando)} value={novo.consumidor} onChange={(e) => setNovo({ ...novo, consumidor: e.target.value })}>
               <option value="">Escolha</option>
-              {livres.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.nome}
-                </option>
-              ))}
+              {editando && <option value={novo.consumidor}>{editando.consumidor_nome}</option>}
+              <optgroup label="Áreas">
+                {areas
+                  .filter((a) => !usado('AREA', a.id))
+                  .map((a) => (
+                    <option key={a.id} value={`AREA:${a.id}`}>
+                      {a.nome}
+                    </option>
+                  ))}
+              </optgroup>
+              <optgroup label="Equipes e grupos">
+                {equipes
+                  .filter((q) => !usado('EQUIPE', q.id))
+                  .map((q) => (
+                    <option key={q.id} value={`EQUIPE:${q.id}`}>
+                      {q.nome}
+                    </option>
+                  ))}
+              </optgroup>
             </select>
           </label>
+          <label>
+            Finalidade de uso
+            <input maxLength={500} value={novo.finalidade} onChange={(e) => setNovo({ ...novo, finalidade: e.target.value })} />
+          </label>
+          {selecao('forma_consumo', 'forma_consumo', 'Forma de consumo')}
           {selecao('tipo_consumo', 'tipo_consumo', 'Tipo de consumo')}
           {selecao('frequencia', 'frequencia', 'Frequência de consumo')}
           <div className="acoes">
-            <button type="submit">Incluir</button>
+            <button type="submit">{editando ? 'Salvar' : 'Incluir'}</button>
+            {editando && (
+              <button
+                type="button"
+                className="neutro"
+                onClick={() => {
+                  setEditando(null);
+                  setNovo(CONSUMO_VAZIO);
+                }}
+              >
+                Cancelar
+              </button>
+            )}
           </div>
         </form>
       )}

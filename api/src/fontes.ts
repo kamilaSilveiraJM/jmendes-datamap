@@ -108,13 +108,15 @@ export function rotasFontes() {
     const dadosSql =
       tipo === 'SISTEMA'
         ? `SELECT d.id AS dado_id, d.nome, d.status, d.ativo, x.papel, x.fonte_oficial, x.modulo_id, m.nome AS modulo_nome,
-             x.responsavel_atualizacao_id, p.nome AS responsavel_atualizacao_nome, ${informacoesDoDado} AS informacoes
+             x.responsavel_atualizacao_id, x.responsavel_atualizacao_equipe_id, COALESCE(p.nome, eq.nome) AS responsavel_atualizacao_nome,
+             ${informacoesDoDado} AS informacoes
            FROM dado_sistema x JOIN dado d ON d.id = x.dado_id
            LEFT JOIN sistema_modulo m ON m.id = x.modulo_id LEFT JOIN pessoa p ON p.id = x.responsavel_atualizacao_id
+           LEFT JOIN equipe eq ON eq.id = x.responsavel_atualizacao_equipe_id
            WHERE x.sistema_id = ?
            ORDER BY d.nome COLLATE NOCASE, CASE x.papel WHEN 'ORIGEM' THEN 1 WHEN 'DESTINO' THEN 2 ELSE 3 END`
         : `SELECT d.id AS dado_id, d.nome, d.status, d.ativo, NULL AS papel, 0 AS fonte_oficial, NULL AS modulo_id, NULL AS modulo_nome,
-             NULL AS responsavel_atualizacao_id, NULL AS responsavel_atualizacao_nome, ${informacoesDoDado} AS informacoes
+             NULL AS responsavel_atualizacao_id, NULL AS responsavel_atualizacao_equipe_id, NULL AS responsavel_atualizacao_nome, ${informacoesDoDado} AS informacoes
            FROM ${tipo === 'PLANILHA' ? 'dado_planilha' : 'relatorio_dado'} x JOIN dado d ON d.id = x.dado_id
            WHERE x.${tipo === 'PLANILHA' ? 'planilha_id' : 'relatorio_id'} = ? ORDER BY d.nome COLLATE NOCASE`;
     const dados = (await db.prepare(dadosSql).bind(id).all<Record<string, unknown>>()).results.map((d) => ({ ...d, informacoes: lista(d.informacoes) }));
@@ -129,8 +131,10 @@ export function rotasFontes() {
       .all();
     const { results: consumidores } = await db
       .prepare(
-        `${CTE} SELECT DISTINCT a.id, a.nome FROM fia JOIN indicador_consumidor ic ON ic.indicador_id = fia.indicador_id
-         JOIN area a ON a.id = ic.area_id WHERE fia.tipo = ? AND fia.fonte_id = ? ORDER BY a.nome COLLATE NOCASE`,
+        `${CTE} SELECT DISTINCT COALESCE(a.id, e.id) AS id, COALESCE(a.nome, e.nome) AS nome FROM fia
+         JOIN indicador_consumidor ic ON ic.indicador_id = fia.indicador_id
+         LEFT JOIN area a ON a.id = ic.area_id LEFT JOIN equipe e ON e.id = ic.equipe_id
+         WHERE fia.tipo = ? AND fia.fonte_id = ? ORDER BY 2 COLLATE NOCASE`,
       )
       .bind(tipo, id)
       .all();

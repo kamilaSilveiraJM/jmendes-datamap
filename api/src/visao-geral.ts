@@ -60,7 +60,8 @@ export function rotasVisaoGeral() {
       `${inf} SELECT DISTINCT a.nome FROM inf JOIN area a ON a.id = inf.area_id ORDER BY a.nome COLLATE NOCASE`,
     );
     const consumidores = await todas<{ nome: string }>(
-      `${inf} SELECT DISTINCT a.nome FROM inf JOIN indicador_consumidor ic ON ic.indicador_id = inf.id JOIN area a ON a.id = ic.area_id ORDER BY a.nome COLLATE NOCASE`,
+      `${inf} SELECT DISTINCT COALESCE(a.nome, e.nome) AS nome FROM inf JOIN indicador_consumidor ic ON ic.indicador_id = inf.id
+       LEFT JOIN area a ON a.id = ic.area_id LEFT JOIN equipe e ON e.id = ic.equipe_id ORDER BY 1 COLLATE NOCASE`,
     );
     const recentes = await todas(
       `${inf} SELECT inf.id, inf.nome, a.nome AS area_nome, inf.grupo AS status_grupo FROM inf LEFT JOIN area a ON a.id = inf.area_id
