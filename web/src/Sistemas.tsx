@@ -5,6 +5,7 @@ import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
+import { SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Sistemas (#19, RF-SIS-001). Campo → lista controlada (mesma tabela de api/src/sistemas.ts). */
@@ -285,8 +286,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                 <td>{rotulo('criticidade', s.criticidade)}</td>
                 <td>{rotulo('ciclo_vida', s.ciclo_vida)}</td>
                 <td>
-                  {STATUS[s.status] ?? s.status}
-                  {s.ativo ? '' : ' (inativo)'}
+                  <SeloStatus status={s.status} inativo={!s.ativo} />
                 </td>
                 <td className="acoes">
                   <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>

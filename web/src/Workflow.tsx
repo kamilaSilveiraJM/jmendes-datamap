@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { STATUS } from './Indicadores';
+import { STATUS_FLUXO, SeloStatus } from './Status';
 import { CAMPOS } from './Pesquisa';
 
 /**
@@ -79,7 +79,7 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
     <section className="painel gerenciar" aria-label={`Fluxo de aprovação de ${nome}`}>
       <div className="titulo-painel">
         <h2>
-          Fluxo de aprovação: {nome} ({STATUS[status] ?? status})
+          Fluxo de aprovação: {nome} ({STATUS_FLUXO[status] ?? status})
         </h2>
         <button type="button" className="neutro" onClick={fechar}>
           Fechar
@@ -95,7 +95,7 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
         {historico.map((h) => (
           <li key={`${h.em}-${h.para_status}`}>
             <span>
-              Rev. {h.revisao}: <strong>{STATUS[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
+              Rev. {h.revisao}: <strong>{STATUS_FLUXO[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
               {h.comentario ? `: ${h.comentario}` : ''}
             </span>
           </li>
@@ -311,7 +311,9 @@ export function FilaAprovacao() {
                 <td>{NOME_TIPO[f.tipo_ativo] ?? f.tipo_ativo}</td>
                 <td>{f.nome}</td>
                 <td>{f.area_nome ?? '—'}</td>
-                <td>{STATUS[f.status] ?? f.status}</td>
+                <td>
+                  <SeloStatus status={f.status} />
+                </td>
                 <td className="acoes">
                   <button type="button" className="neutro" onClick={() => setAberto(f)}>
                     Abrir

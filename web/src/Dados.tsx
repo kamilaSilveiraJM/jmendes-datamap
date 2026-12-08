@@ -5,6 +5,7 @@ import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
+import { SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
@@ -280,8 +281,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                 <td>{rotulo('lgpd', d.lgpd)}</td>
                 <td>{rotulo('qualidade', d.qualidade_percebida)}</td>
                 <td>
-                  {STATUS[d.status] ?? d.status}
-                  {d.ativo ? '' : ' (inativo)'}
+                  <SeloStatus status={d.status} inativo={!d.ativo} />
                 </td>
                 <td className="acoes">
                   <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
@@ -377,8 +377,7 @@ function IndicadoresDoDado({ dado, avisar, fechar }: { dado: Dado; avisar: (a: {
         {itens?.map((i) => (
           <li key={i.id}>
             <span>
-              <strong>{i.nome}</strong> — {i.area_nome ?? '—'}, {STATUS[i.status] ?? i.status}
-              {i.ativo ? '' : ' (inativo)'}
+              <strong>{i.nome}</strong> — {i.area_nome ?? '—'}, <SeloStatus status={i.status} inativo={!i.ativo} />
             </span>
           </li>
         ))}

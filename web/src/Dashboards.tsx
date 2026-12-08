@@ -3,6 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
+import { SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Catálogo de Dashboards (#22). Sem campo "tipo" (AV-04): a ferramenta é a Plataforma (sistema). */
@@ -308,8 +309,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                 <td>{rotulo('criticidade', s.criticidade)}</td>
                 <td>{rotulo('frequencia', s.frequencia)}</td>
                 <td>
-                  {STATUS[s.status] ?? s.status}
-                  {s.ativo ? '' : ' (inativo)'}
+                  <SeloStatus status={s.status} inativo={!s.ativo} />
                 </td>
                 <td className="acoes">
                   <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>

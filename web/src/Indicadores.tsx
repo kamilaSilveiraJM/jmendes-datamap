@@ -3,6 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosSimples } from './VinculosSimples';
+import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 export type Perfil = { perfil: string; area_id: string | null };
@@ -31,14 +32,8 @@ export const podeEscrever = (perfis: Perfil[], areaId?: string) =>
   perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
 export const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 
-export const STATUS: Record<string, string> = {
-  RASCUNHO: 'Rascunho',
-  SUBMETIDO: 'Submetido',
-  EM_REVISAO: 'Em revisão',
-  DEVOLVIDO: 'Devolvido',
-  APROVADO: 'Aprovado',
-  PUBLICADO: 'Publicado',
-};
+/** Rótulos de status como a tela mostra (agrupados, ver Status.tsx). O fluxo usa STATUS_FLUXO. */
+export const STATUS: Record<string, string> = Object.fromEntries(Object.entries(GRUPO).map(([k, g]) => [k, ROTULO_GRUPO[g]]));
 
 const MENSAGEM: Record<string, string> = {
   nome_obrigatorio: 'Informe o nome.',
@@ -314,8 +309,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 <td>{rotulo('criticidade', i.criticidade)}</td>
                 <td>{rotulo('frequencia', i.frequencia)}</td>
                 <td>
-                  {STATUS[i.status] ?? i.status}
-                  {i.ativo ? '' : ' (inativo)'}
+                  <SeloStatus status={i.status} inativo={!i.ativo} />
                 </td>
                 <td className="acoes">
                   <button type="button" className="neutro" onClick={() => setFluxoDe(i)}>

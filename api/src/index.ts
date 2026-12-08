@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { rotasAreas } from './areas';
+import { rotasVisaoGeral } from './visao-geral';
 import { CABECALHO_SIMULADO, PREFIXO_SIMULADO, autenticar, simuladoPermitido } from './auth';
 import { rotasDados } from './dados';
 import { rotasGrafo } from './grafo';
@@ -81,6 +82,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/responsaveis', rotasResponsaveis());
   v1.route('/workflow', rotasWorkflow());
   v1.route('/areas', rotasAreas());
+  v1.route('/visao-geral', rotasVisaoGeral());
   // Itens ativos das listas controladas, para preencher formulários (qualquer usuário autenticado).
   v1.get('/listas', async (c) => {
     const { results } = await c.env.DB.prepare(

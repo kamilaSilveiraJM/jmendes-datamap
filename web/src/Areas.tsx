@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { STATUS } from './Indicadores';
+import { SeloStatus } from './Status';
 
 /** Áreas (Etapa 5): árvore Gerência → Área e, ao escolher, os ativos e responsáveis. Só consulta. */
 
@@ -158,7 +158,9 @@ export function Areas() {
                         </td>
                         <td>{a.area_nome ?? '—'}</td>
                         <td>{a.criticidade ? (CRITICIDADE[a.criticidade] ?? a.criticidade) : '—'}</td>
-                        <td>{STATUS[a.status] ?? a.status}</td>
+                        <td>
+                          <SeloStatus status={a.status} />
+                        </td>
                       </tr>
                     ))}
                   </tbody>
