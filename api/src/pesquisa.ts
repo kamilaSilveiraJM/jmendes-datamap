@@ -7,7 +7,7 @@ import { invalido, naoEncontrado, tratarErro } from './validacao';
  * - Texto: FTS5 `busca_fts` (sem acento; migration 0008 mantém o índice). Cada termo vira prefixo
  *   ("receit" acha "Receitas"), porque o FTS5 não radicaliza o português (POC #9).
  * - Só ativos ativos (vw_grafo_nos). Filtros: tipo, área, criticidade e situação.
- * - Ficha: campos do ativo, responsáveis e ligações diretas (vw_grafo_arestas, nos dois sentidos).
+ * - Ficha: campos do ativo, responsáveis e ligações diretas (grafo_aresta, nos dois sentidos; vizinhos inativos ficam de fora).
  */
 
 export const TABELA: Record<string, string> = {
@@ -20,6 +20,12 @@ export const TABELA: Record<string, string> = {
   INTEGRACAO: 'integracao',
 };
 const LIMITE = 200;
+
+/** Nome do nó vizinho, só se ele estiver ativo (como em vw_grafo_nos), por busca na chave primária da sua tabela. */
+const nomeDoNo = (tipo: string, id: string) =>
+  `CASE ${tipo} ${Object.entries({ ...TABELA, AREA: 'area' })
+    .map(([t, tabela]) => `WHEN '${t}' THEN (SELECT nome FROM ${tabela} WHERE id = ${id} AND ativo = 1)`)
+    .join(' ')} END`;
 
 /** Termos → consulta FTS segura: só letras/dígitos, cada termo entre aspas e com prefixo (E lógico). */
 export function consultaFts(q: string): string | null {
@@ -73,13 +79,15 @@ export function rotasPesquisa() {
       .bind(id)
       .first();
     if (!ativo) throw naoEncontrado();
-    // Duas consultas (uma por sentido): cada view de arestas já é uma união no limite de termos do D1.
+    // Duas consultas (uma por sentido) na tabela de arestas materializada e indexada (#29); a view
+    // vw_grafo_arestas é uma união sem índice e custava ~250 ms com 50 mil ativos (#44, docs/desempenho.md).
     const ligacao = (meu: 'origem' | 'destino', outro: 'origem' | 'destino', sentido: string) =>
       db
         .prepare(
-          `SELECT e.relacao, '${sentido}' AS sentido, n.tipo, n.id, n.nome FROM vw_grafo_arestas e
-           JOIN vw_grafo_nos n ON n.tipo = e.${outro}_tipo AND n.id = e.${outro}_id
-           WHERE e.${meu}_tipo = ? AND e.${meu}_id = ? AND e.${outro}_tipo <> 'PESSOA'`,
+          `SELECT * FROM (
+             SELECT e.relacao, '${sentido}' AS sentido, e.${outro}_tipo AS tipo, e.${outro}_id AS id, ${nomeDoNo(`e.${outro}_tipo`, `e.${outro}_id`)} AS nome
+             FROM grafo_aresta e WHERE e.${meu}_tipo = ? AND e.${meu}_id = ? AND e.${outro}_tipo <> 'PESSOA'
+           ) WHERE nome IS NOT NULL`,
         )
         .bind(tipo, id)
         .all();
