@@ -86,6 +86,13 @@ export function rotasVisaoGeral() {
       inativas.push(...results.map((x) => x.nome));
     }
     const totalInativas = fontes.reduce((s, f) => s + f.inativas, 0);
+    // Revisões periódicas vencidas (Etapa 11), de qualquer tipo de item, filtradas só pela área.
+    const vencidas = (
+      await db
+        .prepare(`SELECT nome FROM vw_vencidos ${area ? 'WHERE area_id = ?' : ''} ORDER BY proxima_revisao`)
+        .bind(...(area ? [area] : []))
+        .all<{ nome: string }>()
+    ).results;
     const contar = (g: string) => porStatus.find((x) => x.grupo === g)?.total ?? 0;
 
     return c.json({
@@ -98,6 +105,7 @@ export function rotasVisaoGeral() {
         devolvidas: { total: contar('DEVOLVIDO'), nomes: await amostra('DEVOLVIDO') },
         rascunho: { total: contar('RASCUNHO'), nomes: await amostra('RASCUNHO') },
         fontes_inativas: { total: totalInativas, nomes: inativas.slice(0, AMOSTRA) },
+        revisoes_vencidas: { total: vencidas.length, nomes: vencidas.slice(0, AMOSTRA).map((v) => v.nome) },
       },
       recentes,
     });

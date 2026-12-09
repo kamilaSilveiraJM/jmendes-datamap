@@ -1,3 +1,4 @@
+import { lerParametros } from './config';
 import { type Context, Hono } from 'hono';
 import { temPerfil } from './auth';
 import { rotasVinculos } from './vinculos';
@@ -82,9 +83,11 @@ export async function pendenciasIndicador(db: D1Database, id: string): Promise<s
   const contar = (sql: string) => db.prepare(sql).bind(id).first<{ n: number }>().then((r) => r?.n ?? 0);
   const resp = await contar("SELECT COUNT(*) AS n FROM ativo_responsavel WHERE tipo_ativo = 'INDICADOR' AND ativo_id = ?");
   const dados = await contar('SELECT COUNT(*) AS n FROM indicador_dado x JOIN dado d ON d.id = x.dado_id WHERE x.indicador_id = ? AND d.ativo = 1');
+  const cfg = await lerParametros(db);
   const faltam: string[] = [];
   if (!resp) faltam.push('responsavel');
-  if (!dados) faltam.push('dados');
+  if (!dados && cfg.exigir_vinculo) faltam.push('dados');
+  if (cfg.exigir_tecnico && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = 'INDICADOR' AND ativo_id = ? AND papel = 'TECNICO'").bind(id).first())) faltam.push('tecnico');
   return faltam;
 }
 

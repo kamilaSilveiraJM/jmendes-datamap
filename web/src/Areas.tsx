@@ -80,7 +80,7 @@ export function Areas() {
           {erro}
         </p>
       )}
-      <p className="ajuda">Consulta. Para incluir, renomear ou inativar áreas, use Administração.</p>
+      <p className="ajuda">Consulta. Para incluir, renomear ou inativar áreas, o Administrador usa "Cadastro de áreas e gerências".</p>
       <div className="areas">
         <nav className="arvore" aria-label="Gerências e áreas">
           <ul>

@@ -24,9 +24,11 @@ const PENDENCIA: Record<string, string> = {
   lgpd: 'classificação LGPD',
   tecnico: 'Responsável Técnico',
   localizacao: 'localização',
+  fonte: 'ao menos uma fonte (sistema ou planilha)',
+  plataforma: 'plataforma',
 };
 const MENSAGEM: Record<string, string> = {
-  acesso_negado: 'Só o Curador do item submete; só o Dono revisa, devolve ou aprova; Curador ou Dono abrem nova revisão.',
+  acesso_negado: 'Só o Curador do item submete; só o Dono revisa, devolve, aprova ou confirma a revisão periódica; Curador ou Dono abrem nova revisão.',
   quem_submeteu_nao_aprova: 'Quem submeteu não pode aprovar o mesmo item.',
   transicao_invalida: 'Essa ação não vale para a situação atual do item.',
   comentario_obrigatorio: 'Escreva o motivo da devolução.',
@@ -105,7 +107,7 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
         <div className="formulario">
           {(emAnalise || publicado) && (
             <label className="largo">
-              Comentário {emAnalise ? '(obrigatório para devolver)' : '(motivo da nova revisão, opcional)'}
+              Comentário {emAnalise ? '(obrigatório para devolver)' : '(opcional: motivo da nova revisão ou observação da confirmação)'}
               <textarea maxLength={2000} rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
             </label>
           )}
@@ -131,9 +133,14 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
               </>
             )}
             {publicado && (
-              <button type="button" onClick={() => agir('nova-revisao', 'Nova revisão aberta: o item voltou a Rascunho para edição.')}>
-                Abrir nova revisão
-              </button>
+              <>
+                <button type="button" onClick={() => agir('confirmar-revisao', 'Revisão periódica confirmada; próxima revisão recalculada.')}>
+                  Confirmar revisão sem alterações
+                </button>
+                <button type="button" className="neutro" onClick={() => agir('nova-revisao', 'Nova revisão aberta: o item voltou a Rascunho para edição.')}>
+                  Abrir nova revisão
+                </button>
+              </>
             )}
           </div>
         </div>

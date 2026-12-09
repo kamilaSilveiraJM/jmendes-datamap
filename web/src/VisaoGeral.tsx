@@ -13,7 +13,7 @@ type Resumo = {
   fontes: { tipo: string; ativas: number; inativas: number }[];
   areas_responsaveis: Lista;
   grupos_consumidores: Lista;
-  atencao: { em_validacao: Lista; devolvidas: Lista; rascunho: Lista; fontes_inativas: Lista };
+  atencao: { em_validacao: Lista; devolvidas: Lista; rascunho: Lista; fontes_inativas: Lista; revisoes_vencidas?: Lista };
   recentes: { id: string; nome: string; area_nome: string | null; status_grupo: string }[];
 };
 
@@ -130,6 +130,9 @@ export function VisaoGeral() {
         { icone: 'alerta', lista: resumo.atencao.devolvidas, texto: (n: number) => plural(n, 'informação devolvida para ajuste', 'informações devolvidas para ajuste') },
         { icone: 'documento', lista: resumo.atencao.rascunho, texto: (n: number) => plural(n, 'informação em rascunho', 'informações em rascunho') },
         { icone: 'banco', lista: resumo.atencao.fontes_inativas, texto: (n: number) => plural(n, 'fonte inativa', 'fontes inativas') },
+        ...(resumo.atencao.revisoes_vencidas
+          ? [{ icone: 'alerta', lista: resumo.atencao.revisoes_vencidas, texto: (n: number) => plural(n, 'item com revisão vencida', 'itens com revisão vencida') }]
+          : []),
       ].filter((a) => a.lista.total > 0)
     : [];
 

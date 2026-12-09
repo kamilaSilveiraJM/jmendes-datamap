@@ -62,7 +62,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsável', dados: 'ao menos um dado' };
+const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsável', dados: 'ao menos um dado', tecnico: 'Responsável técnico' };
 
 const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', relatorio_origem_id: '', ativo: true };
 type Form = typeof VAZIO & { id?: string };

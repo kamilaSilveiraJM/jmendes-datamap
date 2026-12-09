@@ -39,7 +39,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { localizacao: 'localização', criticidade: 'criticidade' };
+const PENDENCIA: Record<string, string> = { localizacao: 'localização', criticidade: 'criticidade', tecnico: 'Responsável técnico' };
 
 /** Vizinhos da planilha (botões da linha). */
 const VIZINHOS: [Tipo, string][] = [

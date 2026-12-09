@@ -1,6 +1,6 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { Listas, Parametros } from './Configuracoes';
+import { Listas } from './Configuracoes';
 import { ROTULO_PERFIL } from './perfis';
 
 type Area = { id: string; nome: string; sigla: string | null; tipo: 'GERENCIA' | 'AREA'; parent_id: string | null; ativo: number };
@@ -48,8 +48,11 @@ const mensagem = (e: unknown) =>
 
 const API = '/api/v1/admin';
 
-export function Administracao({ meuId }: { meuId: string }) {
-  const [aba, setAba] = useState<'areas' | 'pessoas' | 'listas' | 'parametros'>('areas');
+type Secao = 'areas' | 'pessoas' | 'listas';
+
+/** Cadastros do Admin. Configurações mostra uma seção por vez (Cadastros auxiliares ou Perfis e permissões). */
+export function Administracao({ meuId, secao }: { meuId: string; secao: Secao }) {
+  const aba = secao;
   const [areas, setAreas] = useState<Area[]>([]);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -85,20 +88,6 @@ export function Administracao({ meuId }: { meuId: string }) {
 
   return (
     <>
-      <div className="abas" role="tablist">
-        {(
-          [
-            ['areas', 'Áreas e gerências'],
-            ['pessoas', 'Pessoas e perfis'],
-            ['listas', 'Listas'],
-            ['parametros', 'Parâmetros'],
-          ] as const
-        ).map(([id, titulo]) => (
-          <button key={id} type="button" role="tab" aria-selected={aba === id} onClick={() => setAba(id)}>
-            {titulo}
-          </button>
-        ))}
-      </div>
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           {aviso.texto}
@@ -107,7 +96,6 @@ export function Administracao({ meuId }: { meuId: string }) {
       {aba === 'areas' && <Areas {...props} />}
       {aba === 'pessoas' && <Pessoas {...props} pessoas={pessoas} meuId={meuId} />}
       {aba === 'listas' && <Listas executar={executar} />}
-      {aba === 'parametros' && <Parametros executar={executar} />}
     </>
   );
 }

@@ -40,7 +40,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { plataforma: 'plataforma', criticidade: 'criticidade' };
+const PENDENCIA: Record<string, string> = { plataforma: 'plataforma', criticidade: 'criticidade', tecnico: 'Responsável técnico' };
 
 type Sistema = { id: string; nome: string };
 

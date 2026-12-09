@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { rotasAreas } from './areas';
+import { PARAMETROS_PUBLICOS, lerParametros } from './config';
 import { rotasVisaoGeral } from './visao-geral';
 import { CABECALHO_SIMULADO, PREFIXO_SIMULADO, autenticar, simuladoPermitido } from './auth';
 import { rotasDados } from './dados';
@@ -75,6 +76,11 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   const v1 = new Hono<AppEnv>();
   v1.use('*', autenticar(opts));
   v1.get('/me', (c) => c.json(c.get('usuario')));
+  // Parâmetros sem dado sensível que toda tela precisa (nome do produto, página inicial).
+  v1.get('/config', async (c) => {
+    const p = await lerParametros(c.env.DB);
+    return c.json(Object.fromEntries(PARAMETROS_PUBLICOS.map((k) => [k, p[k as keyof typeof p]])));
+  });
   v1.route('/admin', rotasAdmin());
   v1.route('/indicadores', rotasIndicadores());
   v1.route('/dados', rotasDados());

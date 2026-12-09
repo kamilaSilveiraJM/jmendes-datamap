@@ -11,6 +11,7 @@ const CAMINHOS: Record<string, string> = {
   alerta: 'M12 3l10 18H2zM12 10v5M12 18v.1',
   filtro: 'M3 4h18l-7 9v6l-4 2v-8z',
   mais: 'M12 5v14M5 12h14',
+  sino: 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 };
 
 export function Icone({ nome, tamanho = 20 }: { nome: string; tamanho?: number }) {

@@ -1,3 +1,4 @@
+import { lerParametros } from './config';
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { alterarVinculo, incluirVinculo, lerPapel, removerVinculo, sistemasDoDado } from './dado-sistema';
@@ -70,12 +71,23 @@ export async function pendenciasDado(db: D1Database, id: string): Promise<string
     .bind(id)
     .all<{ papel: string }>();
   const papeis = results.map((r) => r.papel);
-  const exigeLgpd = await db.prepare("SELECT valor FROM config_parametro WHERE chave = 'exigir_lgpd_na_submissao'").first<{ valor: string }>();
+  const cfg = await lerParametros(db);
   const faltam: string[] = [];
   if (!papeis.includes('DONO')) faltam.push('dono');
   if (!papeis.includes('CURADOR')) faltam.push('curador');
   if (!d.criticidade) faltam.push('criticidade');
-  if (!d.lgpd && exigeLgpd?.valor !== '0') faltam.push('lgpd');
+  if (!d.lgpd && cfg.exigir_lgpd) faltam.push('lgpd');
+  if (cfg.exigir_tecnico && !papeis.includes('TECNICO')) faltam.push('tecnico');
+  if (cfg.exigir_vinculo) {
+    const fonte = await db
+      .prepare(
+        `SELECT 1 FROM dado_sistema x JOIN sistema s ON s.id = x.sistema_id WHERE x.dado_id = ?1 AND s.ativo = 1
+         UNION ALL SELECT 1 FROM dado_planilha x JOIN planilha p ON p.id = x.planilha_id WHERE x.dado_id = ?1 AND p.ativo = 1 LIMIT 1`,
+      )
+      .bind(id)
+      .first();
+    if (!fonte) faltam.push('fonte');
+  }
   return faltam;
 }
 

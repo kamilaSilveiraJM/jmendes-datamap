@@ -28,6 +28,9 @@ beforeEach(async () => {
   await amb.darPerfil('outro-curador', 'CURADOR', 'rh');
   await amb.darPerfil('seguranca', 'SEGURANCA_PRIVACIDADE', null);
   dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
+  // Etapa 11: submissão exige ao menos uma fonte para o dado (exigir_vinculo_na_submissao).
+  amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id) VALUES ('folha', 'Folha', 'rh')");
+  amb.db.sql.prepare("INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES (?, 'folha', 'ORIGEM')").run(dado);
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   await amb.chamar('POST', `/indicadores/${ind}/dados`, { dado_id: dado });
   for (const [t, id] of [

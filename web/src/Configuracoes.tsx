@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiAutenticada } from './auth';
 
 type Item = { lista: string; codigo: string; rotulo: string; ordem: number; ativo: number };
-type Parametro = { chave: string; descricao: string; valor: string | null };
 type Executar = (acao: () => Promise<unknown>, sucesso: string) => Promise<boolean>;
 
 const API = '/api/v1/admin';
@@ -23,11 +22,6 @@ const NOME_LISTA: Record<string, string> = {
 };
 const nomeLista = (l: string) => NOME_LISTA[l] ?? l;
 
-const NOME_PARAMETRO: Record<string, string> = {
-  produto_nome: 'Nome do produto',
-  alertas_dias: 'Alertas de recertificação (dias)',
-  exigir_lgpd_na_submissao: 'LGPD na submissão',
-};
 
 export function Listas({ executar }: { executar: Executar }) {
   const [itens, setItens] = useState<Item[]>([]);
@@ -164,53 +158,6 @@ export function Listas({ executar }: { executar: Executar }) {
           </div>
         </form>
       )}
-    </>
-  );
-}
-
-export function Parametros({ executar }: { executar: Executar }) {
-  const [parametros, setParametros] = useState<Parametro[]>([]);
-  const [valores, setValores] = useState<Record<string, string>>({});
-
-  const carregar = useCallback(async () => {
-    const p = await apiAutenticada<Parametro[]>(`${API}/parametros`);
-    setParametros(p);
-    setValores(Object.fromEntries(p.map((x) => [x.chave, x.valor ?? ''])));
-  }, []);
-  useEffect(() => {
-    carregar().catch(() => {});
-  }, [carregar]);
-
-  const salvar = async (e: FormEvent, chave: string) => {
-    e.preventDefault();
-    if (await executar(() => apiAutenticada(`${API}/parametros/${chave}`, { metodo: 'PUT', corpo: { valor: valores[chave] } }), 'Parâmetro salvo.'))
-      await carregar();
-  };
-
-  return (
-    <>
-      {parametros.map((p) => (
-        <form key={p.chave} className="formulario painel" onSubmit={(e) => salvar(e, p.chave)}>
-          <h2>{NOME_PARAMETRO[p.chave] ?? p.chave}</h2>
-          <p className="ajuda">{p.descricao}</p>
-          {p.chave === 'exigir_lgpd_na_submissao' ? (
-            <label className="marcar">
-              <input type="checkbox" checked={valores[p.chave] === '1'} onChange={(e) => setValores({ ...valores, [p.chave]: e.target.checked ? '1' : '0' })} />
-              Exigir classificação LGPD na submissão
-            </label>
-          ) : (
-            <label>
-              Valor
-              <input required value={valores[p.chave] ?? ''} onChange={(e) => setValores({ ...valores, [p.chave]: e.target.value })} />
-            </label>
-          )}
-          <div className="acoes">
-            <button type="submit" disabled={valores[p.chave] === (p.valor ?? '')}>
-              Salvar
-            </button>
-          </div>
-        </form>
-      ))}
     </>
   );
 }

@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.11 (08/12/2026, Etapa 10: Mapa de informações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.12 (09/12/2026, Etapa 11: Configurações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -41,7 +41,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
 | Responsáveis | Itens sem Dono, visão por pessoa e fila de aprovação | Disponível |
 | Consumidores | Quem usa cada informação e para quê (seção 10.1) | Disponível |
-| Configurações | Abas **Áreas** (consulta) e **Administração** (só Administrador) | Disponível |
+| Configurações | Abas **Geral**, **Cadastros auxiliares**, **Perfis e permissões**, **Notificações** e **Auditoria** (só Cadastros auxiliares para quem não é Administrador) | Disponível |
 
 Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
 
@@ -161,12 +161,12 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 - Na edição de uma informação, o campo **Dashboard de origem** indica onde ela é apresentada oficialmente.
 
 ## 7.4 Consultar uma área
-1. Menu **Configurações**, aba **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
+1. Menu **Configurações**, aba **Cadastros auxiliares**, seção **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
 2. Clique em uma gerência ou área. À direita aparecem:
    - os totais por tipo (Informação, Dado, Sistema, Planilha, Dashboard). Clique em um total para filtrar a lista;
    - os **ativos**. Ao abrir uma gerência, entram também os ativos das áreas ligadas a ela. Clique no nome para ver a ficha na Pesquisa;
    - os **responsáveis**: quem é Dono, Curador ou Técnico dos ativos e quem tem perfil na área.
-3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, use **Administração**.
+3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, o Administrador usa a seção **Cadastro de áreas e gerências**.
 
 ## 8. Responsáveis
 Na lista de Informação, Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
@@ -210,6 +210,14 @@ Clique em **Abrir** para agir.
 
 > Nesta versão não é possível cancelar uma revisão aberta: ela precisa seguir o fluxo até ser publicada de novo.
 
+### Revisão periódica
+- Ao publicar, o DataMap calcula a **próxima revisão**: data da publicação + periodicidade do item (trimestral, semestral ou anual) ou, se o item não tiver uma, a periodicidade padrão de Configurações.
+- O **sino** do topo avisa o Dono e o Curador quando a revisão está perto de vencer ou vencida. Revisões vencidas também aparecem nos **Pontos de atenção** da Visão geral.
+- Se nada mudou, o **Dono** clica em **Confirmar revisão sem alterações** no Fluxo: o item continua publicado e a próxima revisão é recalculada. Se algo mudou, use **Abrir nova revisão**.
+
+### Sino de avisos
+O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em que é Dono ou Curador, itens aguardando sua aprovação (Dono) e itens devolvidos para ajuste (Curador). Clique no aviso para abrir o item. Os avisos ficam só dentro do DataMap; não há envio por e-mail nesta versão.
+
 ### Histórico e auditoria
 - **Histórico do fluxo:** mostra quem submeteu, devolveu ou aprovou, e quando. Todos veem.
 - **Auditoria de alterações:** mostra cada inclusão, alteração ou exclusão, com o valor antes e depois. Só os **responsáveis do item**, o **Administrador** e **Segurança/Privacidade** veem.
@@ -226,7 +234,7 @@ Aba **Sem Dono e por pessoa**:
 Menu **Consumidores**: quem usa cada informação (área ou equipe/grupo), com a finalidade de uso, a forma de consumo e o status da informação. Filtre por **Consumidor**, **Informação**, **Tipo de consumidor**, **Forma de consumo**, **Área responsável** e **Status**. Para incluir ou alterar, use **Ver informação ›** e a seção Consumidores (seção 6).
 
 ## 10.2 Equipes e grupos
-Menu **Configurações**, aba **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
+Menu **Configurações**, aba **Cadastros auxiliares**, seção **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
 
 ## 10.3 Mapa de informações
 Mostra, para uma informação, de onde vêm os dados e quem a utiliza, em quatro colunas: **Fontes** (sistemas, planilhas e dashboards) → **Dados** → **Informação** (ao centro) → **Consumidores** (áreas, equipes e grupos).
@@ -250,11 +258,12 @@ O mapa mostra apenas itens ativos e somente metadados; nenhum dado de negócio �
 Em **Editar**, desmarque **Ativo** e clique em **Salvar**. Só é possível enquanto o item estiver em Rascunho ou Devolvido.
 O item some das listas, mas continua no histórico; a inativação fica registrada na auditoria como **exclusão**. Para vê-lo de novo, marque **Incluir inativos** na lista.
 
-## 13. Administração (só Administrador)
-Fica em **Configurações**, aba **Administração**.
-- **Áreas e gerências:** cadastro em dois níveis. Uma Área pode ficar abaixo de uma Gerência ativa.
-- **Pessoas e perfis:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas).
-- **Listas e parâmetros:** opções de criticidade, LGPD, frequências e demais listas, além de parâmetros como os dias dos alertas e a exigência da LGPD na submissão.
+## 13. Configurações (Administrador)
+- **Geral:** nome do produto; padrões de cadastro (o status inicial é sempre Rascunho; exigências na submissão: classificação LGPD, ao menos 1 vínculo e Responsável técnico); periodicidade padrão de revisão e dias do lembrete; página inicial que abre para todos.
+- **Cadastros auxiliares:** Áreas (consulta, para todos), Equipes e grupos, **Cadastro de áreas e gerências** (dois níveis; uma Área pode ficar abaixo de uma Gerência ativa) e **Listas controladas** (criticidade, LGPD, frequências e demais listas).
+- **Perfis e permissões:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas). As permissões do catálogo não alteram o acesso aos sistemas, planilhas e dashboards de origem.
+- **Notificações:** liga ou desliga os avisos do sino (revisões; fila de aprovação e devoluções).
+- **Auditoria:** consulta de todas as inclusões, alterações e etapas do fluxo, com filtros por ação, objeto e período. Somente leitura.
 
 ## 14. Mensagens comuns
 | Mensagem | O que fazer |
@@ -267,7 +276,7 @@ Fica em **Configurações**, aba **Administração**.
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
 ## 15. Em breve
-Configurações reformuladas; depois, Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.
