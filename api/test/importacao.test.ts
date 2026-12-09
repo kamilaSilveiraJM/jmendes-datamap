@@ -106,4 +106,21 @@ describe('Importação Excel (Etapa 12)', () => {
     );
     expect(v.json.resultados.map((r: { erro?: string }) => r.erro)).toEqual(['vinculo_nao_permitido', 'papel_invalido', 'vinculo_ja_existe']);
   });
+
+  it('vínculo Informação–Dado exige a informação editável: não altera informação de outra área (#43)', async () => {
+    amb.db.sql.exec("INSERT INTO indicador (id, nome, area_id) VALUES ('i-fin', 'Margem', 'fin')");
+    const v = await amb.chamar(
+      'POST',
+      '/importacao/validar',
+      {
+        abas: {
+          dados: [{ nome: 'Custo', area: 'RH' }],
+          vinculos: [{ tipo_a: 'Dado', nome_a: 'Custo', area_a: 'RH', tipo_b: 'Informação', nome_b: 'Margem', area_b: 'Financeiro' }],
+          informacoes: [{ nome: 'Nova', area: 'RH' }, null],
+        },
+      },
+      'curadora',
+    );
+    expect(v.json.resultados.filter((r: { aba: string }) => r.aba !== 'dados').map((r: { erro?: string }) => r.erro)).toEqual([undefined, 'linha_invalida', 'acesso_negado']);
+  });
 });

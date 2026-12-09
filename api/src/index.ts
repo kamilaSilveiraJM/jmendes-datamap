@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { secureHeaders } from 'hono/secure-headers';
 import type { JWTVerifyGetKey } from 'jose';
 import { rotasAdmin } from './admin';
 import { rotasAreas } from './areas';
@@ -36,6 +37,20 @@ export function origemPermitida(origem: string, permitida?: string): string | nu
 
 export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   const app = new Hono<AppEnv>();
+
+  // Cabeçalhos de segurança (#43): a API só devolve JSON; nada pode ser embutido em página nem guardado em cache.
+  app.use(
+    '*',
+    secureHeaders({
+      contentSecurityPolicy: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      crossOriginResourcePolicy: 'cross-origin',
+      referrerPolicy: 'no-referrer',
+    }),
+  );
+  app.use('/api/*', async (c, next) => {
+    await next();
+    c.header('Cache-Control', 'no-store');
+  });
 
   app.use('/api/*', (c, next) =>
     cors({

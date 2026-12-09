@@ -185,8 +185,8 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
   for (const aba of ABAS) {
     const linhas = Array.isArray(abas[aba.id]) ? abas[aba.id] : [];
     for (const [i, l] of linhas.entries()) {
-      const nome = valor(l.nome);
-      const res: Resultado = { aba: aba.id, linha: Number(l._linha) || i + 2, nome, situacao: 'OK' };
+      const nome = valor(l && typeof l === 'object' ? l.nome : '');
+      const res: Resultado = { aba: aba.id, linha: Number(l?._linha) || i + 2, nome, situacao: 'OK' };
       resultados.push(res);
       try {
         if (!l || typeof l !== 'object') throw invalido('linha_invalida');
@@ -255,8 +255,11 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
         [x, y] = [y, x];
       }
       if (!par) throw invalido('vinculo_nao_permitido');
+      // Mesma regra das rotas (#43): Informação–Dado exige a informação editável; Dado–Sistema, o dado;
+      // os vínculos simples, ao menos um dos lados. Assim a importação não altera item em fluxo/publicado de outra área.
       const editavel = (it: Item) => it.novo || (['RASCUNHO', 'DEVOLVIDO'].includes(it.status) && temPerfil(u, PERFIS_ESCRITA, it.area_id));
-      if (!editavel(x) && !editavel(y)) throw negado();
+      const dono = par.tabela === 'indicador_dado' || par.tabela === 'dado_sistema' ? [x] : [x, y];
+      if (!dono.some(editavel)) throw negado();
       let papel: string | null = null;
       let fonte = 0;
       if (par.papel) {

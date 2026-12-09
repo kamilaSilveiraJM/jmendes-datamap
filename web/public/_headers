@@ -1,0 +1,10 @@
+# Cabeçalhos de segurança do front (Cloudflare Pages), revisão pré-produção #43.
+# connect-src: a própria origem, o Entra ID (login MSAL) e a API (Worker). Se a URL da API mudar, atualize aqui.
+# frame-src: o MSAL renova o token em iframe oculto no login.microsoftonline.com.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://login.microsoftonline.com https://jmendes-datamap-api.kamila-silveira.workers.dev; frame-src https://login.microsoftonline.com; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Strict-Transport-Security: max-age=31536000

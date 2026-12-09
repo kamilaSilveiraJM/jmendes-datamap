@@ -9,6 +9,9 @@ export type Aba = { nome: string; linhas: string[][]; larguras?: number[] };
 
 export const LIMITE_BYTES = 5 * 1024 * 1024;
 const LIMITE_DESCOMPACTADO = 40 * 1024 * 1024;
+/** Limites de leitura: o modelo tem até ~20 colunas e a importação aceita 500 linhas. */
+const MAX_LINHA = 2000;
+const MAX_COLUNA = 60;
 
 const esc = (s: string) =>
   s
@@ -85,6 +88,8 @@ export async function lerXlsx(arquivo: File): Promise<Record<string, string[][]>
   } catch (e) {
     throw e instanceof Error && e.message === 'arquivo_grande' ? e : new Error('arquivo_invalido');
   }
+  // O tamanho declarado no zip pode mentir: confere o tamanho real depois de descompactar.
+  if (Object.values(partes).reduce((n, p) => n + p.length, 0) > LIMITE_DESCOMPACTADO) throw new Error('arquivo_grande');
   const xml = (nome: string) => (partes[nome] ? new DOMParser().parseFromString(new TextDecoder().decode(partes[nome]), 'application/xml') : null);
   const livro = xml('xl/workbook.xml');
   const rels = xml('xl/_rels/workbook.xml.rels');
@@ -107,11 +112,14 @@ export async function lerXlsx(arquivo: File): Promise<Record<string, string[][]>
     const linhas: string[][] = [];
     for (const row of doc.getElementsByTagName('row')) {
       const r = Number(row.getAttribute('r') ?? linhas.length + 1) - 1;
+      if (!Number.isInteger(r) || r < 0) continue;
+      if (r >= MAX_LINHA) throw new Error('arquivo_grande');
       const linha: string[] = [];
       let proxima = 0;
       for (const c of row.getElementsByTagName('c')) {
         const ref = c.getAttribute('r');
         const col = ref ? indice(ref) : proxima;
+        if (col < 0 || col >= MAX_COLUNA) continue; // colunas além do modelo são ignoradas
         proxima = col + 1;
         const t = c.getAttribute('t');
         const v = c.getElementsByTagName('v')[0]?.textContent ?? '';

@@ -38,8 +38,15 @@ Cada bloco termina com uma decisão registrada: o quê, quem decidiu e a data. S
 | 8 | Encerramento: decisões, responsáveis e próximos passos | 10 min | — | — |
 
 ### 1. Abertura e demonstração (15 min)
-Já entregue: cadastro de Indicadores e Dados, Responsáveis (1 Dono por ativo), Pesquisa global com exportação Excel, Workflow (submeter, devolver, aprovar), API do Mapa e Revisões e auditoria (#27, em revisão).
-Usar só dados fictícios na demonstração.
+**MVP completo (Etapas 1 a 12, atualizado em 09/12/2026):** Informações e Dados; Fontes (sistemas com módulos, planilhas e dashboards) e seus vínculos; Responsáveis, Equipes e Consumidores; fluxo de aprovação com revisões, versões e revisão periódica; Visão geral com pontos de atenção; Mapa de informações; Pesquisa com exportação Excel; Configurações (parâmetros, perfis, listas, notificações no sino e auditoria); Importação Excel em duas etapas.
+Usar só dados fictícios na demonstração (login simulado e banco local; `npm run dev:simulado:preparar`).
+
+**Roteiro sugerido da demonstração (15 min):**
+1. Visão geral: números, pontos de atenção e fila de aprovação.
+2. Cadastrar uma informação fictícia, ligar um dado e uma fonte, atribuir Dono e Curador.
+3. Submeter (Curador) e aprovar (Dono), mostrando o sino e o histórico.
+4. Abrir o Mapa da informação e exportar a imagem.
+5. Baixar o modelo de importação e mostrar a pré-validação de um arquivo com um erro proposital.
 
 ### 2. Sistemas, planilhas e fonte oficial (40 min)
 | Decisão | Proposta atual | Pergunta ao grupo |
@@ -67,7 +74,7 @@ Usar só dados fictícios na demonstração.
 | Decisão | Proposta atual | Pergunta ao grupo |
 |---|---|---|
 | **AV-20** Template de coleta | Um Excel com uma aba por tipo de ativo, alinhado às fichas do roteiro | Quem preenche (Entrevistador ou a área)? |
-| Importação | Pré-validação, relatório de duplicidades e confirmação em duas etapas; tudo entra como Rascunho | Itens importados passam pelo fluxo de aprovação normal? |
+| Importação | **Pronta (Etapa 12):** pré-validação, relatório de duplicidades e confirmação em duas etapas; tudo entra como Rascunho e segue o fluxo normal; até 500 linhas por arquivo | O modelo cobre as fichas do roteiro? Responsáveis devem entrar no modelo? |
 | Carga inicial do RH | Cerca de 300 ativos (39 indicadores, 200 dados, 11 sistemas, 32 planilhas e 25 dashboards) | Prazo e responsável pelo preenchimento |
 
 ### 6. Segurança, privacidade e acessos (40 min)
@@ -79,7 +86,7 @@ Usar só dados fictícios na demonstração.
 | **AV-05** LGPD obrigatória na submissão do Dado | Campo existe; a regra é ativável por parâmetro | Ligar já no MVP? |
 | **AV-11** Matriz de perfis | Admin, Dono, Curador, Entrevistador, Consulta e Segurança/Privacidade, por área ou globais; primeiro acesso como Consulta | Validar a matriz (anexo B) |
 | Ratificar (#27) | A auditoria detalhada (antes/depois) só é vista pelos responsáveis do item, Admin e Segurança/Privacidade | Confirmar |
-| #43 Checklist pré-produção | LGPD, menor privilégio, sem dados pessoais no catálogo nem nos exemplos | Quem conduz a revisão e quando? |
+| #43 Checklist pré-produção | Revisão técnica feita em `docs/06_revisao_seguranca.md` (LGPD, menor privilégio, sem dados pessoais nos exemplos, dependências) | Aceitar os riscos residuais listados e assinar o aceite do Cloudflare |
 
 ### 7. Fora do MVP: só registrar (10 min)
 | Item | Tema | Registrar |
@@ -107,6 +114,7 @@ Ler as decisões em voz alta, confirmar os responsáveis e os prazos, e combinar
 | AV-25 | | | | |
 | AV-05 | | | | |
 | AV-11 | | | | |
+| #43 (riscos residuais) | | | | |
 
 ## Anexo A — Listas controladas propostas (AV-25)
 Valores atuais em `db/migrations/0003_seed_listas.sql` e `0004_seed_listas_propostas.sql`:

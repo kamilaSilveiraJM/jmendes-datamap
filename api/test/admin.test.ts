@@ -153,7 +153,8 @@ describe('administração: perfis', () => {
     expect((await chamar('POST', `/pessoas/${pessoa.id}/perfis`, { perfil: 'CURADOR', area_id: area.id })).status).toBe(409);
     expect((await chamar('POST', `/pessoas/${pessoa.id}/perfis`, { perfil: 'CONSULTA' })).status).toBe(409);
     expect((await chamar('POST', `/pessoas/${pessoa.id}/perfis`, { perfil: 'DONO' })).status).toBe(201);
-    expect(auditorias('PESSOA_PERFIL')).toEqual(['INCLUSAO', 'INCLUSAO']);
+    // A 1ª inclusão é a concessão inicial do ADMIN (bootstrap auditado, #43).
+    expect(auditorias('PESSOA_PERFIL')).toEqual(['INCLUSAO', 'INCLUSAO', 'INCLUSAO']);
   });
 
   it('o banco recusa perfil global duplicado (índice da migration 0005)', async () => {
@@ -174,7 +175,7 @@ describe('administração: perfis', () => {
     await chamar('POST', `/pessoas/${pessoa.id}/perfis`, { perfil: 'CURADOR', area_id: area.id });
     expect((await chamar('DELETE', `/pessoas/${pessoa.id}/perfis?perfil=CURADOR&area_id=${area.id}`)).status).toBe(204);
     expect((await chamar('DELETE', `/pessoas/${pessoa.id}/perfis?perfil=CURADOR&area_id=${area.id}`)).status).toBe(404);
-    expect(auditorias('PESSOA_PERFIL')).toEqual(['INCLUSAO', 'EXCLUSAO']);
+    expect(auditorias('PESSOA_PERFIL')).toEqual(['INCLUSAO', 'INCLUSAO', 'EXCLUSAO']);
   });
 
   it('ADMIN não remove o próprio ADMIN', async () => {

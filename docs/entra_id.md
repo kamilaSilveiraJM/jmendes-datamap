@@ -36,7 +36,7 @@ No portal do Entra ID (**Registros de aplicativo → Novo registro**):
 | Permissões de API | O próprio escopo `acesso` (conceder consentimento do administrador) |
 | Token | Versão do access token **v2** (manifesto: `"requestedAccessTokenVersion": 2`) |
 | Segredos/certificados | **Nenhum** (o fluxo SPA com PKCE não usa segredo) |
-| Atribuição de usuários (opcional) | "Atribuição necessária" = Sim, se o acesso deve ser restrito a grupos específicos |
+| Atribuição de usuários (**recomendado**, #43) | "Atribuição necessária" = **Sim**, com um grupo do DataMap. Sem isso, qualquer conta do diretório, inclusive convidados (B2B), entra como Consulta e lê o catálogo inteiro |
 
 A TI devolve ao time: **Tenant ID** e **Client ID** (não são segredos) e o **objectId** da pessoa que será o primeiro Admin.
 
