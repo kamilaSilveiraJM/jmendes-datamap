@@ -21,7 +21,7 @@ import { rotasVinculos } from './vinculos';
 const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
-const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
+export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
 const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
@@ -68,6 +68,23 @@ export async function pendenciasDashboard(db: D1Database, id: string): Promise<s
   return faltam;
 }
 
+/** Inclusão em Rascunho: usada pelo POST e pela importação Excel (Etapa 12, #28). */
+export const inclusaoDashboard = {
+  /** Valida os campos, a permissão na área e o nome livre; erro vira ErroValidacao. */
+  async validar(db: D1Database, usuario: Usuario, b: Record<string, unknown>) {
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    await nomeLivre(db, campos.area_id, campos.nome);
+    return campos;
+  },
+  comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
+    db
+      .prepare(`INSERT INTO relatorio (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
+    auditar(db, autor, 'INCLUSAO', 'RELATORIO', id, null, { id, ...campos, status: 'RASCUNHO' }),
+  ],
+};
+
 export function rotasDashboards() {
   const r = new Hono<AppEnv>();
   r.onError(tratarErro);
@@ -105,16 +122,9 @@ export function rotasDashboards() {
   r.post('/', async (c) => {
     const db = c.env.DB;
     const usuario = c.get('usuario');
-    const campos = await lerCampos(db, await corpo(c.req.raw));
-    if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    await nomeLivre(db, campos.area_id, campos.nome);
+    const campos = await inclusaoDashboard.validar(db, usuario, await corpo(c.req.raw));
     const id = crypto.randomUUID();
-    await db.batch([
-      db
-        .prepare(`INSERT INTO relatorio (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
-        .bind(id, ...COLUNAS.map((k) => campos[k]), usuario.id, usuario.id),
-      auditar(db, usuario.id, 'INCLUSAO', 'RELATORIO', id, null, { id, ...campos, status: 'RASCUNHO' }),
-    ]);
+    await db.batch(inclusaoDashboard.comandos(db, usuario.id, id, campos));
     return c.json(await buscar(db, id), 201);
   });
 

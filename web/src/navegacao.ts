@@ -67,10 +67,11 @@ export const MENU: Pagina[] = [
     rota: 'configuracoes',
     titulo: 'Configurações',
     icone: 'engrenagem',
-    descricao: 'Padrões de cadastro, áreas, pessoas, perfis e listas controladas.',
+    descricao: 'Padrões de cadastro, áreas, pessoas, perfis, listas controladas e importação Excel.',
     abas: [
       { id: 'geral', titulo: 'Geral', somenteAdmin: true },
       { id: 'cadastros', titulo: 'Cadastros auxiliares' },
+      { id: 'importacao', titulo: 'Importação Excel' },
       { id: 'perfis', titulo: 'Perfis e permissões', somenteAdmin: true },
       { id: 'notificacoes', titulo: 'Notificações', somenteAdmin: true },
       { id: 'auditoria', titulo: 'Auditoria', somenteAdmin: true },

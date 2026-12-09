@@ -1,6 +1,6 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.12 (09/12/2026, Etapa 11: Configurações).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 0.13 (09/12/2026, Etapa 12: Importação Excel).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -264,6 +264,16 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 - **Perfis e permissões:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas). As permissões do catálogo não alteram o acesso aos sistemas, planilhas e dashboards de origem.
 - **Notificações:** liga ou desliga os avisos do sino (revisões; fila de aprovação e devoluções).
 - **Auditoria:** consulta de todas as inclusões, alterações e etapas do fluxo, com filtros por ação, objeto e período. Somente leitura.
+
+### 13.1 Importação Excel (Curador, Dono, Entrevistador e Administrador)
+1. Em **Configurações > Importação Excel**, clique em **Baixar modelo Excel**. O modelo tem uma aba por tipo (Sistemas, Planilhas, Dados, Dashboards, Informações), a aba **Vínculos**, a aba **Listas** (áreas e valores aceitos) e as **Instruções**.
+2. Preencha uma linha por item. Colunas com * são obrigatórias. Use o nome exato da área e os valores da aba Listas (rótulo ou código). Registre só metadados: nunca dados pessoais nem o conteúdo das planilhas.
+3. Clique em **Enviar arquivo preenchido** (.xlsx, até 5 MB e 500 linhas). O arquivo é lido no navegador e não fica guardado.
+4. **Pré-validação:** o sistema mostra, por aba, quantas linhas estão prontas e lista cada problema com aba e linha: campo obrigatório, área ou valor de lista inválido, falta de permissão na área, **duplicidade** (já existe no catálogo ou repetido no arquivo), vínculo inválido ou já existente. Nada é gravado nesta etapa.
+5. Com o arquivo sem erros, clique em **Confirmar importação**. Tudo entra de uma vez, como **Rascunho** (se algo falhar, nada entra). Depois, complete os responsáveis e submeta cada item pela tela, no fluxo normal.
+- Plataforma do dashboard, dashboard de origem da informação e os dois lados de cada vínculo podem ser itens do catálogo ou do próprio arquivo.
+- Vínculos aceitos: Informação–Dado, Dado–Sistema (com papel Origem, Destino ou Consumo e fonte oficial Sim/Não), Dado–Planilha, Informação–Planilha, Informação–Dashboard, Dashboard–Dado e Planilha–Sistema.
+- Cada inclusão fica na auditoria, além de um registro **Importação** com o total por aba.
 
 ## 14. Mensagens comuns
 | Mensagem | O que fazer |

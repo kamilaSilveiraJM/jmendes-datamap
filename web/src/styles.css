@@ -234,3 +234,10 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .painel-sino strong { color: var(--azul-turquesa); font-size: 0.85rem; }
 .painel-sino p { margin: 0; }
 .painel-sino .ajuda { margin-top: 8px; }
+
+/* Importação Excel (Etapa 12): input de arquivo com aparência de botão. */
+.botao-arquivo { display: inline-flex; align-items: center; padding: 6px 14px; border: 1px solid var(--azul-turquesa); border-radius: 6px; background: var(--branco); color: var(--azul-turquesa); cursor: pointer; }
+.botao-arquivo:hover { background: var(--azul-claro); }
+.botao-arquivo:focus-within { outline: 2px solid var(--azul-turquesa); outline-offset: 2px; }
+.botao-arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.aviso.ok { display: block; margin: 0 0 12px; }

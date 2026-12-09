@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
+import { Importacao } from './Importacao';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
 import { Sino } from './Sino';
 import { Areas } from './Areas';
@@ -122,6 +123,8 @@ export function App() {
             ]}
           />
         );
+      case 'configuracoes/importacao':
+        return <Importacao podeImportar={perfis.some((p) => ['ADMIN', 'CURADOR', 'DONO', 'ENTREVISTADOR'].includes(p.perfil))} />;
       case 'configuracoes/perfis':
         return (
           <>
