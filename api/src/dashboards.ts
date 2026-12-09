@@ -1,3 +1,4 @@
+import { lerParametros } from './config';
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { PERFIS_ESCRITA } from './indicadores';
@@ -63,6 +64,7 @@ export async function pendenciasDashboard(db: D1Database, id: string): Promise<s
   const faltam: string[] = [];
   if (!p.sistema_id) faltam.push('plataforma');
   if (!p.criticidade) faltam.push('criticidade');
+  if ((await lerParametros(db)).exigir_tecnico && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = 'RELATORIO' AND ativo_id = ? AND papel = 'TECNICO'").bind(id).first())) faltam.push('tecnico');
   return faltam;
 }
 

@@ -111,6 +111,7 @@ Decisões da reformulação (08/12/2026):
 
 ### Etapa 11 — Configurações
 - Abas Geral, Cadastros auxiliares, Perfis e permissões, Notificações e Auditoria. Exigências de cadastro, periodicidade de revisão, lembrete e página inicial passam a ser configuráveis; lembretes no sino do topo.
+- Entregue: abas Geral, Cadastros auxiliares, Perfis e permissões, Notificações e Auditoria; parâmetros novos (exigir vínculo e Responsável técnico na submissão, periodicidade padrão, página inicial, avisos); próxima revisão calculada na publicação e ação **Confirmar revisão sem alterações** (Dono); sino com fila e revisões a vencer/vencidas (Dono e Curador); revisões vencidas nos Pontos de atenção; `GET /api/v1/config`, `GET /api/v1/workflow/notificacoes`, `GET /api/v1/admin/auditoria`. Migration 0017. E-mail dos avisos segue pendente (AV-14).
 
 ### Etapa 12 — Importação Excel (#28)
 - Só após os campos estarem estáveis e validados. Template por módulo, pré-validação, relatório de duplicidades, confirmação.

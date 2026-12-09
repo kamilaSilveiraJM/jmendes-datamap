@@ -20,6 +20,9 @@ beforeEach(async () => {
   await amb.darPerfil('dona', 'DONO', 'rh');
   await amb.darPerfil('outra-dona', 'DONO', 'rh');
   dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
+  // Etapa 11: submissão exige ao menos uma fonte para o dado (exigir_vinculo_na_submissao).
+  amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id) VALUES ('folha', 'Folha', 'rh')");
+  amb.db.sql.prepare("INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES (?, 'folha', 'ORIGEM')").run(dado);
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   await amb.chamar('POST', `/indicadores/${ind}/dados`, { dado_id: dado });
   for (const [t, id] of [
@@ -80,7 +83,7 @@ describe('workflow (RF-WKF-001)', () => {
     await atribuir('DADO', novo, 'curadora', 'CURADOR');
     const r = await agir('dado', novo, 'submeter', 'curadora');
     expect(r.status).toBe(409);
-    expect(r.json).toEqual({ erro: 'pendencias_na_submissao', pendencias: ['dono', 'criticidade', 'lgpd'] });
+    expect(r.json).toEqual({ erro: 'pendencias_na_submissao', pendencias: ['dono', 'criticidade', 'lgpd', 'fonte'] });
 
     const indNovo = (await amb.chamar('POST', '/indicadores', { nome: 'Absenteísmo', area_id: 'rh' })).json.id;
     await atribuir('INDICADOR', indNovo, 'curadora', 'CURADOR');

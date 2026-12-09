@@ -98,7 +98,7 @@ describe('parâmetros', () => {
     expect(r.json).toEqual(
       expect.arrayContaining([expect.objectContaining({ chave: 'alertas_dias', valor: '30,15,5' })]),
     );
-    expect(r.json).toHaveLength(3);
+    expect(r.json).toHaveLength(9); // Etapa 11: + vínculo, técnico, revisão padrão, página inicial e 2 avisos
   });
 
   it('normaliza alertas_dias (sem repetição, do maior para o menor) e audita', async () => {

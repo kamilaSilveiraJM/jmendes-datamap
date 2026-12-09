@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { lerParametros } from './config';
 import { pendenciasDado } from './dados';
 import { pendenciasIndicador } from './indicadores';
 import { pendenciasPlanilha } from './planilhas';
@@ -44,8 +45,60 @@ const ACOES = {
   devolver: { de: ['SUBMETIDO', 'EM_REVISAO'], papeis: ['DONO'], para: 'DEVOLVIDO', auditoria: 'DEVOLUCAO' },
   aprovar: { de: ['SUBMETIDO', 'EM_REVISAO'], papeis: ['DONO'], para: 'PUBLICADO', auditoria: 'APROVACAO' },
   'nova-revisao': { de: ['PUBLICADO'], papeis: ['CURADOR', 'DONO'], para: 'RASCUNHO', auditoria: 'ALTERACAO' },
+  // Revisão periódica sem mudança (Etapa 11): o Dono confirma que o item segue válido e a próxima revisão é recalculada.
+  'confirmar-revisao': { de: ['PUBLICADO'], papeis: ['DONO'], para: 'PUBLICADO', auditoria: 'ALTERACAO' },
 } as const;
+
+/** Próxima revisão: hoje + periodicidade do item (ou a padrão de Configurações). */
+const PROXIMA_REVISAO =
+  "date('now', CASE COALESCE(freq_recertificacao, ?) WHEN 'TRIMESTRAL' THEN '+3 months' WHEN 'SEMESTRAL' THEN '+6 months' ELSE '+12 months' END)";
 type Acao = keyof typeof ACOES;
+
+/** Fila do usuário: itens aguardando sua aprovação (Dono) ou devolvidos para ajuste (Curador). Admin vê todos. */
+export async function filaDoUsuario(db: D1Database, u: Usuario, limite = 500) {
+  const admin = eAdmin(u);
+  const responsavel = (tipo: Tipo, papel: string) =>
+    admin ? '1' : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
+  const partes = Object.values(TIPOS).map(
+    (tipo) => `
+    SELECT '${tipo}' AS tipo_ativo, t.id, t.nome, a.nome AS area_nome, t.status, t.atualizado_em
+    FROM ${tipo.toLowerCase()} t LEFT JOIN area a ON a.id = t.area_id
+    WHERE t.ativo = 1 AND (
+      (t.status IN ('SUBMETIDO','EM_REVISAO') AND ${responsavel(tipo, 'DONO')})
+      OR (t.status = 'DEVOLVIDO' AND ${responsavel(tipo, 'CURADOR')})
+    )`,
+  );
+  const st = db.prepare(`${partes.join(' UNION ALL ')} ORDER BY atualizado_em LIMIT ${limite}`);
+  const { results } = await (admin ? st : st.bind(u.id)).all<{ tipo_ativo: string; id: string; nome: string; area_nome: string | null; status: string }>();
+  return results;
+}
+
+/**
+ * Avisos do sino (Etapa 11), conforme Configurações > Notificações:
+ * fila de aprovação/devolução e revisões periódicas vencidas ou a vencer em até N dias (só para o Dono e o Curador do item).
+ */
+export async function notificacoesDoUsuario(db: D1Database, u: Usuario) {
+  const cfg = await lerParametros(db);
+  const fila = cfg.notificar_fila ? (await filaDoUsuario(db, u, 50)).map((f) => ({ motivo: f.status === 'DEVOLVIDO' ? 'DEVOLVIDO' : 'APROVACAO', ...f })) : [];
+  let revisoes: { motivo: string; tipo_ativo: string; id: string; nome: string; proxima_revisao: string }[] = [];
+  if (cfg.notificar_revisao) {
+    const partes = Object.values(TIPOS).map(
+      (tipo) => `
+      SELECT CASE WHEN t.proxima_revisao < date('now') THEN 'REVISAO_VENCIDA' ELSE 'REVISAO_A_VENCER' END AS motivo,
+             '${tipo}' AS tipo_ativo, t.id, t.nome, t.proxima_revisao
+      FROM ${tipo.toLowerCase()} t
+      WHERE t.ativo = 1 AND t.status = 'PUBLICADO' AND t.proxima_revisao IS NOT NULL AND t.proxima_revisao <= date('now', ?2)
+        AND EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel IN ('DONO','CURADOR'))`,
+    );
+    revisoes = (
+      await db
+        .prepare(`${partes.join(' UNION ALL ')} ORDER BY proxima_revisao LIMIT 50`)
+        .bind(u.id, `+${cfg.lembrete_dias} days`)
+        .all<(typeof revisoes)[number]>()
+    ).results;
+  }
+  return { total: fila.length + revisoes.length, lembrete_dias: cfg.lembrete_dias, itens: [...revisoes, ...fila] };
+}
 
 const eAdmin = (u: Usuario) => u.perfis.some((p) => p.perfil === 'ADMIN');
 
@@ -115,24 +168,8 @@ export function rotasWorkflow() {
   r.onError(tratarErro);
 
   // Fila do usuário: itens aguardando sua aprovação (Dono) ou devolvidos para ajuste (Curador). Admin vê todos.
-  r.get('/fila', async (c) => {
-    const u = c.get('usuario');
-    const admin = eAdmin(u);
-    const responsavel = (tipo: Tipo, papel: string) =>
-      admin ? '1' : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
-    const partes = Object.values(TIPOS).map(
-      (tipo) => `
-      SELECT '${tipo}' AS tipo_ativo, t.id, t.nome, a.nome AS area_nome, t.status, t.atualizado_em
-      FROM ${tipo.toLowerCase()} t LEFT JOIN area a ON a.id = t.area_id
-      WHERE t.ativo = 1 AND (
-        (t.status IN ('SUBMETIDO','EM_REVISAO') AND ${responsavel(tipo, 'DONO')})
-        OR (t.status = 'DEVOLVIDO' AND ${responsavel(tipo, 'CURADOR')})
-      )`,
-    );
-    const st = c.env.DB.prepare(`${partes.join(' UNION ALL ')} ORDER BY atualizado_em LIMIT 500`);
-    const { results } = await (admin ? st : st.bind(u.id)).all();
-    return c.json(results);
-  });
+  r.get('/fila', async (c) => c.json(await filaDoUsuario(c.env.DB, c.get('usuario'))));
+  r.get('/notificacoes', async (c) => c.json(await notificacoesDoUsuario(c.env.DB, c.get('usuario'))));
 
   r.get('/:tipo/:id/historico', async (c) => {
     const db = c.env.DB;
@@ -262,6 +299,26 @@ export function rotasWorkflow() {
       ]);
       return c.json({ id: item.id, tipo_ativo: tipo, status: 'RASCUNHO', revisao: nova });
     }
+    const padrao = (await lerParametros(db)).revisao_padrao;
+    if (acao === 'confirmar-revisao') {
+      await db.batch([
+        evento('PUBLICADO', 'PUBLICADO', comentario ?? 'Revisão periódica confirmada sem alterações.'),
+        db
+          .prepare(
+            `UPDATE ${tabela} SET ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), proxima_revisao = ${PROXIMA_REVISAO}, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+          )
+          .bind(padrao, u.id, item.id),
+        db
+          .prepare(
+            `INSERT INTO recertificacao (id, tipo_ativo, ativo_id, realizada_em, proxima_em, responsavel_id, resultado)
+             SELECT ?, ?, id, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ${PROXIMA_REVISAO}, ?, 'CONFIRMADO' FROM ${tabela} WHERE id = ?`,
+          )
+          .bind(crypto.randomUUID(), tipo, padrao, u.id, item.id),
+        auditar(db, u.id, 'ALTERACAO', tipo, item.id, { proxima_revisao: item.proxima_revisao ?? null }, { revisao_confirmada: true, comentario }),
+      ]);
+      const novo = await db.prepare(`SELECT proxima_revisao FROM ${tabela} WHERE id = ?`).bind(item.id).first<{ proxima_revisao: string }>();
+      return c.json({ id: item.id, tipo_ativo: tipo, status: 'PUBLICADO', revisao: item.revisao, proxima_revisao: novo?.proxima_revisao ?? null });
+    }
     if (acao === 'aprovar') {
       ops.push(
         evento(item.status, 'APROVADO', comentario),
@@ -271,9 +328,9 @@ export function rotasWorkflow() {
           .bind(crypto.randomUUID(), tipo, item.id, item.revisao, JSON.stringify(await snapshot(db, tipo, item)), u.id),
         db
           .prepare(
-            `UPDATE ${tabela} SET status = 'PUBLICADO', ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
+            `UPDATE ${tabela} SET status = 'PUBLICADO', ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), proxima_revisao = ${PROXIMA_REVISAO}, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
           )
-          .bind(u.id, item.id),
+          .bind(padrao, u.id, item.id),
         auditar(db, u.id, 'APROVACAO', tipo, item.id, { status: item.status }, { status: 'APROVADO', comentario }),
         auditar(db, u.id, 'PUBLICACAO', tipo, item.id, { status: 'APROVADO' }, { status: 'PUBLICADO', revisao: item.revisao }),
       );

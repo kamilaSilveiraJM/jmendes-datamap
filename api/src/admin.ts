@@ -3,6 +3,9 @@ import { exigirPerfil } from './auth';
 import { rotasConfig } from './config';
 import { EMAIL, auditar, chaveNome, conflito, corpo, invalido, naoEncontrado, texto, tratarErro } from './validacao';
 import { type AppEnv, PERFIS, type Perfil } from './tipos';
+import { mudancas } from './workflow';
+
+const ACOES_AUDITORIA = ['INCLUSAO', 'ALTERACAO', 'EXCLUSAO', 'APROVACAO', 'SUBMISSAO', 'DEVOLUCAO', 'PUBLICACAO', 'IMPORTACAO'];
 
 /**
  * Administração (#12): áreas/gerências, pessoas e perfis. Só ADMIN.
@@ -97,6 +100,43 @@ export function rotasAdmin() {
       auditar(db, c.get('usuario').id, 'ALTERACAO', 'AREA', antes.id, antes, depois),
     ]);
     return c.json(depois);
+  });
+
+  // ===== Auditoria geral (Configurações > Auditoria): só consulta, mais recente primeiro =====
+  r.get('/auditoria', async (c) => {
+    const filtros: string[] = [];
+    const params: string[] = [];
+    const acao = c.req.query('acao')?.trim();
+    if (acao) {
+      if (!ACOES_AUDITORIA.includes(acao)) throw invalido('acao_invalida');
+      filtros.push('a.acao = ?');
+      params.push(acao);
+    }
+    const objeto = c.req.query('objeto')?.trim();
+    if (objeto) {
+      filtros.push('a.tipo_ativo = ?');
+      params.push(objeto.toUpperCase());
+    }
+    for (const [campo, op] of [
+      ['de', '>='],
+      ['ate', '<'],
+    ] as const) {
+      const v = c.req.query(campo)?.trim();
+      if (!v) continue;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) throw invalido('data_invalida');
+      filtros.push(`a.em ${op} ${campo === 'ate' ? "date(?, '+1 day')" : '?'}`);
+      params.push(v);
+    }
+    const { results } = await c.env.DB.prepare(
+      `SELECT a.em, a.acao, a.tipo_ativo AS objeto, a.ativo_id, p.nome AS pessoa_nome, a.antes, a.depois
+       FROM auditoria a LEFT JOIN pessoa p ON p.id = a.pessoa_id
+       ${filtros.length ? `WHERE ${filtros.join(' AND ')}` : ''}
+       ORDER BY a.em DESC, a.rowid DESC LIMIT 200`,
+    )
+      .bind(...params)
+      .all<{ antes: string | null; depois: string | null }>();
+    const ler = (v: string | null) => (v ? JSON.parse(v) : null);
+    return c.json(results.map(({ antes, depois, ...a }) => ({ ...a, mudancas: mudancas(ler(antes), ler(depois)) })));
   });
 
   // ===== Pessoas =====

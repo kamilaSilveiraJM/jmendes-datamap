@@ -69,9 +69,11 @@ export const MENU: Pagina[] = [
     icone: 'engrenagem',
     descricao: 'Padrões de cadastro, áreas, pessoas, perfis e listas controladas.',
     abas: [
-      { id: 'areas', titulo: 'Áreas' },
-      { id: 'equipes', titulo: 'Equipes e grupos' },
-      { id: 'administracao', titulo: 'Administração', somenteAdmin: true },
+      { id: 'geral', titulo: 'Geral', somenteAdmin: true },
+      { id: 'cadastros', titulo: 'Cadastros auxiliares' },
+      { id: 'perfis', titulo: 'Perfis e permissões', somenteAdmin: true },
+      { id: 'notificacoes', titulo: 'Notificações', somenteAdmin: true },
+      { id: 'auditoria', titulo: 'Auditoria', somenteAdmin: true },
     ],
   },
 ];
@@ -88,8 +90,8 @@ const ANTIGAS: Record<string, [string, string?]> = {
   sistemas: ['fontes', 'sistemas'],
   planilhas: ['fontes', 'planilhas'],
   dashboards: ['fontes', 'dashboards'],
-  areas: ['configuracoes', 'areas'],
-  administracao: ['configuracoes', 'administracao'],
+  areas: ['configuracoes', 'cadastros'],
+  administracao: ['configuracoes', 'perfis'],
   governanca: ['responsaveis', 'pendencias'],
 };
 

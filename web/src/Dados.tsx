@@ -37,7 +37,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', criticidade: 'criticidade', lgpd: 'classificação LGPD' };
+const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', criticidade: 'criticidade', lgpd: 'classificação LGPD', tecnico: 'Responsável técnico', fonte: 'ao menos uma fonte (sistema ou planilha)' };
 
 const VAZIO = {
   nome: '',

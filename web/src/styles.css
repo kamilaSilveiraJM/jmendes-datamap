@@ -123,6 +123,8 @@ button:disabled { opacity: 0.5; cursor: not-allowed; }
 .abas { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 2px solid var(--azul-turquesa); margin-bottom: 16px; }
 .abas button { border-radius: 4px 4px 0 0; background: var(--branco); color: var(--azul-turquesa); }
 .abas button[aria-selected='true'] { background: var(--azul-turquesa); color: var(--branco); }
+.abas a { padding: 8px 14px; border-radius: 4px 4px 0 0; background: var(--branco); color: var(--azul-turquesa); text-decoration: none; }
+.abas a[aria-selected='true'] { background: var(--azul-turquesa); color: var(--branco); }
 .aviso { padding: 8px 12px; border-left: 4px solid var(--azul-turquesa); background: var(--azul-claro); }
 .aviso.erro { border-left-color: var(--preto); background: rgb(242, 242, 242); }
 .ajuda { color: var(--cinza); font-size: 0.9rem; margin: 0 0 12px; }
@@ -219,3 +221,16 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .mapa-detalhe h4 { margin: 12px 0 4px; }
 .mapa-detalhe-nome { margin: 0 0 8px; }
 @media (max-width: 1000px) { .mapa { grid-template-columns: 1fr; } }
+
+/* Sino de avisos (Etapa 11) */
+.sino { position: relative; }
+.botao-sino { position: relative; display: inline-flex; align-items: center; padding: 6px 8px; }
+.sino .contador { position: absolute; top: -4px; right: -6px; min-width: 18px; padding: 0 4px; border-radius: 9px; background: var(--azul-turquesa); color: var(--branco); font-size: 0.7rem; font-weight: 700; line-height: 18px; text-align: center; }
+.painel-sino { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: min(360px, calc(100vw - 32px)); max-height: 70vh; overflow-y: auto; padding: 12px; border: 1px solid var(--borda); border-radius: 6px; background: var(--branco); }
+.painel-sino ul { list-style: none; margin: 0; padding: 0; }
+.painel-sino li + li { border-top: 1px solid var(--cinza-claro); }
+.painel-sino a { display: flex; flex-direction: column; gap: 2px; padding: 8px 4px; color: var(--preto); text-decoration: none; }
+.painel-sino a:hover, .painel-sino a:focus-visible { background: var(--azul-claro); }
+.painel-sino strong { color: var(--azul-turquesa); font-size: 0.85rem; }
+.painel-sino p { margin: 0; }
+.painel-sino .ajuda { margin-top: 8px; }

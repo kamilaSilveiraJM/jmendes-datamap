@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
+import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
+import { Sino } from './Sino';
 import { Areas } from './Areas';
 import { Dados } from './Dados';
 import { Dashboards } from './Dashboards';
@@ -37,6 +39,8 @@ export function App() {
   const [busca, setBusca] = useState('');
   const rota = useRota();
   const abaPedida = useParametroRota('aba');
+  const secaoPedida = useParametroRota('secao');
+  const [inicial, setInicial] = useState(INICIAL);
 
   useEffect(() => {
     iniciarAuth()
@@ -44,6 +48,11 @@ export function App() {
         setSimulados(simulados);
         if (!logado) return setEstado('anonimo');
         setUsuario(await apiAutenticada<Usuario>('/api/v1/me'));
+        // Página inicial definida pelo Admin (Configurações > Geral); só vale quando nenhuma tela foi pedida no endereço.
+        const cfg = await apiAutenticada<{ pagina_inicial?: string }>('/api/v1/config').catch(() => ({}) as { pagina_inicial?: string });
+        const destino = cfg.pagina_inicial && MENU.some((p) => p.rota === cfg.pagina_inicial) ? cfg.pagina_inicial : INICIAL;
+        setInicial(destino);
+        if (!window.location.hash.replace(/^#\/?/, '')) window.location.replace(`#/${destino}`);
         setEstado('logado');
       })
       .catch(() => setEstado('erro'));
@@ -98,14 +107,34 @@ export function App() {
         return <Mapa />;
       case 'consumidores/':
         return <ConsumidoresLista />;
-      case 'configuracoes/equipes':
-        return <Equipes perfis={perfis} />;
+      case 'configuracoes/geral':
+        return <ConfigGeral />;
+      case 'configuracoes/cadastros':
+        return (
+          <CadastrosAuxiliares
+            admin={admin}
+            secao={secaoPedida}
+            secoes={[
+              ['areas', 'Áreas', <Areas key="areas" />],
+              ['equipes', 'Equipes e grupos', <Equipes key="equipes" perfis={perfis} />],
+              ['areas-cadastro', 'Cadastro de áreas e gerências', <Administracao key="areas-cadastro" meuId={usuario.id} secao="areas" />],
+              ['listas', 'Listas controladas', <Administracao key="listas" meuId={usuario.id} secao="listas" />],
+            ]}
+          />
+        );
+      case 'configuracoes/perfis':
+        return (
+          <>
+            <p className="aviso info">As permissões do catálogo não alteram o acesso às origens (sistemas, planilhas e dashboards), que segue com cada sistema.</p>
+            <Administracao meuId={usuario.id} secao="pessoas" />
+          </>
+        );
+      case 'configuracoes/notificacoes':
+        return <ConfigNotificacoes />;
+      case 'configuracoes/auditoria':
+        return <ConfigAuditoria />;
       case 'responsaveis/pendencias':
         return <Governanca perfis={perfis} meuId={usuario.id} />;
-      case 'configuracoes/areas':
-        return <Areas />;
-      case 'configuracoes/administracao':
-        return <Administracao meuId={usuario.id} />;
       case 'pesquisa/':
         return <Pesquisa />;
       default:
@@ -120,7 +149,7 @@ export function App() {
   return (
     <div className="app">
       <aside id="menu-principal" className={menuAberto ? 'lateral aberto' : 'lateral'}>
-        <a className="marca" href={`#/${INICIAL}`}>
+        <a className="marca" href={`#/${inicial}`}>
           <span>J. Mendes</span>
           <strong>DataMap</strong>
         </a>
@@ -145,7 +174,7 @@ export function App() {
             Menu
           </button>
           <nav className="trilha" aria-label="Você está em">
-            <a href={`#/${INICIAL}`}>
+            <a href={`#/${inicial}`}>
               <Icone nome="inicio" tamanho={18} /> DataMap
             </a>
             {pagina && (
@@ -179,6 +208,7 @@ export function App() {
           <div className="sessao">
             {estado === 'logado' && usuario && (
               <>
+                <Sino />
                 <span className="avatar" title={usuario.nome} aria-hidden="true">
                   {iniciais(usuario.nome)}
                 </span>
@@ -212,7 +242,7 @@ export function App() {
             <>
               <h1>Página não encontrada</h1>
               <p>
-                Volte à <a href={`#/${INICIAL}`}>Visão geral</a>.
+                Volte à <a href={`#/${inicial}`}>página inicial</a>.
               </p>
             </>
           ) : (

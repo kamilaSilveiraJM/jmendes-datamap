@@ -95,12 +95,12 @@ describe('dados: edição, consulta e pendências', () => {
   it('pendências para submissão: Dono, Curador, criticidade e LGPD', async () => {
     const { json } = await criar();
     const pend = async () => (await amb.chamar('GET', `/dados/${json.id}/pendencias`, undefined, 'leitor')).json.pendencias;
-    expect(await pend()).toEqual(['dono', 'curador', 'criticidade', 'lgpd']);
+    expect(await pend()).toEqual(['dono', 'curador', 'criticidade', 'lgpd', 'fonte']);
     await amb.chamar('PUT', `/dados/${json.id}`, novo({ criticidade: 'ALTA', lgpd: 'PESSOAL' }));
     amb.db.sql.exec(
       `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'DADO', '${json.id}', id, 'DONO' FROM pessoa WHERE entra_oid = 'admin'`,
     );
-    expect(await pend()).toEqual(['curador']);
+    expect(await pend()).toEqual(['curador', 'fonte']);
   });
 
   it('LGPD deixa de ser exigida se o parâmetro estiver desligado (AV-05)', async () => {
