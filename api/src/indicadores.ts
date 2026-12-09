@@ -91,6 +91,25 @@ export async function pendenciasIndicador(db: D1Database, id: string): Promise<s
   return faltam;
 }
 
+/** Inclusão em Rascunho: usada pelo POST e pela importação Excel (Etapa 12, #28). */
+export const inclusaoIndicador = {
+  /** Valida os campos, a permissão na área e o nome livre; erro vira ErroValidacao. */
+  async validar(db: D1Database, usuario: Usuario, b: Record<string, unknown>) {
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    await nomeLivre(db, campos.area_id, campos.nome);
+    return campos;
+  },
+  comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
+    db
+      .prepare(
+        'INSERT INTO indicador (id, nome, area_id, descricao, objetivo, formula, criticidade, frequencia, freq_recertificacao, relatorio_origem_id, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      )
+      .bind(id, campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, autor, autor),
+    auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
+  ],
+};
+
 export function rotasIndicadores() {
   const r = new Hono<AppEnv>();
   r.onError(tratarErro);
@@ -149,18 +168,9 @@ export function rotasIndicadores() {
   r.post('/', async (c) => {
     const db = c.env.DB;
     const usuario = c.get('usuario');
-    const campos = await lerCampos(db, await corpo(c.req.raw));
-    if (!podeEscrever(usuario, campos.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
-    await nomeLivre(db, campos.area_id, campos.nome);
+    const campos = await inclusaoIndicador.validar(db, usuario, await corpo(c.req.raw));
     const id = crypto.randomUUID();
-    await db.batch([
-      db
-        .prepare(
-          'INSERT INTO indicador (id, nome, area_id, descricao, objetivo, formula, criticidade, frequencia, freq_recertificacao, relatorio_origem_id, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        )
-        .bind(id, campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, usuario.id, usuario.id),
-      auditar(db, usuario.id, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
-    ]);
+    await db.batch(inclusaoIndicador.comandos(db, usuario.id, id, campos));
     return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(id).first(), 201);
   });
 

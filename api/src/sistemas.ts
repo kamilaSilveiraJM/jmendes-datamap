@@ -21,7 +21,7 @@ const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 /** Campo do corpo → lista controlada que o valida. */
-const CLASSIFICACAO = {
+export const CLASSIFICACAO = {
   categoria: 'categoria_sistema',
   criticidade: 'criticidade',
   ciclo_vida: 'ciclo_vida',
@@ -74,6 +74,23 @@ export async function sistemaParaEscrita(db: D1Database, usuario: Usuario, id: s
   return s;
 }
 
+/** Inclusão em Rascunho: usada pelo POST e pela importação Excel (Etapa 12, #28). */
+export const inclusaoSistema = {
+  /** Valida os campos, a permissão na área e o nome livre; erro vira ErroValidacao. */
+  async validar(db: D1Database, usuario: Usuario, b: Record<string, unknown>) {
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    await nomeLivre(db, campos.area_id, campos.nome);
+    return campos;
+  },
+  comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
+    db
+      .prepare(`INSERT INTO sistema (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
+    auditar(db, autor, 'INCLUSAO', 'SISTEMA', id, null, { id, ...campos, status: 'RASCUNHO' }),
+  ],
+};
+
 export function rotasSistemas() {
   const r = new Hono<AppEnv>();
   r.onError(tratarErro);
@@ -117,16 +134,9 @@ export function rotasSistemas() {
   r.post('/', async (c) => {
     const db = c.env.DB;
     const usuario = c.get('usuario');
-    const campos = await lerCampos(db, await corpo(c.req.raw));
-    if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    await nomeLivre(db, campos.area_id, campos.nome);
+    const campos = await inclusaoSistema.validar(db, usuario, await corpo(c.req.raw));
     const id = crypto.randomUUID();
-    await db.batch([
-      db
-        .prepare(`INSERT INTO sistema (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
-        .bind(id, ...COLUNAS.map((k) => campos[k]), usuario.id, usuario.id),
-      auditar(db, usuario.id, 'INCLUSAO', 'SISTEMA', id, null, { id, ...campos, status: 'RASCUNHO' }),
-    ]);
+    await db.batch(inclusaoSistema.comandos(db, usuario.id, id, campos));
     return c.json(await buscar(db, id), 201);
   });
 

@@ -22,7 +22,7 @@ const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 /** Campo do corpo → lista controlada que o valida. */
-const CLASSIFICACAO = {
+export const CLASSIFICACAO = {
   frequencia_atualizacao: 'frequencia',
   criticidade: 'criticidade',
   lgpd: 'lgpd',
@@ -90,6 +90,23 @@ export async function pendenciasDado(db: D1Database, id: string): Promise<string
   }
   return faltam;
 }
+
+/** Inclusão em Rascunho: usada pelo POST e pela importação Excel (Etapa 12, #28). */
+export const inclusaoDado = {
+  /** Valida os campos, a permissão na área e o nome livre; erro vira ErroValidacao. */
+  async validar(db: D1Database, usuario: Usuario, b: Record<string, unknown>) {
+    const campos = await lerCampos(db, b);
+    if (!podeEscrever(usuario, campos.area_id)) throw negado();
+    await nomeLivre(db, campos.area_id, campos.nome);
+    return campos;
+  },
+  comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
+    db
+      .prepare(`INSERT INTO dado (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
+    auditar(db, autor, 'INCLUSAO', 'DADO', id, null, { id, ...campos, status: 'RASCUNHO' }),
+  ],
+};
 
 export function rotasDados() {
   const r = new Hono<AppEnv>();
@@ -193,16 +210,9 @@ export function rotasDados() {
   r.post('/', async (c) => {
     const db = c.env.DB;
     const usuario = c.get('usuario');
-    const campos = await lerCampos(db, await corpo(c.req.raw));
-    if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    await nomeLivre(db, campos.area_id, campos.nome);
+    const campos = await inclusaoDado.validar(db, usuario, await corpo(c.req.raw));
     const id = crypto.randomUUID();
-    await db.batch([
-      db
-        .prepare(`INSERT INTO dado (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
-        .bind(id, ...COLUNAS.map((k) => campos[k]), usuario.id, usuario.id),
-      auditar(db, usuario.id, 'INCLUSAO', 'DADO', id, null, { id, ...campos, status: 'RASCUNHO' }),
-    ]);
+    await db.batch(inclusaoDado.comandos(db, usuario.id, id, campos));
     return c.json(await buscar(db, id), 201);
   });
 

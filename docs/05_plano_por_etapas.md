@@ -115,6 +115,7 @@ Decisões da reformulação (08/12/2026):
 
 ### Etapa 12 — Importação Excel (#28)
 - Só após os campos estarem estáveis e validados. Template por módulo, pré-validação, relatório de duplicidades, confirmação.
+- Entregue (com AV-20 ainda em validação; tudo entra como Rascunho): Configurações > Importação Excel; modelo .xlsx gerado no navegador (uma aba por tipo, Vínculos, Listas e Instruções); leitura no navegador, sem guardar o arquivo; `GET /api/v1/importacao/modelo`, `POST /api/v1/importacao/validar` (pré-validação e duplicidades) e `POST /api/v1/importacao/confirmar` (grava tudo num único batch, auditoria IMPORTACAO). Mesmas regras do cadastro pela tela. Limite de 500 linhas e 5 MB. Responsáveis ficam fora do modelo (seguem pela tela). Sem migration.
 
 ### Etapa 13 — Fechamento do MVP
 - Revisão de segurança e privacidade (#43), manual completo (#45), workshop de validação com o RH (`04_pauta_workshop_validacao.md`).
