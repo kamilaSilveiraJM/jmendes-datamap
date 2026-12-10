@@ -69,7 +69,7 @@ export function rotasPesquisa() {
     const db = c.env.DB;
     const tipo = c.req.param('tipo');
     const id = c.req.param('id');
-    const tabela = TABELA[tipo];
+    const tabela = Object.hasOwn(TABELA, tipo) ? TABELA[tipo] : undefined;
     if (!tabela) throw invalido('tipo_invalido');
     const ativo = await db
       .prepare(`SELECT t.*, a.nome AS area_nome FROM ${tabela} t LEFT JOIN area a ON a.id = t.area_id WHERE t.id = ?`)

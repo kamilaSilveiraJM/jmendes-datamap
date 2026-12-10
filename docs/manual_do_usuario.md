@@ -1,6 +1,7 @@
 # Manual do usuário — J. Mendes DataMap
 
-> **Versão 0.13 (09/12/2026, Etapa 12: Importação Excel).** Cobre as funcionalidades já entregues no MVP. As telas marcadas como *Em breve* entram neste manual a cada entrega.
+> **Versão 1.0 — MVP (09/12/2026, Etapa 13: Fechamento do MVP).** Cobre todas as funcionalidades do MVP. Itens das versões seguintes estão na seção 15.
+> Para começar rápido, leia a seção **2.1 Primeiros passos**.
 > As imagens estão indicadas por **[Imagem: …]** e serão capturadas depois, só com dados fictícios.
 
 ## 1. O que é o DataMap
@@ -10,6 +11,16 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 > 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
 > Não escreva nomes de pessoas, CPF, salários ou qualquer dado pessoal em nomes, descrições ou comentários.
 
+**Certo e errado no cadastro**
+| ✅ Escreva assim | ❌ Nunca assim |
+|---|---|
+| Dado: *Salário base* — "Valor do salário contratual, por colaborador" | "Salário do João: R$ 8.500" |
+| Planilha: localização `https://…/Controle de férias.xlsx` | Colar o conteúdo da planilha na descrição |
+| Classificação LGPD: *Dado pessoal* | Exemplos reais de CPF, matrícula ou endereço |
+| Consumidor: área *Financeiro* ou equipe *Folha* | Lista de pessoas que recebem o relatório |
+
+Se perceber um dado pessoal cadastrado por engano, edite o item (ou peça ao Curador) e avise a Segurança e Privacidade.
+
 ## 2. Acesso
 1. Abra o endereço do DataMap informado pela equipe do projeto.
 2. Clique em **Entrar** e use a sua conta corporativa Microsoft (a mesma do e-mail e do Teams).
@@ -17,6 +28,25 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 4. Para sair, clique em **Sair**.
 
 **[Imagem: tela inicial com o botão Entrar]**
+
+### 2.1 Primeiros passos (guia rápido)
+Para quem vai cadastrar pela primeira vez (Curador, Dono ou Entrevistador). Não é preciso conhecimento técnico.
+1. **Confira o seu perfil:** se você não vê botões como **Nova informação**, o seu perfil é só *Consulta*: peça ao Administrador o perfil da sua área.
+2. **Pesquise antes de cadastrar:** use a caixa de pesquisa do topo. Se o item já existe, complete-o em vez de criar outro.
+3. **Cadastre o mínimo:** nome e área bastam para criar o Rascunho. Os demais campos podem ser completados depois.
+4. **Ligue as peças:** a informação usa dados; o dado vem de um sistema ou de uma planilha (a fonte).
+5. **Defina os responsáveis:** Dono (aprova) e Curador (mantém e submete).
+6. **Submeta:** no painel **Fluxo**, o aviso *"Falta para submeter: …"* diz o que ainda falta. Com tudo preenchido, o Curador clica em **Submeter**.
+7. **Acompanhe:** o **sino** no topo mostra o que espera por você (aprovações, devoluções e revisões a vencer).
+8. **Muitos itens de uma vez?** Use a **Importação Excel** (seção 13.1).
+
+| Para… | Vá em |
+|---|---|
+| Cadastrar um indicador ou resultado | Informações › Informações (seção 6) |
+| Cadastrar um dado usado no cálculo | Informações › Dados (seção 7) |
+| Cadastrar sistema, planilha ou dashboard | Fontes de dados (seções 7.1 a 7.3) |
+| Ver de onde vem uma informação | Mapa de informações (seção 10.3) |
+| Aprovar ou devolver | Visão geral › Minha fila de aprovação, ou o sino (seção 9) |
 
 ## 3. Perfis: o que cada um pode fazer
 | Perfil | Vale para | Pode |
@@ -41,7 +71,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
 | Responsáveis | Itens sem Dono, visão por pessoa e fila de aprovação | Disponível |
 | Consumidores | Quem usa cada informação e para quê (seção 10.1) | Disponível |
-| Configurações | Abas **Geral**, **Cadastros auxiliares**, **Perfis e permissões**, **Notificações** e **Auditoria** (só Cadastros auxiliares para quem não é Administrador) | Disponível |
+| Configurações | Abas **Geral**, **Cadastros auxiliares**, **Importação Excel**, **Perfis e permissões**, **Notificações** e **Auditoria** (quem não é Administrador vê Cadastros auxiliares e Importação Excel) | Disponível |
 
 Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
 
@@ -92,7 +122,7 @@ Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O de
 
 **‹ Voltar para informações** retorna à lista.
 
-**Para submeter uma informação é preciso:** um responsável, ao menos um dado relacionado e um **Dono** atribuído.
+**Para submeter uma informação é preciso:** um responsável, um **Dono** atribuído e ao menos um dado relacionado. Conforme a configuração do Administrador, também um **Responsável técnico**.
 
 ## 7. Cadastrar um dado
 1. Menu **Informações**, aba **Dados** → **Novo dado**. A lista de dados tem filtros por nome, área, criticidade e LGPD e mostra 10 itens por página.
@@ -101,7 +131,7 @@ Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O de
 4. O botão **Informações** mostra as informações que usam o dado.
 5. O botão **Sistemas** mostra e mantém os sistemas do dado (veja a seção 7.1).
 
-**Para submeter um dado é preciso:** **Dono**, **Curador** e **Criticidade**. A **classificação LGPD** também pode ser exigida, conforme configuração do Administrador.
+**Para submeter um dado é preciso:** **Dono**, **Curador**, **Criticidade** e ao menos uma **fonte** (sistema ou planilha). Conforme a configuração do Administrador, também a **classificação LGPD** e um **Responsável técnico**.
 
 > O nome de uma informação, dado, sistema ou planilha não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
@@ -283,10 +313,30 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 | *Já existe … com esse nome nessa área* | Use outro nome ou procure o item existente na Pesquisa |
 | *Essa pessoa não tem o perfil exigido para o papel nessa área* | Peça ao Administrador o perfil para a pessoa |
 | *Quem submeteu não pode aprovar o mesmo item* | Outro Dono do item deve aprovar |
+| *Falta para submeter: …* | Complete os itens listados (campos, responsáveis ou vínculos) e submeta de novo |
+| *Você não tem permissão de cadastro nesta área* (importação) | Corrija a área na linha ou peça o perfil da área ao Administrador |
+| *Já existe no catálogo com este nome nesta área* (importação) | Remova a linha do arquivo ou complete o item existente pela tela |
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
 
-## 15. Em breve
-Importação por planilha Excel, na ordem do plano de desenvolvimento por etapas. Cada tela no menu indica a etapa prevista.
+## 15. Próximas versões
+O MVP termina aqui. Previstos para as versões seguintes (sujeitos às decisões do workshop de validação):
+- **V1:** classificação e riscos com regras de bloqueio; recertificação com alertas por **e-mail**; exportação da Visão geral (Excel/PDF); consulta de auditoria e exportação completa (backup); filtros, linhagem e análise de impacto no Mapa.
+- **V2:** oportunidades de melhoria (cadastro, prioridade e painel).
+
+## 15.1 Glossário
+| Termo | Significado |
+|---|---|
+| **Informação** | Indicador ou resultado acompanhado pela área (ex.: turnover) |
+| **Dado** | Elemento usado para calcular a informação (ex.: data de desligamento) |
+| **Fonte** | Onde o dado nasce ou fica: sistema, planilha ou dashboard |
+| **Fonte oficial** | O sistema reconhecido como origem confiável de um dado |
+| **Dono** | Quem responde pelo item e aprova as versões |
+| **Curador** | Quem mantém o cadastro e submete para aprovação |
+| **Responsável técnico** | Quem conhece a fonte e ajuda na parte técnica |
+| **Consumidor** | Área ou equipe que usa a informação |
+| **Rascunho / Publicado** | Em preenchimento / versão oficial aprovada |
+| **Revisão periódica** | Confirmação, de tempos em tempos, de que o cadastro publicado continua correto |
+| **Metadado** | Descrição de uma informação (nome, finalidade, onde está), nunca o conteúdo dela |
 
 ## 16. Suporte
 Dúvidas sobre o uso: responsável pelo produto. Problemas de acesso: Administrador do DataMap.

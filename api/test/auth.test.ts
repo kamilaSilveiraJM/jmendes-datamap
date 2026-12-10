@@ -110,6 +110,16 @@ describe('autenticação (Entra ID)', () => {
     const u = (await (await me(await token({ oid: ADMIN_OID }))).json()) as Usuario;
     expect(u.perfis.map((p) => p.perfil)).toEqual(['ADMIN', 'CONSULTA']);
   });
+
+  it('ADMIN_INICIAL_OID não recebe ADMIN de volta depois de removido, se já existe outro ADMIN (#43)', async () => {
+    await me(await token({ oid: ADMIN_OID }));
+    db.sql.exec("INSERT INTO pessoa (id, entra_oid, nome) VALUES ('p9', 'oid-outro', 'Outro')");
+    db.sql.exec("INSERT INTO pessoa_perfil (pessoa_id, perfil, area_id) VALUES ('p9', 'ADMIN', NULL)");
+    db.sql.exec(`DELETE FROM pessoa_perfil WHERE perfil = 'ADMIN' AND pessoa_id = (SELECT id FROM pessoa WHERE entra_oid = '${ADMIN_OID}')`);
+    const u = (await (await me(await token({ oid: ADMIN_OID }))).json()) as Usuario;
+    expect(u.perfis.map((p) => p.perfil)).toEqual(['CONSULTA']);
+    expect(db.sql.prepare("SELECT COUNT(*) n FROM auditoria WHERE tipo_ativo = 'PESSOA_PERFIL'").get()).toEqual({ n: 1 });
+  });
 });
 
 describe('perfis (RBAC)', () => {

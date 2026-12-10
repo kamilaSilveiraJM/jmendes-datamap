@@ -39,7 +39,7 @@ type Ativo = { id: string; nome: string; area_id: string | null; ativo: number }
 
 function lerTipo(v: unknown): string {
   const tipo = texto(v, 'tipo_ativo', { obrigatorio: true, max: 20 }) as string;
-  if (!TABELA[tipo]) throw invalido('tipo_ativo_invalido');
+  if (!Object.hasOwn(TABELA, tipo)) throw invalido('tipo_ativo_invalido');
   return tipo;
 }
 

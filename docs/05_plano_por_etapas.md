@@ -120,6 +120,7 @@ Decisões da reformulação (08/12/2026):
 ### Etapa 13 — Fechamento do MVP
 - Revisão de segurança e privacidade (#43), manual completo (#45), workshop de validação com o RH (`04_pauta_workshop_validacao.md`).
 - **Gate MVP:** aceite formal antes de iniciar V1. Pendente: AV-23 (aprovação corporativa do Cloudflare).
+- Entregue: revisão técnica de segurança e privacidade (`docs/06_revisao_seguranca.md`) com correções: ADMIN inicial só no bootstrap e auditado; cabeçalhos de segurança na API e no front (CSP, `frame-ancestors`, `no-store`); vínculos na importação com a mesma regra das rotas; endurecimento do leitor Excel; `fflate` 0.8.4 (0 vulnerabilidades nas dependências de produção). Manual v1.0 (guia rápido, privacidade, glossário) e pauta do workshop atualizados. Decisões de acesso e o aceite do Cloudflare ficam para o workshop.
 
 ### Etapas V1 (após o Gate MVP, mesma regra de avanço)
 | Etapa | Módulo | Issue | Decisão pendente |

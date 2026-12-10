@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { type JWTPayload, type JWTVerifyGetKey, createRemoteJWKSet, jwtVerify } from 'jose';
 import type { AppEnv, Perfil, PerfilAtribuido, Usuario } from './tipos';
+import { auditar } from './validacao';
 
 /** Escopo delegado exposto pelo registro do app no Entra (api://<client-id>/acesso). */
 export const ESCOPO_API = 'acesso';
@@ -139,13 +140,14 @@ export async function provisionar(
   }
   if (!pessoa.ativo) return null;
 
-  if (adminInicialOid && oid === adminInicialOid) {
-    await db
-      .prepare(
-        "INSERT INTO pessoa_perfil (pessoa_id, perfil, area_id) SELECT ?, 'ADMIN', NULL WHERE NOT EXISTS (SELECT 1 FROM pessoa_perfil WHERE pessoa_id = ? AND perfil = 'ADMIN' AND area_id IS NULL)",
-      )
-      .bind(pessoa.id, pessoa.id)
-      .run();
+  // Bootstrap (#43): só enquanto não existe nenhum ADMIN no sistema. Depois disso, uma remoção do ADMIN
+  // feita na tela vale (não volta sozinha) e a concessão inicial fica na auditoria.
+  if (adminInicialOid && oid === adminInicialOid && !(await db.prepare("SELECT 1 FROM pessoa_perfil WHERE perfil = 'ADMIN'").first())) {
+    const vinculo = { pessoa_id: pessoa.id, perfil: 'ADMIN', area_id: null, origem: 'admin_inicial' };
+    await db.batch([
+      db.prepare("INSERT INTO pessoa_perfil (pessoa_id, perfil, area_id) VALUES (?, 'ADMIN', NULL)").bind(pessoa.id),
+      auditar(db, pessoa.id, 'INCLUSAO', 'PESSOA_PERFIL', pessoa.id, null, vinculo),
+    ]);
   }
 
   const { results } = await db

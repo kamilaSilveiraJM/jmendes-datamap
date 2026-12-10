@@ -251,7 +251,7 @@ export function rotasWorkflow() {
     const u = c.get('usuario');
     const tipo = lerTipo(c.req.param('tipo'));
     const acao = c.req.param('acao') as Acao;
-    const regra = ACOES[acao];
+    const regra = Object.hasOwn(ACOES, acao) ? ACOES[acao] : undefined;
     if (!regra) throw naoEncontrado();
     const tabela = tipo.toLowerCase();
     const item = await db.prepare(`SELECT * FROM ${tabela} WHERE id = ?`).bind(c.req.param('id')).first<Item>();
