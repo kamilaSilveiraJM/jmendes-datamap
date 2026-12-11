@@ -46,14 +46,15 @@ para outros locais.
    mais. Depois, guardar o `.pfx` onde a TI indicar e removê-lo da pasta e do OneDrive.
 2. Baixar o Caddy **do site oficial** (caddyserver.com / GitHub `caddyserver/caddy`), conferir o checksum
    publicado e salvar como `C:\DataMap\caddy.exe`.
-3. Criar `api\.dev.vars` (não versionado):
+3. Criar `C:\DataMap\api.vars` (fora do repositório; o `api\.dev.vars` continua sendo o de desenvolvimento):
    ```
    CORS_ORIGIN=https://datamap.jmendes.com.br
    ENTRA_TENANT_ID=<da TI>
    ENTRA_CLIENT_ID=<da TI>
    ADMIN_INICIAL_OID=<oid do primeiro admin>
    ```
-   Não definir `AUTH_SIMULADO`.
+   O `iniciar-api.ps1` passa cada linha como `--var` (precedência sobre o `.dev.vars`) e força
+   `AUTH_SIMULADO=0`. Enquanto `ENTRA_*` estiverem vazios, as rotas protegidas respondem 503.
 4. Instalar dependências, aplicar migrações locais e compilar o front:
    ```powershell
    npm ci
