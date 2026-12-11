@@ -21,6 +21,7 @@ import { rotasFontes } from './fontes';
 import { rotasEquipes } from './equipes';
 import { rotasConsumidores } from './consumidores';
 import { rotasMapa } from './mapa';
+import { rotasConta, rotasLogin } from './senha';
 import type { AppEnv } from './tipos';
 
 export type { AppEnv } from './tipos';
@@ -75,6 +76,14 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
     );
   });
 
+  // Qual login o front deve mostrar. Ordem igual à do middleware autenticar().
+  app.get('/api/v1/auth/modo', (c) => {
+    const e = c.env;
+    const modo = simuladoPermitido(c) ? 'simulado' : e.AUTH_SENHA === '1' ? 'senha' : e.ENTRA_TENANT_ID && e.ENTRA_CLIENT_ID ? 'entra' : 'nenhum';
+    return c.json({ modo });
+  });
+  app.route('/api/v1/auth', rotasLogin());
+
   // Login simulado (dev local): lista os usuários fictícios para o seletor do front. 404 fora do modo local.
   app.get('/api/v1/simulado/usuarios', async (c) => {
     if (!simuladoPermitido(c)) return c.json({ erro: 'nao_encontrado' }, 404);
@@ -92,6 +101,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   const v1 = new Hono<AppEnv>();
   v1.use('*', autenticar(opts));
   v1.get('/me', (c) => c.json(c.get('usuario')));
+  v1.route('/conta', rotasConta());
   // Parâmetros sem dado sensível que toda tela precisa (nome do produto, página inicial).
   v1.get('/config', async (c) => {
     const p = await lerParametros(c.env.DB);

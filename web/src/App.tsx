@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
+import { type ModoLogin, type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
 import { Importacao } from './Importacao';
+import { LoginSenha, TrocarSenha } from './Login';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
 import { Sino } from './Sino';
 import { Areas } from './Areas';
@@ -21,7 +22,7 @@ import { Sistemas } from './Sistemas';
 import { Fontes } from './Fontes';
 import { VisaoGeral } from './VisaoGeral';
 
-type Usuario = { id: string; nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[] };
+type Usuario = { id: string; nome: string; email: string | null; perfis: { perfil: string; area_id: string | null }[]; trocar_senha?: boolean };
 
 /** Iniciais para o avatar do topo (só o nome já exibido; nada além). */
 const iniciais = (nome: string) =>
@@ -37,6 +38,8 @@ export function App() {
   const [estado, setEstado] = useState<'carregando' | 'anonimo' | 'logado' | 'erro'>('carregando');
   const [menuAberto, setMenuAberto] = useState(false);
   const [simulados, setSimulados] = useState<UsuarioSimulado[] | null>(null);
+  const [modo, setModo] = useState<ModoLogin>('nenhum');
+  const [trocando, setTrocando] = useState(false);
   const [busca, setBusca] = useState('');
   const rota = useRota();
   const abaPedida = useParametroRota('aba');
@@ -45,8 +48,9 @@ export function App() {
 
   useEffect(() => {
     iniciarAuth()
-      .then(async ({ logado, simulados }) => {
+      .then(async ({ logado, simulados, modo }) => {
         setSimulados(simulados);
+        setModo(modo);
         if (!logado) return setEstado('anonimo');
         setUsuario(await apiAutenticada<Usuario>('/api/v1/me'));
         // Página inicial definida pelo Admin (Configurações > Geral); só vale quando nenhuma tela foi pedida no endereço.
@@ -77,15 +81,18 @@ export function App() {
 
   const conteudo = () => {
     if (!usuario) {
+      if (estado === 'anonimo' && modo === 'senha') return <LoginSenha />;
       return (
         <section className="bloco">
           {estado === 'carregando' && <p>Carregando…</p>}
           {estado === 'erro' && <p>Não foi possível concluir o login. Tente novamente.</p>}
-          {estado === 'anonimo' && <p>Entre com sua conta corporativa para acessar o catálogo.</p>}
-          {estado === 'anonimo' && !authConfigurado && !simulados && <p>Login corporativo ainda não configurado (registro no Entra ID pendente).</p>}
+          {estado === 'anonimo' && modo !== 'senha' && <p>Entre com sua conta corporativa para acessar o catálogo.</p>}
+          {estado === 'anonimo' && modo === 'nenhum' && !authConfigurado && !simulados && <p>Login ainda não configurado.</p>}
         </section>
       );
     }
+    if (usuario.trocar_senha) return <TrocarSenha obrigatoria />;
+    if (trocando) return <TrocarSenha obrigatoria={false} fechar={() => setTrocando(false)} />;
     const perfis = usuario.perfis;
     switch (`${rota}/${aba?.id ?? ''}`) {
       case 'visao-geral/':
@@ -198,7 +205,7 @@ export function App() {
               Login simulado (dev)
             </span>
           )}
-          {estado === 'logado' && (
+          {estado === 'logado' && !usuario?.trocar_senha && (
             <search className="busca-topo">
               <form onSubmit={pesquisar}>
                 <input type="search" aria-label="Pesquisar em todo o catálogo" placeholder="Pesquisar informação, dado, fonte…" value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -211,11 +218,16 @@ export function App() {
           <div className="sessao">
             {estado === 'logado' && usuario && (
               <>
-                <Sino />
+                {!usuario.trocar_senha && <Sino />}
                 <span className="avatar" title={usuario.nome} aria-hidden="true">
                   {iniciais(usuario.nome)}
                 </span>
                 <span className="nome">{usuario.nome}</span>
+                {modo === 'senha' && !usuario.trocar_senha && (
+                  <button type="button" className="neutro" onClick={() => setTrocando(true)}>
+                    Trocar senha
+                  </button>
+                )}
                 <button type="button" className="neutro" onClick={() => sair()}>
                   Sair
                 </button>

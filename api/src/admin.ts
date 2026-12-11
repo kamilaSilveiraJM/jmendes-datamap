@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { exigirPerfil } from './auth';
 import { rotasConfig } from './config';
+import { rotaSenhaProvisoria } from './senha';
 import { EMAIL, auditar, chaveNome, conflito, corpo, invalido, naoEncontrado, texto, tratarErro } from './validacao';
 import { type AppEnv, PERFIS, type Perfil } from './tipos';
 import { mudancas } from './workflow';
@@ -55,6 +56,7 @@ export function rotasAdmin() {
   r.onError(tratarErro);
 
   r.route('/', rotasConfig());
+  r.route('/', rotaSenhaProvisoria());
 
   // ===== Áreas e gerências =====
   r.get('/areas', async (c) => {
@@ -143,12 +145,14 @@ export function rotasAdmin() {
   r.get('/pessoas', async (c) => {
     const db = c.env.DB;
     const pessoas = await db
-      .prepare('SELECT id, nome, email, cargo, area_id, ativo, entra_oid IS NOT NULL AS acessou FROM pessoa ORDER BY nome COLLATE NOCASE')
+      .prepare(`SELECT id, nome, email, cargo, area_id, ativo, entra_oid IS NOT NULL AS acessou,
+              EXISTS (SELECT 1 FROM credencial WHERE pessoa_id = pessoa.id) AS tem_senha
+         FROM pessoa ORDER BY nome COLLATE NOCASE`)
       .all<Record<string, unknown>>();
     const perfis = await db.prepare('SELECT pessoa_id, perfil, area_id FROM pessoa_perfil ORDER BY perfil').all<Record<string, unknown>>();
     const porPessoa = new Map<unknown, { perfil: unknown; area_id: unknown }[]>();
     for (const p of perfis.results) porPessoa.set(p.pessoa_id, [...(porPessoa.get(p.pessoa_id) ?? []), { perfil: p.perfil, area_id: p.area_id }]);
-    return c.json(pessoas.results.map((p) => ({ ...p, acessou: Boolean(p.acessou), perfis: porPessoa.get(p.id) ?? [] })));
+    return c.json(pessoas.results.map((p) => ({ ...p, acessou: Boolean(p.acessou), tem_senha: Boolean(p.tem_senha), perfis: porPessoa.get(p.id) ?? [] })));
   });
 
   // Pré-cadastro pelo e-mail corporativo: o oid é vinculado no primeiro login (auth.provisionar).

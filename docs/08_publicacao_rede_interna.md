@@ -49,19 +49,26 @@ para outros locais.
 3. Criar `C:\DataMap\api.vars` (fora do repositório; o `api\.dev.vars` continua sendo o de desenvolvimento):
    ```
    CORS_ORIGIN=https://datamap.jmendes.com.br
-   ENTRA_TENANT_ID=<da TI>
-   ENTRA_CLIENT_ID=<da TI>
-   ADMIN_INICIAL_OID=<oid do primeiro admin>
+   AUTH_SENHA=1
    ```
+   `AUTH_SENHA=1` liga o login por e-mail e senha (modo atual; o Entra ID está descartado por enquanto, ver
+   [Login por senha](#login-por-senha)). Para voltar ao Entra ID no futuro: remover `AUTH_SENHA` e preencher
+   `ENTRA_TENANT_ID`, `ENTRA_CLIENT_ID` e `ADMIN_INICIAL_OID`.
    O `iniciar-api.ps1` passa cada linha como `--var` (precedência sobre o `.dev.vars`) e força
-   `AUTH_SIMULADO=0`. Enquanto `ENTRA_*` estiverem vazios, as rotas protegidas respondem 503.
+   `AUTH_SIMULADO=0`.
 4. Instalar dependências, aplicar migrações locais e compilar o front:
    ```powershell
    npm ci
    npm run db:migrate:local
    npm run build -w web
    ```
-5. Em PowerShell **como Administrador**:
+5. Criar o primeiro Administrador (na pasta do repositório, com a API parada ou não). A senha provisória
+   aparece uma única vez no terminal; a troca é obrigatória no primeiro acesso:
+   ```powershell
+   node scripts/senha/definir_senha.mts --email <e-mail corporativo> --nome "<Nome>" --admin
+   ```
+   Depois, o Admin gera a senha das demais pessoas em **Configurações > Perfis e permissões > Gerenciar**.
+6. Em PowerShell **como Administrador**:
    ```powershell
    .\deploy\interno\instalar-servicos.ps1
    ```
@@ -80,7 +87,7 @@ Invoke-WebRequest https://datamap.jmendes.com.br/api/v1/health -UseBasicParsing
 ```
 
 Depois abrir `https://datamap.jmendes.com.br` no navegador: sem alerta de certificado, login pelo Entra ID
-e uma tela que consulta a API. Logs em `C:\DataMap\logs` (`api.log`, `caddy-acesso.log`).
+(tela "Entrar" com e-mail e senha) e uma tela que consulta a API. Logs em `C:\DataMap\logs` (`api.log`, `caddy-acesso.log`).
 
 ## 4. Operação
 
@@ -90,6 +97,23 @@ e uma tela que consulta a API. Logs em `C:\DataMap\logs` (`api.log`, `caddy-aces
 - **Renovação do certificado** (vence em 04/06/2027): rodar o `converter-pfx.ps1` com o novo `.pfx` e reiniciar `DataMap-Caddy`.
 - **Desligar**: `Disable-ScheduledTask DataMap-API, DataMap-Caddy` e parar as tarefas.
 
+## Login por senha
+
+Enquanto o Entra ID não é usado, o DataMap tem login próprio (`AUTH_SENHA=1`):
+
+- **Quem entra**: só pessoas pré-cadastradas e ativas, com senha gerada pelo Admin (ou pelo script, no caso do
+  primeiro Admin). Não há cadastro automático.
+- **Senha**: provisória de 14 caracteres, exibida uma vez; troca obrigatória no primeiro acesso. Nova senha com
+  no mínimo 10 caracteres, letras e números. O banco guarda só o hash (PBKDF2-SHA256, 100 mil iterações, sal
+  por pessoa).
+- **Sessão**: token aleatório guardado no `sessionStorage` (some ao fechar a aba), válido por 8 horas. O banco
+  guarda só o hash do token. Sair encerra a sessão na API.
+- **Bloqueio**: 5 senhas erradas seguidas bloqueiam a conta por 15 minutos. A mensagem de erro é a mesma para
+  e-mail inexistente e senha errada.
+- **Esqueceu a senha**: o Admin gera uma nova senha provisória; as sessões abertas da pessoa são encerradas.
+- **Auditoria**: geração e troca de senha ficam na auditoria (tipo `CREDENCIAL`), sem a senha ou o hash.
+  Tentativas de login não são registradas na auditoria nesta versão.
+
 ## Riscos e mitigação
 
 | Risco | Mitigação |
@@ -97,4 +121,5 @@ e uma tela que consulta a API. Logs em `C:\DataMap\logs` (`api.log`, `caddy-aces
 | Máquina desligada/reiniciada/fora da rede → sistema indisponível | Tarefas sobem com o Windows; combinar janela de atualizações; não usar notebook que sai da rede |
 | Dados (LGPD) em disco de estação | BitLocker, backup diário, acesso restrito ao perfil do Windows |
 | `wrangler dev` é modo de desenvolvimento | Aceito como provisório; migrar ao ambiente definitivo após o Gate MVP |
+| Senha própria é mais fraca que o login corporativo (sem MFA, sem desligamento automático de quem sai da empresa) | Bloqueio por tentativas, senha mínima, só pessoas pré-cadastradas; o Admin inativa quem sai; voltar ao Entra ID quando o registro for liberado |
 | Certificado expirado | Registrar a data de validade e responsável pela renovação |
