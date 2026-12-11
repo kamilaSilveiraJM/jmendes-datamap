@@ -4,7 +4,7 @@
 #   DATAMAP_WEB_DIST pasta do front compilado (web/dist do repositório)
 
 {
-	# Sem ACME: o certificado vem da CA interna da TI.
+	# Sem ACME: certificado curinga *.jmendes.com.br (GlobalSign), fornecido pela TI.
 	auto_https disable_certs
 }
 
