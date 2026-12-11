@@ -9,7 +9,7 @@
 Navegador (rede interna)
    │  https://datamap.jmendes.com.br  (DNS interno → IP desta máquina)
    ▼
-Caddy :443  (certificado da CA interna; :80 só redireciona)
+Caddy :443  (certificado curinga *.jmendes.com.br; :80 só redireciona)
    ├── /api/*  → wrangler dev em 127.0.0.1:8787  (API + D1 local)
    └── demais  → web/dist  (front compilado, SPA)
 ```
@@ -25,18 +25,25 @@ Arquivos: [deploy/interno/](../deploy/interno/) — `Caddyfile`, `iniciar-api.ps
 |---|---|
 | IP fixo | Reserva de DHCP (ou IP estático) para esta máquina — informar hostname e MAC (`Get-NetAdapter`) |
 | DNS interno | Registro **A** `datamap.jmendes.com.br` → IP reservado, na zona interna (AD DNS). **Não** publicar no DNS externo |
-| Certificado | Emitido pela **CA interna** para `datamap.jmendes.com.br` (SAN), entregue em PEM: `datamap.crt` (com cadeia intermediária) e `datamap.key` |
+| Certificado | Curinga corporativo `*.jmendes.com.br` (GlobalSign AlphaSSL, válido até 04/06/2027), entregue como `.pfx`. Registrar com a TI o uso da chave nesta estação e o responsável pela renovação |
 | Entra ID | No registro do app, acrescentar a URI de redirecionamento (SPA) `https://datamap.jmendes.com.br` e informar `ENTRA_TENANT_ID`/`ENTRA_CLIENT_ID` |
 | Ciência | Estação usada como servidor provisório; BitLocker ativo no disco |
 
-Se a CA entregar `.pfx`, converter (Git Bash):
-`openssl pkcs12 -in datamap.pfx -clcerts -nokeys -out datamap.crt` e
-`openssl pkcs12 -in datamap.pfx -nocerts -nodes -out datamap.key`.
+Por ser um certificado público, os navegadores confiam nele sem instalar nada. O registro `datamap`
+continua **só no DNS interno**. Atenção: a chave do curinga vale para todo `*.jmendes.com.br`; não copiá-la
+para outros locais.
 
 ## 2. Preparar a máquina (uma vez)
 
-1. Criar `C:\DataMap\certs` e copiar `datamap.crt` e `datamap.key`. Restringir acesso à pasta `certs`
-   (somente Administradores e SYSTEM).
+1. Copiar o `.pfx` para `C:\DataMap\certs` e, como Administrador, converter para PEM. O script pede a senha
+   uma vez, gera `datamap.crt` (servidor + cadeia) e `datamap.key`, confere o par, mostra nomes e validade e
+   restringe a pasta a Administradores e SYSTEM:
+   ```powershell
+   .\deploy\interno\converter-pfx.ps1 -Pfx C:\DataMap\certs\jmendes2026.pfx
+   ```
+   No Prompt de Comando (cmd), usar `powershell -NoProfile -ExecutionPolicy Bypass -File <caminho do script>`.
+   Conferir a cadeia: `findstr /c:"BEGIN CERTIFICATE" C:\DataMap\certs\datamap.crt` deve mostrar 2 linhas ou
+   mais. Depois, guardar o `.pfx` onde a TI indicar e removê-lo da pasta e do OneDrive.
 2. Baixar o Caddy **do site oficial** (caddyserver.com / GitHub `caddyserver/caddy`), conferir o checksum
    publicado e salvar como `C:\DataMap\caddy.exe`.
 3. Criar `api\.dev.vars` (não versionado):
@@ -79,7 +86,7 @@ e uma tela que consulta a API. Logs em `C:\DataMap\logs` (`api.log`, `caddy-aces
 - **Atualizar versão**: `git pull`, `npm ci`, `npm run db:migrate:local`, `npm run build -w web`, depois
   `Stop-ScheduledTask DataMap-API; Start-ScheduledTask DataMap-API` (como Administrador).
 - **Backup**: copiar diariamente `api\.wrangler\state` (banco D1 local) para local autorizado pela TI.
-- **Renovação do certificado**: substituir os arquivos em `C:\DataMap\certs` e reiniciar `DataMap-Caddy`.
+- **Renovação do certificado** (vence em 04/06/2027): rodar o `converter-pfx.ps1` com o novo `.pfx` e reiniciar `DataMap-Caddy`.
 - **Desligar**: `Disable-ScheduledTask DataMap-API, DataMap-Caddy` e parar as tarefas.
 
 ## Riscos e mitigação
