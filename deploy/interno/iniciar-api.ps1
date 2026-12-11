@@ -1,5 +1,5 @@
 ﻿# Sobe a API do DataMap só em 127.0.0.1:8787 (acesso externo passa pelo Caddy).
-# A configuração desta instância fica em <DataMapHome>\api.vars (CHAVE=valor por linha: CORS_ORIGIN,
+# A configuração desta instância fica em <DataMapHome>\api.vars (CHAVE=valor por linha: CORS_ORIGIN, AUTH_SENHA,
 # ENTRA_TENANT_ID, ENTRA_CLIENT_ID, ADMIN_INICIAL_OID), fora do repositório. Cada linha vira um --var,
 # que tem precedência sobre o api/.dev.vars de desenvolvimento. O login simulado é sempre desligado.
 param([string]$DataMapHome = 'C:\DataMap')
