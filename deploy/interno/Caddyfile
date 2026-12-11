@@ -1,0 +1,43 @@
+# J. Mendes DataMap — publicação provisória na rede interna (docs/08_publicacao_rede_interna.md)
+# Variáveis de ambiente (definidas pelo instalar-servicos.ps1):
+#   DATAMAP_HOME     pasta de operação (certificados e logs), ex.: C:/DataMap
+#   DATAMAP_WEB_DIST pasta do front compilado (web/dist do repositório)
+
+{
+	# Sem ACME: o certificado vem da CA interna da TI.
+	auto_https disable_certs
+}
+
+datamap.jmendes.com.br {
+	tls {$DATAMAP_HOME}/certs/datamap.crt {$DATAMAP_HOME}/certs/datamap.key
+
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# API (wrangler dev ouvindo só em 127.0.0.1:8787). O Host é repassado sem alteração,
+	# então o login simulado (restrito a localhost) fica desligado por construção.
+	handle /api/* {
+		reverse_proxy 127.0.0.1:8787
+	}
+
+	# Front (SPA): rotas desconhecidas caem no index.html.
+	handle {
+		root * {$DATAMAP_WEB_DIST}
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file {$DATAMAP_HOME}/logs/caddy-acesso.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+	}
+}
