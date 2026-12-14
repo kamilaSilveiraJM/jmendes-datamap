@@ -23,7 +23,7 @@ export const MENU: Pagina[] = [
     rota: 'informacoes',
     titulo: 'Informações',
     icone: 'documento',
-    descricao: 'Gerencie as informações e filtre por responsáveis e consumidores.',
+    descricao: 'Gerencie as informações e filtre por área responsável e consumidores.',
   },
   {
     rota: 'dados',

@@ -28,23 +28,14 @@ describe('lista de informações (Etapa 7)', () => {
     expect((await amb.chamar('GET', '/indicadores?status=PUBLICADO')).status).toBe(400);
   });
 
-  it('filtra por responsável (pessoa ou equipe) e por consumidor equipe, com as opções dos filtros', async () => {
-    amb.db.sql.exec(`INSERT INTO pessoa (id, nome) VALUES ('p-ana', 'Ana');
-      INSERT INTO equipe (id, nome) VALUES ('e-bi', 'Time BI');
-      INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, equipe_id, papel) VALUES
-        ('INDICADOR', 'i1', 'p-ana', NULL, 'DONO'), ('INDICADOR', 'i2', NULL, 'e-bi', 'TECNICO'), ('DADO', 'd1', NULL, 'e-bi', 'TECNICO');
+  it('filtra por consumidor área ou equipe, com as opções do filtro', async () => {
+    amb.db.sql.exec(`INSERT INTO equipe (id, nome) VALUES ('e-bi', 'Time BI');
       INSERT INTO indicador_consumidor (indicador_id, equipe_id) VALUES ('i2', 'e-bi')`);
     const nomes = async (q: string) => (await amb.chamar('GET', `/indicadores?${q}`)).json.map((i: { nome: string }) => i.nome);
-    expect(await nomes('responsavel_pessoa_id=p-ana')).toEqual(['Efetivo']);
-    expect(await nomes('responsavel_equipe_id=e-bi')).toEqual(['Turnover']);
     expect(await nomes('consumidor_equipe_id=e-bi')).toEqual(['Turnover']);
     expect(await nomes('consumidor_area_id=dir')).toEqual(['Efetivo']);
 
     const f = (await amb.chamar('GET', '/indicadores/filtros', undefined, 'leitor')).json;
-    expect(f.responsaveis).toEqual([
-      { tipo: 'PESSOA', id: 'p-ana', nome: 'Ana' },
-      { tipo: 'EQUIPE', id: 'e-bi', nome: 'Time BI' },
-    ]);
     expect(f.consumidores).toEqual([
       { tipo: 'AREA', id: 'dir', nome: 'Diretoria' },
       { tipo: 'EQUIPE', id: 'e-bi', nome: 'Time BI' },

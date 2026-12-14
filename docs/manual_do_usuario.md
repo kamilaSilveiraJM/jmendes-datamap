@@ -66,7 +66,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 | Menu | Para quê | Situação |
 |---|---|---|
 | Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
-| Informações | Lista com filtros por área, **Responsável**, **Consumidor** e status | Disponível |
+| Informações | Lista com filtros por área responsável, **Consumidor** e status | Disponível |
 | Dados | Dados que compõem as informações (antes aba de Informações) | Disponível |
 | Mapa de informações | Rastreabilidade de cada informação (seção 10.3) | Disponível |
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
@@ -254,7 +254,7 @@ O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em q
 
 ## 10. Responsáveis e consumidores
 Desde 14/12/2026 não há mais menus próprios de Responsáveis e Consumidores.
-- **Por responsável ou consumidor:** na lista de **Informações**, use os filtros **Responsável** (pessoa ou equipe, em qualquer papel) e **Consumidor** (área ou equipe/grupo). Para incluir ou alterar, abra a informação e use as seções Responsáveis (seção 8) ou Consumidores (seção 6).
+- **Por área ou consumidor:** na lista de **Informações**, use os filtros **Área responsável** e **Consumidor** (área ou equipe/grupo). Para incluir ou alterar, abra a informação e use as seções Responsáveis (seção 8) ou Consumidores (seção 6).
 - **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
 - **Visão por pessoa** (na **Visão geral**): escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 

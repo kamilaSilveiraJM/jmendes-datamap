@@ -66,19 +66,18 @@ const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsáv
 
 const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', relatorio_origem_id: '', ativo: true };
 type Form = typeof VAZIO & { id?: string };
-type OpcaoFiltro = { tipo: 'PESSOA' | 'EQUIPE' | 'AREA'; id: string; nome: string };
-const FILTRO_VAZIO = { q: '', area_id: '', responsavel: '', consumidor: '', status: '', todos: false };
+type OpcaoFiltro = { tipo: 'EQUIPE' | 'AREA'; id: string; nome: string };
+const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '', status: '', todos: false };
 
 export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Indicador[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [dashboards, setDashboards] = useState<{ id: string; nome: string }[]>([]);
-  // Responsável e consumidor no formato TIPO:id (PESSOA/EQUIPE; AREA/EQUIPE). Podem vir no endereço (#/informacoes?consumidor=EQUIPE:…).
-  const responsavelRota = useParametroRota('responsavel');
+  // Consumidor no formato TIPO:id (AREA/EQUIPE). Pode vir no endereço (#/informacoes?consumidor=EQUIPE:…).
   const consumidorRota = useParametroRota('consumidor');
-  const [filtro, setFiltro] = useState(() => ({ ...FILTRO_VAZIO, responsavel: responsavelRota, consumidor: consumidorRota }));
-  const [opcoesFiltro, setOpcoesFiltro] = useState<{ responsaveis: OpcaoFiltro[]; consumidores: OpcaoFiltro[] }>({ responsaveis: [], consumidores: [] });
+  const [filtro, setFiltro] = useState(() => ({ ...FILTRO_VAZIO, consumidor: consumidorRota }));
+  const [consumidores, setConsumidores] = useState<OpcaoFiltro[]>([]);
   const detalheId = useParametroRota('id'); // #/informacoes?id=… abre o detalhe
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
   const [pendencias, setPendencias] = useState<string[]>([]);
@@ -96,8 +95,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     if (filtro.area_id) q.set('area_id', filtro.area_id);
-    const [tipoResp, idResp] = filtro.responsavel.split(':');
-    if (idResp) q.set(tipoResp === 'EQUIPE' ? 'responsavel_equipe_id' : 'responsavel_pessoa_id', idResp);
     const [tipoCons, idCons] = filtro.consumidor.split(':');
     if (idCons) q.set(tipoCons === 'EQUIPE' ? 'consumidor_equipe_id' : 'consumidor_area_id', idCons);
     if (filtro.status) q.set('status', filtro.status);
@@ -115,13 +112,13 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       apiAutenticada<Area[]>('/api/v1/areas'),
       apiAutenticada<ItemLista[]>('/api/v1/listas'),
       apiAutenticada<{ id: string; nome: string }[]>('/api/v1/dashboards'),
-      apiAutenticada<{ responsaveis: OpcaoFiltro[]; consumidores: OpcaoFiltro[] }>('/api/v1/indicadores/filtros'),
+      apiAutenticada<{ consumidores: OpcaoFiltro[] }>('/api/v1/indicadores/filtros'),
     ])
       .then(([a, l, db, f]) => {
         setAreas(a);
         setItens(l);
         setDashboards(db);
-        setOpcoesFiltro(f);
+        setConsumidores(f.consumidores);
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
@@ -298,22 +295,10 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               </select>
             </label>
             <label>
-              Responsável
-              <select value={filtro.responsavel} onChange={(e) => setFiltro({ ...filtro, responsavel: e.target.value })}>
-                <option value="">Todos</option>
-                {opcoesFiltro.responsaveis.map((o) => (
-                  <option key={`${o.tipo}:${o.id}`} value={`${o.tipo}:${o.id}`}>
-                    {o.nome}
-                    {o.tipo === 'EQUIPE' ? ' (equipe)' : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
               Consumidor
               <select value={filtro.consumidor} onChange={(e) => setFiltro({ ...filtro, consumidor: e.target.value })}>
                 <option value="">Todos</option>
-                {opcoesFiltro.consumidores.map((o) => (
+                {consumidores.map((o) => (
                   <option key={`${o.tipo}:${o.id}`} value={`${o.tipo}:${o.id}`}>
                     {o.nome}
                     {o.tipo === 'EQUIPE' ? ' (equipe/grupo)' : ' (área)'}
