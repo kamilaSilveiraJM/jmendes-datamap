@@ -241,3 +241,5 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .botao-arquivo:focus-within { outline: 2px solid var(--azul-turquesa); outline-offset: 2px; }
 .botao-arquivo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .aviso.ok { display: block; margin: 0 0 12px; }
+.login { max-width: 460px; }
+.login h2 { margin: 0 0 8px; font-size: 1.15rem; }

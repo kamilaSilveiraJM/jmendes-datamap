@@ -1,6 +1,7 @@
 import type { Context, MiddlewareHandler } from 'hono';
 import { type JWTPayload, type JWTVerifyGetKey, createRemoteJWKSet, jwtVerify } from 'jose';
 import type { AppEnv, Perfil, PerfilAtribuido, Usuario } from './tipos';
+import { autenticarSenha } from './senha';
 import { auditar } from './validacao';
 
 /** Escopo delegado exposto pelo registro do app no Entra (api://<client-id>/acesso). */
@@ -36,6 +37,7 @@ const falha = (c: Context<AppEnv>, status: 401 | 403 | 503, erro: Erro) => {
 export function autenticar(opts: { jwks?: JWTVerifyGetKey } = {}): MiddlewareHandler<AppEnv> {
   return async (c, next) => {
     if (c.env.AUTH_SIMULADO === '1') return autenticarSimulado(c, next);
+    if (c.env.AUTH_SENHA === '1') return autenticarSenha(c, next);
     const { ENTRA_TENANT_ID: tenant, ENTRA_CLIENT_ID: cliente } = c.env;
     if (!tenant || !cliente) return falha(c, 503, 'autenticacao_nao_configurada');
 

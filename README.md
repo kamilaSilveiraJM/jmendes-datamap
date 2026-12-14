@@ -42,6 +42,12 @@ npm run dev:web                 # no topo, "Entrar como…" lista os usuários f
   produção do front o seletor não existe (`import.meta.env.DEV`). Só aceita pessoas `simulado-*` já semeadas.
 - Para voltar ao Entra ID local, apague `AUTH_SIMULADO` do `api/.dev.vars`. Para zerar o banco local, apague `api/.wrangler/state`.
 
+### Login por senha (modo atual da rede interna)
+
+Com `AUTH_SENHA=1` a API usa login próprio por e-mail e senha, e o site mostra a tela "Entrar". Primeiro Admin:
+`node scripts/senha/definir_senha.mts --email <e-mail> --nome "<Nome>" --admin` (senha provisória exibida uma vez).
+Detalhes e regras em [docs/08_publicacao_rede_interna.md](docs/08_publicacao_rede_interna.md#login-por-senha).
+
 ## Deploy (Cloudflare)
 - API (Worker): `cd api && npx wrangler deploy` → https://jmendes-datamap-api.kamila-silveira.workers.dev
 - Migrations no D1 remoto: `cd api && npx wrangler d1 migrations apply jmendes-datamap --remote`

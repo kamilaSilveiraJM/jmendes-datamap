@@ -13,6 +13,38 @@ const ESCOPOS = [`api://${CLIENTE}/acesso`];
 
 let msal: PublicClientApplication | null = null;
 
+// ===== Login por e-mail e senha (API com AUTH_SENHA=1) =====
+// O token da sessão fica no sessionStorage: some ao fechar a aba. A API guarda só o hash dele.
+export type ModoLogin = 'simulado' | 'senha' | 'entra' | 'nenhum';
+const CHAVE_SESSAO = 'datamap.sessao';
+let modoSenha = false;
+let tokenSenha: string | null = null;
+
+async function lerModo(): Promise<ModoLogin> {
+  try {
+    const r = await fetch(`${API_URL}/api/v1/auth/modo`);
+    return r.ok ? (await r.json()).modo : 'nenhum';
+  } catch {
+    return 'nenhum';
+  }
+}
+
+/** Entra com e-mail e senha. Lança ErroApi (credenciais_invalidas, conta_bloqueada…) em caso de recusa. */
+export async function entrarSenha(email: string, senha: string): Promise<void> {
+  const r = await fetch(`${API_URL}/api/v1/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, senha }),
+  });
+  const corpo = await r.json().catch(() => null);
+  if (!r.ok) throw new ErroApi(r.status, corpo?.erro ?? `http_${r.status}`);
+  sessionStorage.setItem(CHAVE_SESSAO, corpo.token);
+  window.location.reload();
+}
+
+export const trocarSenha = (atual: string, nova: string) =>
+  apiAutenticada('/api/v1/conta/senha', { metodo: 'POST', corpo: { atual, nova } });
+
 // ===== Login simulado (somente `npm run dev` + API local com AUTH_SIMULADO=1) =====
 // No build de produção import.meta.env.DEV é false e este caminho some do pacote; a API também recusa fora de localhost.
 export type UsuarioSimulado = { oid: string; nome: string; perfis: string | null };
@@ -38,13 +70,19 @@ export function entrarSimulado(oid: string) {
  * Inicializa o login. Em dev com a API em modo simulado, usa o usuário fictício escolhido;
  * senão, MSAL (Entra ID) e conclusão do retorno do login (redirect).
  */
-export async function iniciarAuth(): Promise<{ logado: boolean; simulados: UsuarioSimulado[] | null }> {
+export async function iniciarAuth(): Promise<{ logado: boolean; simulados: UsuarioSimulado[] | null; modo: ModoLogin }> {
   const simulados = await carregarSimulados();
   if (simulados) {
     simulado = sessionStorage.getItem(CHAVE_SIMULADO);
-    return { logado: Boolean(simulado), simulados };
+    return { logado: Boolean(simulado), simulados, modo: 'simulado' };
   }
-  if (!authConfigurado) return { logado: false, simulados: null };
+  const modo = await lerModo();
+  if (modo === 'senha') {
+    modoSenha = true;
+    tokenSenha = sessionStorage.getItem(CHAVE_SESSAO);
+    return { logado: Boolean(tokenSenha), simulados: null, modo };
+  }
+  if (!authConfigurado) return { logado: false, simulados: null, modo };
   msal = new PublicClientApplication({
     auth: {
       clientId: CLIENTE as string,
@@ -59,11 +97,17 @@ export async function iniciarAuth(): Promise<{ logado: boolean; simulados: Usuar
   const retorno = await msal.handleRedirectPromise();
   const conta = retorno?.account ?? msal.getActiveAccount() ?? msal.getAllAccounts()[0] ?? null;
   if (conta) msal.setActiveAccount(conta);
-  return { logado: Boolean(conta), simulados: null };
+  return { logado: Boolean(conta), simulados: null, modo };
 }
 
 export const entrar = () => msal?.loginRedirect({ scopes: ESCOPOS });
-export function sair() {
+export async function sair() {
+  if (modoSenha) {
+    if (tokenSenha) await fetch(`${API_URL}/api/v1/auth/logout`, { method: 'POST', headers: { Authorization: `Bearer ${tokenSenha}` } }).catch(() => null);
+    sessionStorage.removeItem(CHAVE_SESSAO);
+    window.location.reload();
+    return;
+  }
   if (simulado) {
     sessionStorage.removeItem(CHAVE_SIMULADO);
     window.location.reload();
@@ -73,6 +117,10 @@ export function sair() {
 }
 
 async function obterToken(): Promise<string> {
+  if (modoSenha) {
+    if (!tokenSenha) throw new Error('sem_sessao');
+    return tokenSenha;
+  }
   const account = msal?.getActiveAccount();
   if (!msal || !account) throw new Error('sem_sessao');
   try {
@@ -101,6 +149,11 @@ export async function apiAutenticada<T>(caminho: string, opcoes: { metodo?: stri
     body: opcoes.corpo === undefined ? undefined : JSON.stringify(opcoes.corpo),
   });
   if (!r.ok) {
+    // Sessão vencida ou encerrada: volta para a tela de login.
+    if (r.status === 401 && modoSenha && tokenSenha) {
+      sessionStorage.removeItem(CHAVE_SESSAO);
+      window.location.reload();
+    }
     const erro = await r.json().catch(() => null);
     throw new ErroApi(r.status, erro?.erro ?? `http_${r.status}`);
   }

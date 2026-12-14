@@ -17,6 +17,8 @@ export type Usuario = {
   nome: string;
   email: string | null;
   perfis: PerfilAtribuido[];
+  /** Modo senha: a senha provisória ainda precisa ser trocada. */
+  trocar_senha?: boolean;
 };
 
 export type Bindings = {
@@ -31,6 +33,8 @@ export type Bindings = {
   ADMIN_INICIAL_OID?: string;
   /** '1' liga o login simulado de desenvolvimento (só em .dev.vars; recusado fora de localhost). */
   AUTH_SIMULADO?: string;
+  /** '1' liga o login próprio por e-mail e senha (enquanto o Entra ID não é usado). */
+  AUTH_SENHA?: string;
 };
 
 export type AppEnv = { Bindings: Bindings; Variables: { usuario: Usuario } };

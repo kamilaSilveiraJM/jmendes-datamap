@@ -13,6 +13,7 @@ type Pessoa = {
   area_id: string | null;
   ativo: number;
   acessou: boolean;
+  tem_senha?: boolean;
   perfis: Vinculo[];
 };
 
@@ -41,6 +42,9 @@ const MENSAGEM: Record<string, string> = {
   lista_sem_itens_ativos: 'A lista precisa de pelo menos um item ativo.',
   valor_obrigatorio: 'Informe o valor.',
   valor_invalido: 'Valor inválido.',
+  login_por_senha_desligado: 'O login por senha não está ligado neste ambiente.',
+  pessoa_sem_email: 'Cadastre o e-mail da pessoa antes de gerar a senha.',
+  pessoa_inativa: 'Reative a pessoa antes de gerar a senha.',
   alertas_dias_invalido: 'Use até 5 números de 1 a 365, separados por vírgula.',
 };
 const mensagem = (e: unknown) =>
@@ -243,8 +247,8 @@ function Pessoas({ areas, executar, nomeArea, pessoas, meuId }: Props & { pessoa
       <form className="formulario" onSubmit={incluir}>
         <h2>Pré-cadastro</h2>
         <p className="ajuda">
-          Quem entra pela primeira vez é cadastrado automaticamente como Consulta. Use o pré-cadastro para já atribuir perfis
-          antes do primeiro login.
+          Com login por senha, só entra quem foi pré-cadastrado e recebeu senha provisória (botão Gerenciar). Com a conta
+          corporativa, quem entra pela primeira vez vira Consulta; o pré-cadastro serve para já atribuir perfis.
         </p>
         <label>
           Nome
@@ -331,6 +335,20 @@ function GerenciarPessoa({
   const [dados, setDados] = useState({ nome: pessoa.nome, cargo: pessoa.cargo ?? '', area_id: pessoa.area_id ?? '', ativo: Boolean(pessoa.ativo) });
   const [novo, setNovo] = useState({ perfil: 'CURADOR', area_id: '' });
   const base = `${API}/pessoas/${pessoa.id}`;
+  const [provisoria, setProvisoria] = useState<string | null>(null);
+
+  // A senha provisória só existe nesta resposta: não é gravada em claro nem pode ser vista de novo.
+  const gerarSenha = async () => {
+    const texto = pessoa.tem_senha
+      ? `Gerar nova senha provisória para ${pessoa.nome}? A senha atual deixa de valer e as sessões abertas são encerradas.`
+      : `Gerar senha provisória para ${pessoa.nome}?`;
+    if (!window.confirm(texto)) return;
+    let senha: string | null = null;
+    const ok = await executar(async () => {
+      senha = (await apiAutenticada<{ senha_provisoria: string }>(`${base}/senha`, { metodo: 'POST' })).senha_provisoria;
+    }, 'Senha provisória gerada.');
+    if (ok) setProvisoria(senha);
+  };
 
   const salvar = (e: FormEvent) => {
     e.preventDefault();
@@ -359,7 +377,7 @@ function GerenciarPessoa({
           Fechar
         </button>
       </div>
-      <p className="ajuda">E-mail: {pessoa.email ?? '—'} (vem da conta corporativa e não é editável).</p>
+      <p className="ajuda">E-mail: {pessoa.email ?? '—'} (é o login da pessoa e não é editável).</p>
 
       <form className="formulario" onSubmit={salvar}>
         <label>
@@ -389,6 +407,22 @@ function GerenciarPessoa({
           <button type="submit">Salvar</button>
         </div>
       </form>
+
+      <h3>Acesso por senha</h3>
+      <p className="ajuda">
+        {pessoa.tem_senha ? 'Tem senha cadastrada.' : 'Ainda sem senha.'} A senha provisória aparece uma única vez; entregue-a à pessoa por um canal
+        seguro. Ela será obrigada a trocá-la no primeiro acesso.
+      </p>
+      {provisoria && (
+        <output className="aviso ok">
+          Senha provisória: <code>{provisoria}</code>
+        </output>
+      )}
+      <div className="acoes">
+        <button type="button" onClick={gerarSenha} disabled={!pessoa.ativo || !pessoa.email}>
+          {pessoa.tem_senha ? 'Gerar nova senha provisória' : 'Gerar senha provisória'}
+        </button>
+      </div>
 
       <h3>Perfis</h3>
       <ul className="vinculos">
