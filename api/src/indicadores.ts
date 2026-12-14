@@ -133,6 +133,17 @@ export function rotasIndicadores() {
       filtros.push('EXISTS (SELECT 1 FROM indicador_consumidor ic WHERE ic.indicador_id = i.id AND ic.equipe_id = ?)');
       params.push(equipeConsumidora);
     }
+    // Indicadores com um responsável (pessoa ou equipe), em qualquer papel (14/12/2026: filtro na lista de Informações).
+    for (const [param, coluna] of [
+      ['responsavel_pessoa_id', 'pessoa_id'],
+      ['responsavel_equipe_id', 'equipe_id'],
+    ] as const) {
+      const valor = c.req.query(param);
+      if (valor) {
+        filtros.push(`EXISTS (SELECT 1 FROM ativo_responsavel ar WHERE ar.tipo_ativo = 'INDICADOR' AND ar.ativo_id = i.id AND ar.${coluna} = ?)`);
+        params.push(valor);
+      }
+    }
     // RF-DAD-002: indicadores que usam um dado.
     const dado = c.req.query('dado_id');
     if (dado) {
@@ -157,6 +168,28 @@ export function rotasIndicadores() {
     const sql = `${SELECT}${filtros.length ? ` WHERE ${filtros.join(' AND ')}` : ''} ORDER BY i.nome COLLATE NOCASE LIMIT 500`;
     const { results } = await c.env.DB.prepare(sql).bind(...params).all();
     return c.json(results);
+  });
+
+  // Opções dos filtros Responsável e Consumidor da lista: só quem tem vínculo com alguma informação. Só nomes, sem e-mail.
+  r.get('/filtros', async (c) => {
+    const db = c.env.DB;
+    const [resp, cons] = await Promise.all([
+      db
+        .prepare(
+          `SELECT DISTINCT CASE WHEN ar.equipe_id IS NULL THEN 'PESSOA' ELSE 'EQUIPE' END AS tipo, COALESCE(ar.pessoa_id, ar.equipe_id) AS id, COALESCE(p.nome, e.nome) AS nome
+           FROM ativo_responsavel ar LEFT JOIN pessoa p ON p.id = ar.pessoa_id LEFT JOIN equipe e ON e.id = ar.equipe_id
+           WHERE ar.tipo_ativo = 'INDICADOR' ORDER BY nome COLLATE NOCASE`,
+        )
+        .all(),
+      db
+        .prepare(
+          `SELECT DISTINCT CASE WHEN ic.equipe_id IS NULL THEN 'AREA' ELSE 'EQUIPE' END AS tipo, COALESCE(ic.area_id, ic.equipe_id) AS id, COALESCE(a.nome, e.nome) AS nome
+           FROM indicador_consumidor ic LEFT JOIN area a ON a.id = ic.area_id LEFT JOIN equipe e ON e.id = ic.equipe_id
+           ORDER BY nome COLLATE NOCASE`,
+        )
+        .all(),
+    ]);
+    return c.json({ responsaveis: resp.results, consumidores: cons.results });
   });
 
   r.get('/:id', async (c) => {

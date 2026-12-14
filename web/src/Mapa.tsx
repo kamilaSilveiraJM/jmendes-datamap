@@ -368,7 +368,7 @@ function Detalhe({
         ),
       ),
     ];
-    link = ['#/informacoes?aba=dados', 'Abrir a aba Dados'];
+    link = ['#/dados', 'Abrir Dados'];
   } else if (no.tipo === 'FONTE') {
     const f = no.ref as Fonte;
     campos = [campo('Tipo', TIPO_FONTE[f.tipo])];

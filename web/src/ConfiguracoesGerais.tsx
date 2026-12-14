@@ -92,10 +92,9 @@ function FormParametros({ titulo, campos, antes }: { titulo: string; campos: Cam
 const PAGINAS: [string, string][] = [
   ['visao-geral', 'Visão geral'],
   ['informacoes', 'Informações'],
+  ['dados', 'Dados'],
   ['mapa', 'Mapa de informações'],
   ['fontes', 'Fontes de dados'],
-  ['responsaveis', 'Responsáveis'],
-  ['consumidores', 'Consumidores'],
 ];
 const PERIODICIDADE: [string, string][] = [
   ['TRIMESTRAL', 'Trimestral'],

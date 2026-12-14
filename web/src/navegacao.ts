@@ -23,11 +23,13 @@ export const MENU: Pagina[] = [
     rota: 'informacoes',
     titulo: 'Informações',
     icone: 'documento',
-    descricao: 'Gerencie as informações, seus dados, responsáveis e consumidores.',
-    abas: [
-      { id: 'informacoes', titulo: 'Informações' },
-      { id: 'dados', titulo: 'Dados' },
-    ],
+    descricao: 'Gerencie as informações e filtre por responsáveis e consumidores.',
+  },
+  {
+    rota: 'dados',
+    titulo: 'Dados',
+    icone: 'tabela',
+    descricao: 'Consulte e cadastre os dados que compõem as informações e suas fontes de origem.',
   },
   {
     rota: 'mapa',
@@ -46,22 +48,6 @@ export const MENU: Pagina[] = [
       { id: 'planilhas', titulo: 'Planilhas' },
       { id: 'dashboards', titulo: 'Dashboards' },
     ],
-  },
-  {
-    rota: 'responsaveis',
-    titulo: 'Responsáveis',
-    icone: 'pessoa',
-    descricao: 'Quem responde pelas informações, atualiza os dados e mantém as fontes.',
-    abas: [
-      { id: 'vinculos', titulo: 'Vínculos' },
-      { id: 'pendencias', titulo: 'Sem Dono e por pessoa' },
-    ],
-  },
-  {
-    rota: 'consumidores',
-    titulo: 'Consumidores',
-    icone: 'camadas',
-    descricao: 'Quem utiliza cada informação, para qual finalidade e como ela é acessada.',
   },
   {
     rota: 'configuracoes',
@@ -87,13 +73,15 @@ export const OCULTAS: Pagina[] = [
 /** Endereços anteriores à reformulação → rota e aba novas. Links e favoritos antigos continuam funcionando. */
 const ANTIGAS: Record<string, [string, string?]> = {
   painel: ['visao-geral'],
-  dados: ['informacoes', 'dados'],
   sistemas: ['fontes', 'sistemas'],
   planilhas: ['fontes', 'planilhas'],
   dashboards: ['fontes', 'dashboards'],
   areas: ['configuracoes', 'cadastros'],
   administracao: ['configuracoes', 'perfis'],
-  governanca: ['responsaveis', 'pendencias'],
+  // Responsáveis e Consumidores saíram do menu (14/12/2026): filtros na lista de Informações; "Sem Dono" na Visão geral.
+  governanca: ['visao-geral'],
+  responsaveis: ['visao-geral'],
+  consumidores: ['informacoes'],
 };
 
 export const INICIAL = MENU[0].rota;
@@ -103,9 +91,11 @@ const lerConsulta = () => partes()[1] ?? '';
 
 /** Troca um endereço antigo pelo novo, mantendo os parâmetros (ex.: #/dados?indicador_id=1). */
 function redirecionarAntiga() {
-  const destino = ANTIGAS[lerRota()];
-  if (!destino) return false;
   const q = new URLSearchParams(lerConsulta());
+  // Dados era aba de Informações (#/informacoes?aba=dados) e virou módulo próprio.
+  const destino: [string, string?] | undefined = lerRota() === 'informacoes' && q.get('aba') === 'dados' ? ['dados'] : ANTIGAS[lerRota()];
+  if (!destino) return false;
+  q.delete('aba');
   if (destino[1]) q.set('aba', destino[1]);
   const consulta = q.toString();
   window.location.replace(`#/${destino[0]}${consulta ? `?${consulta}` : ''}`);

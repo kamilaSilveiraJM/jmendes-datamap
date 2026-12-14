@@ -14,7 +14,7 @@ type Item = { lista: string; codigo: string; rotulo: string; ordem: number; ativ
 const CODIGO = /^[A-Z0-9_]{1,40}$/;
 const FREQ = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL'];
 /** Telas que podem ser a página inicial (rotas do menu em web/src/navegacao.ts). */
-export const PAGINAS_INICIAIS = ['visao-geral', 'informacoes', 'mapa', 'fontes', 'responsaveis', 'consumidores'];
+export const PAGINAS_INICIAIS = ['visao-geral', 'informacoes', 'dados', 'mapa', 'fontes'];
 
 /** Liga/desliga: aceita booleano, 0/1 ou '0'/'1' e grava '0' ou '1'. */
 function sim(v: unknown) {

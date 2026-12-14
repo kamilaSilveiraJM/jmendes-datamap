@@ -13,9 +13,6 @@ import { Indicadores } from './Indicadores';
 import { INICIAL, MENU, OCULTAS, useParametroRota, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
-import { Governanca } from './Responsaveis';
-import { ResponsaveisLista } from './ResponsaveisLista';
-import { ConsumidoresLista } from './ConsumidoresLista';
 import { Equipes } from './Equipes';
 import { Mapa } from './Mapa';
 import { Sistemas } from './Sistemas';
@@ -96,10 +93,10 @@ export function App() {
     const perfis = usuario.perfis;
     switch (`${rota}/${aba?.id ?? ''}`) {
       case 'visao-geral/':
-        return <VisaoGeral />;
-      case 'informacoes/informacoes':
+        return <VisaoGeral perfis={perfis} meuId={usuario.id} />;
+      case 'informacoes/':
         return <Indicadores perfis={perfis} />;
-      case 'informacoes/dados':
+      case 'dados/':
         return <Dados perfis={perfis} />;
       case 'fontes/todas':
         return <Fontes perfis={perfis} />;
@@ -109,12 +106,8 @@ export function App() {
         return <Planilhas perfis={perfis} />;
       case 'fontes/dashboards':
         return <Dashboards perfis={perfis} />;
-      case 'responsaveis/vinculos':
-        return <ResponsaveisLista perfis={perfis} />;
       case 'mapa/':
         return <Mapa />;
-      case 'consumidores/':
-        return <ConsumidoresLista />;
       case 'configuracoes/geral':
         return <ConfigGeral />;
       case 'configuracoes/cadastros':
@@ -143,8 +136,6 @@ export function App() {
         return <ConfigNotificacoes />;
       case 'configuracoes/auditoria':
         return <ConfigAuditoria />;
-      case 'responsaveis/pendencias':
-        return <Governanca perfis={perfis} meuId={usuario.id} />;
       case 'pesquisa/':
         return <Pesquisa />;
       default:

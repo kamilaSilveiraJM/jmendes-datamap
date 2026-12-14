@@ -66,11 +66,10 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 | Menu | Para quê | Situação |
 |---|---|---|
 | Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
-| Informações | Abas **Informações** e **Dados** | Disponível |
+| Informações | Lista com filtros por área, **Responsável**, **Consumidor** e status | Disponível |
+| Dados | Dados que compõem as informações (antes aba de Informações) | Disponível |
 | Mapa de informações | Rastreabilidade de cada informação (seção 10.3) | Disponível |
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
-| Responsáveis | Itens sem Dono, visão por pessoa e fila de aprovação | Disponível |
-| Consumidores | Quem usa cada informação e para quê (seção 10.1) | Disponível |
 | Configurações | Abas **Geral**, **Cadastros auxiliares**, **Importação Excel**, **Perfis e permissões**, **Notificações** e **Auditoria** (quem não é Administrador vê Cadastros auxiliares e Importação Excel) | Disponível |
 
 Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
@@ -125,7 +124,7 @@ Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O de
 **Para submeter uma informação é preciso:** um responsável, um **Dono** atribuído e ao menos um dado relacionado. Conforme a configuração do Administrador, também um **Responsável técnico**.
 
 ## 7. Cadastrar um dado
-1. Menu **Informações**, aba **Dados** → **Novo dado**. A lista de dados tem filtros por nome, área, criticidade e LGPD e mostra 10 itens por página.
+1. Menu **Dados** → **Novo dado**. A lista de dados tem filtros por nome, área, criticidade e LGPD e mostra 10 itens por página.
 2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
 4. O botão **Informações** mostra as informações que usam o dado.
@@ -253,15 +252,14 @@ O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em q
 - **Auditoria de alterações:** mostra cada inclusão, alteração ou exclusão, com o valor antes e depois. Só os **responsáveis do item**, o **Administrador** e **Segurança/Privacidade** veem.
 - O histórico e a auditoria **não podem ser alterados nem apagados** por ninguém.
 
-## 10. Responsáveis (antiga Governança)
-Aba **Vínculos**: cada responsável (pessoa ou equipe) com o papel e o item vinculado. Filtre por **Nome ou equipe**, **Área do item**, **Papel**, **Responsável é**, **Tipo de item** e **Status do item**. O nome do item abre o detalhe; **Responsáveis do item ›** abre a troca de responsáveis.
-
-Aba **Sem Dono e por pessoa**:
-- **Ativos sem Dono:** lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
-- **Visão por pessoa:** escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
+## 10. Responsáveis e consumidores
+Desde 14/12/2026 não há mais menus próprios de Responsáveis e Consumidores.
+- **Por responsável ou consumidor:** na lista de **Informações**, use os filtros **Responsável** (pessoa ou equipe, em qualquer papel) e **Consumidor** (área ou equipe/grupo). Para incluir ou alterar, abra a informação e use as seções Responsáveis (seção 8) ou Consumidores (seção 6).
+- **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
+- **Visão por pessoa** (na **Visão geral**): escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 
 ## 10.1 Consumidores
-Menu **Consumidores**: quem usa cada informação (área ou equipe/grupo), com a finalidade de uso, a forma de consumo e o status da informação. Filtre por **Consumidor**, **Informação**, **Tipo de consumidor**, **Forma de consumo**, **Área responsável** e **Status**. Para incluir ou alterar, use **Ver informação ›** e a seção Consumidores (seção 6).
+Consumir uma informação não dá permissão de edição nem responsabilidade sobre ela. Filtre na lista de Informações (seção 10).
 
 ## 10.2 Equipes e grupos
 Menu **Configurações**, aba **Cadastros auxiliares**, seção **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
