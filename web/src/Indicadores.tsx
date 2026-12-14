@@ -19,6 +19,8 @@ type Indicador = {
   formula: string | null;
   area_id: string;
   area_nome: string | null;
+  categoria: string | null;
+  classificacao: string | null;
   criticidade: string | null;
   frequencia: string | null;
   freq_recertificacao: string | null;
@@ -46,6 +48,8 @@ const MENSAGEM: Record<string, string> = {
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe uma informação com esse nome nessa área.',
   criticidade_invalido: 'Criticidade inválida.',
+  categoria_invalido: 'Categoria da informação inválida.',
+  classificacao_invalido: 'Classificação da informação inválida.',
   frequencia_invalido: 'Frequência inválida.',
   freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
   relatorio_invalido: 'Escolha um dashboard ativo.',
@@ -64,9 +68,18 @@ const mensagem = (e: unknown) =>
 
 const PENDENCIA: Record<string, string> = { responsavel: 'ao menos um responsável', dados: 'ao menos um dado', tecnico: 'Responsável técnico' };
 
-const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', criticidade: '', frequencia: '', freq_recertificacao: '', relatorio_origem_id: '', ativo: true };
+const VAZIO = { nome: '', area_id: '', descricao: '', objetivo: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', freq_recertificacao: '', relatorio_origem_id: '', ativo: true };
 type Form = typeof VAZIO & { id?: string };
-type OpcaoFiltro = { tipo: 'EQUIPE' | 'AREA'; id: string; nome: string };
+/** Põe o balão da descrição logo abaixo do nome da informação (posição fixa na tela, fora do recorte da tabela). */
+const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
+  const nome = e.currentTarget.querySelector('strong');
+  const balao = e.currentTarget.querySelector<HTMLElement>('.balao');
+  if (!nome || !balao) return;
+  const r = nome.getBoundingClientRect();
+  balao.style.top = `${r.bottom}px`;
+  balao.style.left = `${r.left}px`;
+};
+type OpcaoFiltro ={ tipo: 'EQUIPE' | 'AREA'; id: string; nome: string };
 const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '', status: '', todos: false };
 
 export function Indicadores({ perfis }: { perfis: Perfil[] }) {
@@ -142,6 +155,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       descricao: i.descricao ?? '',
       objetivo: i.objetivo ?? '',
       formula: i.formula ?? '',
+      categoria: i.categoria ?? '',
+      classificacao: i.classificacao ?? '',
       criticidade: i.criticidade ?? '',
       frequencia: i.frequencia ?? '',
       freq_recertificacao: i.freq_recertificacao ?? '',
@@ -218,6 +233,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
+          {selecao('classificacao_informacao', 'classificacao', 'Classificação da informação')}
+          {selecao('categoria_informacao', 'categoria', 'Categoria da informação')}
           {selecao('criticidade', 'criticidade', 'Criticidade')}
           {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
           {selecao('freq_recertificacao', 'freq_recertificacao', 'Recertificação')}
@@ -332,6 +349,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 <thead>
                   <tr>
                     <th>Informação</th>
+                    <th>Classificação</th>
+                    <th>Categoria</th>
                     <th>Área responsável</th>
                     <th>Dados vinculados</th>
                     <th>Consumidores</th>
@@ -342,15 +361,29 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 <tbody>
                   {lista.length === 0 && (
                     <tr>
-                      <td colSpan={6}>Nenhuma informação encontrada.</td>
+                      <td colSpan={8}>Nenhuma informação encontrada.</td>
                     </tr>
                   )}
                   {pag.itens.map((i) => (
-                    <tr key={i.id} className={i.ativo ? undefined : 'inativo'}>
+                    <tr
+                      key={i.id}
+                      className={i.ativo ? 'com-balao' : 'com-balao inativo'}
+                      tabIndex={i.descricao ? 0 : undefined}
+                      aria-describedby={i.descricao ? `desc-${i.id}` : undefined}
+                      onMouseEnter={posicionarBalao}
+                      onFocus={posicionarBalao}
+                    >
                       <td>
                         <strong>{i.nome}</strong>
-                        {i.descricao && <span className="subtitulo">{i.descricao.length > 90 ? `${i.descricao.slice(0, 90)}…` : i.descricao}</span>}
+                        {/* Descrição em balão ao passar o mouse (ou focar) no registro. */}
+                        {i.descricao && (
+                          <span className="balao" role="tooltip" id={`desc-${i.id}`}>
+                            {i.descricao}
+                          </span>
+                        )}
                       </td>
+                      <td>{rotulo('classificacao_informacao', i.classificacao)}</td>
+                      <td>{rotulo('categoria_informacao', i.categoria)}</td>
                       <td>{i.area_nome ?? '—'}</td>
                       <td>
                         <a className="contagem" href={`#/informacoes?id=${i.id}&secao=dados`}>
@@ -444,6 +477,8 @@ function DetalheInformacao({
   const campos: [string, string][] = [
     ['Nome', item.nome],
     ['Área responsável', item.area_nome ?? '—'],
+    ['Classificação da informação', rotulo('classificacao_informacao', item.classificacao)],
+    ['Categoria da informação', rotulo('categoria_informacao', item.categoria)],
     ['Descrição', item.descricao ?? '—'],
     ['Objetivo', item.objetivo ?? '—'],
     ['Fórmula de cálculo', item.formula ?? '—'],

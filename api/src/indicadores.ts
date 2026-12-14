@@ -38,7 +38,7 @@ type Indicador = {
   ativo: number;
 };
 
-const CAMPOS = `i.id, i.nome, i.descricao, i.objetivo, i.formula, i.area_id, a.nome AS area_nome, i.criticidade, i.frequencia, i.freq_recertificacao, i.relatorio_origem_id, r.nome AS relatorio_origem_nome, i.status, (${grupoStatus('i.status')}) AS status_grupo,
+const CAMPOS = `i.id, i.nome, i.descricao, i.objetivo, i.formula, i.area_id, a.nome AS area_nome, i.categoria, i.classificacao, i.criticidade, i.frequencia, i.freq_recertificacao, i.relatorio_origem_id, r.nome AS relatorio_origem_nome, i.status, (${grupoStatus('i.status')}) AS status_grupo,
   (SELECT COUNT(*) FROM indicador_dado x JOIN dado d ON d.id = x.dado_id WHERE x.indicador_id = i.id AND d.ativo = 1) AS n_dados,
   (SELECT GROUP_CONCAT(COALESCE(ac.nome, ec.nome), ', ') FROM indicador_consumidor ic LEFT JOIN area ac ON ac.id = ic.area_id LEFT JOIN equipe ec ON ec.id = ic.equipe_id WHERE ic.indicador_id = i.id) AS consumidores_nomes, i.revisao, i.ativo, i.criado_em, i.atualizado_em`;
 const SELECT = `SELECT ${CAMPOS} FROM indicador i LEFT JOIN area a ON a.id = i.area_id LEFT JOIN relatorio r ON r.id = i.relatorio_origem_id`;
@@ -62,6 +62,8 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     descricao: texto(b.descricao, 'descricao', { max: 2000 }),
     objetivo: texto(b.objetivo, 'objetivo', { max: 2000 }),
     formula: texto(b.formula, 'formula', { max: 2000 }),
+    categoria: await itemDeLista(db, 'categoria_informacao', b.categoria, 'categoria'),
+    classificacao: await itemDeLista(db, 'classificacao_informacao', b.classificacao, 'classificacao'),
     criticidade: await itemDeLista(db, 'criticidade', b.criticidade, 'criticidade'),
     frequencia: await itemDeLista(db, 'frequencia', b.frequencia, 'frequencia'),
     freq_recertificacao: freq,
@@ -103,9 +105,9 @@ export const inclusaoIndicador = {
   comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
     db
       .prepare(
-        'INSERT INTO indicador (id, nome, area_id, descricao, objetivo, formula, criticidade, frequencia, freq_recertificacao, relatorio_origem_id, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        'INSERT INTO indicador (id, nome, area_id, descricao, objetivo, formula, categoria, classificacao, criticidade, frequencia, freq_recertificacao, relatorio_origem_id, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
       )
-      .bind(id, campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, autor, autor),
+      .bind(id, campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, autor, autor),
     auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
   ],
 };
@@ -200,9 +202,9 @@ export function rotasIndicadores() {
     await db.batch([
       db
         .prepare(
-          "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, objetivo = ?, formula = ?, criticidade = ?, frequencia = ?, freq_recertificacao = ?, relatorio_origem_id = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+          "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, objetivo = ?, formula = ?, categoria = ?, classificacao = ?, criticidade = ?, frequencia = ?, freq_recertificacao = ?, relatorio_origem_id = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
         )
-        .bind(campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, ativo, usuario.id, antes.id),
+        .bind(campos.nome, campos.area_id, campos.descricao, campos.objetivo, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, campos.freq_recertificacao, campos.relatorio_origem_id, ativo, usuario.id, antes.id),
       auditar(db, usuario.id, antes.ativo && !ativo ? 'EXCLUSAO' : 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
     ]);
     return c.json(await db.prepare(`${SELECT} WHERE i.id = ?`).bind(antes.id).first());

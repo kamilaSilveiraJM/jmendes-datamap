@@ -102,7 +102,9 @@ Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados 
 No DataMap, **informação** é o que antes chamávamos de indicador: um número ou resultado acompanhado pela área (por exemplo, turnover).
 1. Menu **Informações**, aba **Informações** → **Nova informação**.
 2. Preencha **Nome** e **Área**. Só eles são obrigatórios agora; os demais campos podem ser completados depois.
-3. Se tiver as informações, preencha também: Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação.
+3. Se tiver as informações, preencha também: Classificação da informação, Categoria da informação, Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação. As opções de Classificação e Categoria ficam em **Configurações > Cadastros auxiliares > Listas controladas**.
+
+Na lista de Informações, as colunas **Classificação** e **Categoria** mostram esses campos; a **descrição** aparece em um balão ao passar o mouse sobre o registro (ou ao navegar pelo teclado).
 4. Clique em **Cadastrar**. A informação nasce como **Rascunho**.
 
 **[Imagem: formulário Nova informação]**

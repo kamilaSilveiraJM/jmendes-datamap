@@ -8,6 +8,8 @@ const API = '/api/v1/admin';
 
 /** Nomes amigáveis das listas (o código técnico aparece se faltar aqui). */
 const NOME_LISTA: Record<string, string> = {
+  categoria_informacao: 'Categoria da informação',
+  classificacao_informacao: 'Classificação da informação',
   categoria_oportunidade: 'Categoria de oportunidade',
   categoria_sistema: 'Categoria de sistema',
   ciclo_vida: 'Ciclo de vida',

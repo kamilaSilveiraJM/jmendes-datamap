@@ -172,6 +172,11 @@ dl dd { margin: 0; }
 .barra-filtros label.marcar { flex: 0 0 auto; flex-direction: row; align-items: center; font-weight: 400; }
 .titulo-com-icone { display: inline-flex; align-items: center; gap: 8px; }
 .bloco-lista .tabela { margin-bottom: 8px; }
+/* Balão com a descrição ao passar o mouse (ou focar) no registro. position: fixed escapa do recorte do .tabela
+   (overflow); top/left vêm de posicionarBalao (Indicadores.tsx). Preto institucional, sem sombra. */
+.com-balao .balao { display: none; position: fixed; z-index: 20; max-width: 360px; margin-top: 6px; padding: 8px 12px; border-radius: 6px; background: var(--preto); color: #fff; font-size: 0.85rem; font-weight: 400; line-height: 1.4; white-space: normal; pointer-events: none; }
+.com-balao:hover .balao, .com-balao:focus-within .balao, .com-balao:focus .balao { display: block; }
+.com-balao:hover td { background: var(--azul-claro); }
 .subtitulo { display: block; color: var(--cinza); font-size: 0.85rem; margin-top: 2px; }
 .contagem { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px; border-radius: 999px; background: var(--azul-claro); color: var(--azul-escuro); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .botao-detalhes { display: inline-block; padding: 5px 12px; border: 1px solid var(--borda); border-radius: 6px; color: var(--preto); text-decoration: none; white-space: nowrap; }

@@ -28,6 +28,17 @@ describe('lista de informações (Etapa 7)', () => {
     expect((await amb.chamar('GET', '/indicadores?status=PUBLICADO')).status).toBe(400);
   });
 
+  it('grava categoria e classificação das listas controladas e recusa código fora da lista', async () => {
+    const corpo = { nome: 'Headcount', area_id: 'rh', categoria: 'ESTRUTURA_ORGANIZACIONAL', classificacao: 'INDICADOR' };
+    const r = await amb.chamar('POST', '/indicadores', corpo);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ categoria: 'ESTRUTURA_ORGANIZACIONAL', classificacao: 'INDICADOR' });
+    const put = await amb.chamar('PUT', `/indicadores/${r.json.id}`, { ...corpo, categoria: 'REMUNERACAO', classificacao: null });
+    expect(put.json).toMatchObject({ categoria: 'REMUNERACAO', classificacao: null });
+    expect((await amb.chamar('POST', '/indicadores', { ...corpo, nome: 'Outra', categoria: 'INEXISTENTE' })).status).toBe(400);
+    expect((await amb.chamar('POST', '/indicadores', { ...corpo, nome: 'Outra', classificacao: 'INEXISTENTE' })).status).toBe(400);
+  });
+
   it('filtra por consumidor área ou equipe, com as opções do filtro', async () => {
     amb.db.sql.exec(`INSERT INTO equipe (id, nome) VALUES ('e-bi', 'Time BI');
       INSERT INTO indicador_consumidor (indicador_id, equipe_id) VALUES ('i2', 'e-bi')`);
