@@ -1,138 +1,158 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
-import { ErroApi, apiAutenticada } from './auth';
-import { Icone } from './Icone';
+import { apiAutenticada } from './auth';
 import type { ItemLista } from './Indicadores';
+import { type Arvore, type Grafo, type NoMapa, ROTULO_FONTE, ROTULO_TIPO, type Tipo, consumidorSubtipo, montarArvore, opcoes, todosNos } from './mapaGrafo';
 import { useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
 import { SeloStatus } from './Status';
 import { PAPEL_SISTEMA } from './VinculosDadoSistema';
 
 /**
- * Mapa de informações (Etapa 10, #30): rastreabilidade de uma informação, da origem ao consumo.
- * Colunas: Fontes → Dados → Informação → Consumidores. Clique num item para ver detalhes e relacionamentos.
- * Zoom, ajustar à tela e exportar (imagem PNG e planilha CSV). Só metadados.
+ * Mapa de informações em formato de mapa mental. O usuário filtra por um recurso (responsável, informação, origem,
+ * dado ou consumidor); ele fica no centro e o fluxo se abre para os dois lados, na ordem
+ * responsável/consumidor > informação > origem > dados. Cada ramo pode ser expandido ou recuado, e o detalhe de
+ * cada cartão só aparece ao clicar nele. Zoom, ajustar à tela e exportar (PNG e CSV). Só metadados.
  */
 
-type Fonte = { tipo: 'SISTEMA' | 'PLANILHA' | 'RELATORIO'; id: string; nome: string; papel?: string; fonte_oficial?: number; modulo?: string | null; atualizacao?: string | null };
-type Dado = {
-  id: string;
-  nome: string;
-  area_nome: string | null;
-  criticidade: string | null;
-  lgpd: string | null;
-  status: string;
-  fontes: Fonte[];
-  atualizacao: string[];
-};
-type Consumidor = { tipo: 'AREA' | 'EQUIPE'; id: string; nome: string; equipe_tipo: string | null; finalidade: string | null; forma_consumo_rotulo: string | null };
-type Rastreio = {
-  informacao: { id: string; nome: string; descricao: string | null; area_nome: string | null; criticidade: string | null; status: string };
-  dados: Dado[];
-  fontes_diretas: Fonte[];
-  responsaveis: { papel: string; nome: string; responsavel_tipo: string }[];
-  consumidores: Consumidor[];
-};
-type InformacaoResumo = { id: string; nome: string; area_nome: string | null };
-
-type TipoNo = 'FONTE' | 'DADO' | 'INFORMACAO' | 'CONSUMIDOR';
-type No = { chave: string; tipo: TipoNo; titulo: string; subtitulo: string; coluna: number; linha: number; ref: Fonte | Dado | Consumidor | null };
-type Aresta = { de: string; para: string; rotulo: string };
-
-const TIPO_FONTE: Record<string, string> = { SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
-const COLUNAS = ['Fontes de dados', 'Dados', 'Informação', 'Consumidores'];
-const L = 220; // largura do nó
-const A = 46; // altura do nó
-const PASSO_Y = 64;
-const PASSO_X = L + 100;
-const TOPO = 56;
+const TIPOS: Tipo[] = ['INFORMACAO', 'RESPONSAVEL', 'CONSUMIDOR', 'ORIGEM', 'DADO'];
+const MIN = 0.3;
+const MAX = 2;
+const LIMITE_AUTO = 60; // acima disso, abre só dois níveis a partir do centro
 const TURQUESA = 'rgb(0,101,121)';
 const CINZA = '#c4ccd0';
 const FONTE_SVG = "'Segoe UI', Arial, sans-serif";
 
-const cortar = (s: string, n = 30) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const nomeConsumidor = (c: Consumidor) => (c.tipo === 'AREA' ? 'Área' : c.equipe_tipo === 'GRUPO' ? 'Grupo' : 'Equipe');
+type Estado = { arv: Arvore | null; abertos: Set<string>; detalhes: Set<string> };
+type Ferramentas = {
+  abertos: Set<string>;
+  detalhes: Set<string>;
+  alternar: (chave: string) => void;
+  alternarDetalhe: (chave: string) => void;
+  campos: (no: NoMapa) => { linhas: [string, ReactNode][]; link: [string, string] | null };
+};
 
-/** Monta nós e arestas em colunas a partir do rastreio. */
-function montar(r: Rastreio) {
-  const nos: No[] = [];
-  const arestas: Aresta[] = [];
-  const fontes = new Map<string, Fonte>();
-  for (const d of r.dados) for (const f of d.fontes) fontes.set(`F:${f.tipo}:${f.id}`, f);
-  for (const f of r.fontes_diretas) fontes.set(`F:${f.tipo}:${f.id}`, f);
-  [...fontes.entries()]
-    .sort(([, a], [, b]) => a.nome.localeCompare(b.nome, 'pt-BR'))
-    .forEach(([chave, f], i) => {
-      nos.push({ chave, tipo: 'FONTE', titulo: f.nome, subtitulo: TIPO_FONTE[f.tipo] ?? f.tipo, coluna: 0, linha: i, ref: f });
-    });
-  r.dados.forEach((d, i) => {
-    nos.push({ chave: `D:${d.id}`, tipo: 'DADO', titulo: d.nome, subtitulo: `Dado${d.area_nome ? ` · ${d.area_nome}` : ''}`, coluna: 1, linha: i, ref: d });
-    for (const f of d.fontes) {
-      const rotulo = f.papel ? [PAPEL_SISTEMA[f.papel] ?? f.papel, f.modulo].filter(Boolean).join(' · ') : '';
-      arestas.push({ de: `F:${f.tipo}:${f.id}`, para: `D:${d.id}`, rotulo });
-    }
-    arestas.push({ de: `D:${d.id}`, para: 'I', rotulo: 'compõe' });
-  });
-  nos.push({ chave: 'I', tipo: 'INFORMACAO', titulo: r.informacao.nome, subtitulo: `Informação${r.informacao.area_nome ? ` · ${r.informacao.area_nome}` : ''}`, coluna: 2, linha: 0, ref: null });
-  for (const f of r.fontes_diretas) arestas.push({ de: `F:${f.tipo}:${f.id}`, para: 'I', rotulo: 'ligada à informação' });
-  r.consumidores.forEach((c, i) => {
-    nos.push({ chave: `C:${c.tipo}:${c.id}`, tipo: 'CONSUMIDOR', titulo: c.nome, subtitulo: nomeConsumidor(c), coluna: 3, linha: i, ref: c });
-    arestas.push({ de: 'I', para: `C:${c.tipo}:${c.id}`, rotulo: c.forma_consumo_rotulo ?? '' });
-  });
-  // Posição: colunas centradas na maior.
-  const porColuna = [0, 1, 2, 3].map((c) => nos.filter((n) => n.coluna === c).length);
-  const linhas = Math.max(1, ...porColuna);
-  const pos = new Map<string, { x: number; y: number }>();
-  for (const n of nos) {
-    const deslocamento = ((linhas - porColuna[n.coluna]) * PASSO_Y) / 2;
-    pos.set(n.chave, { x: 20 + n.coluna * PASSO_X, y: TOPO + deslocamento + n.linha * PASSO_Y });
-  }
-  return { nos, arestas, pos, largura: 40 + 3 * PASSO_X + L, altura: TOPO + linhas * PASSO_Y + 10 };
-}
+const cortar = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
 export function Mapa() {
+  const tipoRota = useParametroRota('tipo') as Tipo;
+  const tipo: Tipo = TIPOS.includes(tipoRota) ? tipoRota : 'INFORMACAO';
   const id = useParametroRota('id');
-  const [informacoes, setInformacoes] = useState<InformacaoResumo[]>([]);
-  const [busca, setBusca] = useState('');
-  const [rastreio, setRastreio] = useState<Rastreio | null>(null);
+  const [grafo, setGrafo] = useState<Grafo | null>(null);
   const [itens, setItens] = useState<ItemLista[]>([]);
+  const [busca, setBusca] = useState('');
   const [erro, setErro] = useState<string | null>(null);
-  const [selecionado, setSelecionado] = useState('I');
   const [escala, setEscala] = useState(1);
+  const [natural, setNatural] = useState({ w: 0, h: 0 });
+  const [estado, setEstado] = useState<Estado>({ arv: null, abertos: new Set(), detalhes: new Set() });
+  const manual = useRef(false); // true depois que a pessoa mexe no zoom: para de reajustar sozinho
   const area = useRef<HTMLDivElement>(null);
-  const svg = useRef<SVGSVGElement>(null);
+  const raiz = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    Promise.all([apiAutenticada<InformacaoResumo[]>('/api/v1/indicadores'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
-      .then(([i, l]) => {
-        setInformacoes(i);
+    Promise.all([apiAutenticada<Grafo>('/api/v1/mapa/grafo'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
+      .then(([g, l]) => {
+        setGrafo(g);
         setItens(l);
       })
-      .catch(() => setErro('Não foi possível carregar as informações.'));
+      .catch(() => setErro('Não foi possível carregar o mapa.'));
   }, []);
-  useEffect(() => {
-    setRastreio(null);
-    setSelecionado('I');
-    if (!id) return;
-    apiAutenticada<Rastreio>(`/api/v1/mapa/informacao/${encodeURIComponent(id)}`)
-      .then((r) => {
-        setRastreio(r);
-        setErro(null);
-      })
-      .catch((e) => setErro(e instanceof ErroApi && e.status === 404 ? 'Informação não encontrada ou inativa.' : 'Não foi possível carregar o mapa.'));
-  }, [id]);
 
-  const grafo = useMemo(() => (rastreio ? montar(rastreio) : null), [rastreio]);
-  const rotulo = (l: string, c: string | null) => (c ? (itens.find((i) => i.lista === l && i.codigo === c)?.rotulo ?? c) : '—');
+  const arvore = useMemo(() => (grafo && id ? montarArvore(grafo, tipo, id) : null), [grafo, tipo, id]);
+  const lista = useMemo(() => (grafo ? opcoes(grafo, tipo) : []), [grafo, tipo]);
+  const filtradas = lista.filter((o) => !busca.trim() || o.rotulo.toLocaleLowerCase('pt-BR').includes(busca.trim().toLocaleLowerCase('pt-BR')));
+
+  // Ao trocar de mapa, recomeça com o padrão de abertura (derivado na renderização, sem efeito extra).
+  if (estado.arv !== arvore) {
+    const nos = arvore ? todosNos(arvore) : [];
+    const todos = arvore !== null && arvore.total <= LIMITE_AUTO;
+    setEstado({ arv: arvore, abertos: new Set(nos.filter((n) => todos || n.nivel < 2).map((n) => n.no.chave)), detalhes: new Set() });
+  }
+  const { abertos, detalhes } = estado;
+  const alternarEm = (campo: 'abertos' | 'detalhes') => (chave: string) =>
+    setEstado((e) => {
+      const novo = new Set(e[campo]);
+      novo.has(chave) ? novo.delete(chave) : novo.add(chave);
+      return { ...e, [campo]: novo };
+    });
+
+  const rotuloLista = (l: string, c: string | null) => (c ? (itens.find((i) => i.lista === l && i.codigo === c)?.rotulo ?? c) : '—');
 
   const ajustar = () => {
-    if (!grafo || !area.current) return;
-    const e = Math.min(area.current.clientWidth / grafo.largura, 1.5);
-    setEscala(Math.max(0.4, Math.round(e * 10) / 10));
+    if (!area.current || !raiz.current || area.current.clientWidth === 0 || raiz.current.offsetWidth === 0) return;
+    const e = Math.min(area.current.clientWidth / raiz.current.offsetWidth, 1);
+    // Em tela estreita não encolhe até ficar ilegível: mantém 60% e o mapa rola na horizontal.
+    setEscala(Math.max(area.current.clientWidth < 700 ? 0.6 : MIN, Math.floor(e * 20) / 20));
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: ajusta só quando o mapa muda
+  // Ajusta ao abrir um mapa e quando o espaço muda (girar a tela, abrir ou fechar o menu), enquanto não houver zoom manual.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: ajustar lê só as referências do DOM
   useEffect(() => {
-    if (grafo) ajustar();
-  }, [grafo]);
+    manual.current = false;
+    if (!arvore || !area.current || !raiz.current) return;
+    ajustar();
+    const a = new ResizeObserver(() => !manual.current && ajustar());
+    const r = new ResizeObserver(() => raiz.current && setNatural({ w: raiz.current.offsetWidth, h: raiz.current.offsetHeight }));
+    a.observe(area.current);
+    r.observe(raiz.current);
+    return () => {
+      a.disconnect();
+      r.disconnect();
+    };
+  }, [arvore]);
+  const zoom = (f: (e: number) => number) => {
+    manual.current = true;
+    setEscala(f);
+  };
+
+  const campos: Ferramentas['campos'] = (no) => {
+    if (!grafo) return { linhas: [], link: null };
+    const campo = (t: string, v: ReactNode): [string, ReactNode] => [t, v || '—'];
+    if (no.tipo === 'INFORMACAO') {
+      const i = grafo.informacoes.find((x) => x.id === no.id);
+      if (!i) return { linhas: [], link: null };
+      return {
+        linhas: [campo('Área responsável', i.area_nome), campo('Status', <SeloStatus status={i.status} />), campo('Criticidade', rotuloLista('criticidade', i.criticidade)), campo('Descrição', i.descricao)],
+        link: [`#/informacoes?id=${encodeURIComponent(i.id)}`, 'Abrir informação'],
+      };
+    }
+    if (no.tipo === 'DADO') {
+      const d = grafo.dados.find((x) => x.id === no.id);
+      if (!d) return { linhas: [], link: null };
+      return {
+        linhas: [
+          campo('Área', d.area_nome),
+          campo('Status', <SeloStatus status={d.status} />),
+          campo('Criticidade', rotuloLista('criticidade', d.criticidade)),
+          campo('LGPD', rotuloLista('lgpd', d.lgpd)),
+          campo('Atualização do dado', d.atualizacao.join(', ')),
+        ],
+        link: ['#/dados', 'Abrir Dados'],
+      };
+    }
+    if (no.tipo === 'ORIGEM') {
+      const [t, fid] = [no.id.split(':')[0], no.id.slice(no.id.indexOf(':') + 1)];
+      const alvo = no.ctx.info ? (no.ctx.dados ?? []) : (no.ctx.dados ?? null);
+      const rel = grafo.dado_fonte.filter((x) => x.tipo === t && x.id === fid && (alvo === null || alvo.includes(x.dado_id)) && x.papel);
+      const nomeDado = (did: string) => grafo.dados.find((d) => d.id === did)?.nome ?? did;
+      const linhas: [string, ReactNode][] = [campo('Tipo', ROTULO_FONTE[t] ?? t)];
+      for (const x of rel.slice(0, 5)) {
+        linhas.push(campo(nomeDado(x.dado_id), [PAPEL_SISTEMA[x.papel ?? ''] ?? x.papel, x.fonte_oficial ? 'fonte oficial' : '', x.modulo ? `módulo ${x.modulo}` : '', x.atualizacao ? `atualiza: ${x.atualizacao}` : ''].filter(Boolean).join(' · ')));
+      }
+      if (rel.length > 5) linhas.push(campo('Outros dados', `+${rel.length - 5}`));
+      return { linhas, link: [`#/fontes?tipo=${t}&id=${encodeURIComponent(fid)}`, 'Abrir fonte'] };
+    }
+    if (no.tipo === 'RESPONSAVEL') {
+      const rel = grafo.responsaveis.filter((r) => `${r.tipo}:${r.id}` === no.id && (!no.ctx.info || r.info_id === no.ctx.info));
+      const papeis = [...new Set(rel.map((r) => PAPEL[r.papel] ?? r.papel))].join(', ');
+      return { linhas: [campo('Tipo', no.subtipo), campo(no.ctx.info ? 'Papel na informação' : 'Papéis', papeis), ...(no.ctx.info ? [] : [campo('Informações', String(rel.length))])], link: null };
+    }
+    const rel = grafo.consumidores.filter((c) => `${c.tipo}:${c.id}` === no.id && (!no.ctx.info || c.info_id === no.ctx.info));
+    const um = no.ctx.info ? rel[0] : null;
+    return {
+      linhas: um ? [campo('Tipo', consumidorSubtipo(um)), campo('Finalidade de uso', um.finalidade), campo('Forma de consumo', um.forma_consumo_rotulo)] : [campo('Tipo', no.subtipo), campo('Informações atendidas', String(rel.length))],
+      link: null,
+    };
+  };
+  const ferr: Ferramentas = { abertos, detalhes, alternar: alternarEm('abertos'), alternarDetalhe: alternarEm('detalhes'), campos };
 
   const baixar = (blob: Blob, nome: string) => {
     const url = URL.createObjectURL(blob);
@@ -142,25 +162,53 @@ export function Mapa() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
-  const arquivo = (ext: string) => `mapa-${(rastreio?.informacao.nome ?? 'informacao').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.${ext}`;
+  const arquivo = (ext: string) => `mapa-${(arvore?.centro.titulo ?? 'recurso').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}.${ext}`;
 
+  /** Desenha o que está visível (cartões e ligações) como SVG, medindo o DOM, e baixa em PNG. */
   const exportarImagem = () => {
-    if (!svg.current || !grafo) return;
-    const copia = svg.current.cloneNode(true) as SVGSVGElement;
-    copia.setAttribute('width', String(grafo.largura));
-    copia.setAttribute('height', String(grafo.altura));
-    copia.removeAttribute('style');
-    const texto = new XMLSerializer().serializeToString(copia);
+    const el = raiz.current;
+    if (!el || !arvore) return;
+    const base = el.getBoundingClientRect();
+    const p = (r: DOMRect) => ({ x: (r.left - base.left) / escala, y: (r.top - base.top) / escala, w: r.width / escala, h: r.height / escala });
+    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const cartoes = [...el.querySelectorAll<HTMLElement>('.mm-cartao')];
+    const porChave = new Map(cartoes.map((c) => [c.dataset.chave ?? '', c]));
+    let arestas = '';
+    let formas = '';
+    for (const c of cartoes) {
+      const pai = porChave.get(c.dataset.pai ?? '');
+      const r = p(c.getBoundingClientRect());
+      if (pai) {
+        const q = p(pai.getBoundingClientRect());
+        const dir = c.dataset.lado === 'dir';
+        const x1 = dir ? q.x + q.w : q.x;
+        const x2 = dir ? r.x : r.x + r.w;
+        const m = (x1 + x2) / 2;
+        arestas += `<path d="M${x1},${q.y + q.h / 2} C${m},${q.y + q.h / 2} ${m},${r.y + r.h / 2} ${x2},${r.y + r.h / 2}" fill="none" stroke="${CINZA}" stroke-width="1.5"/>`;
+      }
+      const centro = c.classList.contains('mm-centro');
+      const cab = c.querySelector('.mm-cab');
+      const tipoTxt = cab?.querySelector('.mm-tipo')?.textContent ?? '';
+      const titulo = cab?.querySelector('.mm-titulo')?.textContent ?? '';
+      formas += `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="${centro ? TURQUESA : '#fff'}" stroke="${centro ? '#000' : TURQUESA}" stroke-width="${centro ? 2 : 1}"/>`;
+      formas += `<text x="${r.x + 10}" y="${r.y + 16}" font-size="10" fill="${centro ? '#fff' : '#555'}">${esc(cortar(tipoTxt, 40))}</text>`;
+      formas += `<text x="${r.x + 10}" y="${r.y + 34}" font-size="13" font-weight="700" fill="${centro ? '#fff' : '#000'}">${esc(cortar(titulo, 32))}</text>`;
+      for (const l of c.querySelectorAll<HTMLElement>('.mm-linha')) {
+        const q = p(l.getBoundingClientRect());
+        formas += `<text x="${r.x + 10}" y="${q.y + 13}" font-size="11" fill="#000">${esc(cortar(l.innerText.replace(/\s+/g, ' '), 38))}</text>`;
+      }
+    }
+    const w = Math.ceil(el.offsetWidth);
+    const h = Math.ceil(el.offsetHeight);
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" font-family="${FONTE_SVG}"><rect width="${w}" height="${h}" fill="#fff"/>${arestas}${formas}</svg>`;
     const img = new Image();
-    const url = URL.createObjectURL(new Blob([texto], { type: 'image/svg+xml;charset=utf-8' }));
+    const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
     img.onload = () => {
       const canvas = document.createElement('canvas');
-      canvas.width = grafo.largura * 2;
-      canvas.height = grafo.altura * 2;
+      canvas.width = w * 2;
+      canvas.height = h * 2;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
       ctx.scale(2, 2);
       ctx.drawImage(img, 0, 0);
       URL.revokeObjectURL(url);
@@ -168,45 +216,66 @@ export function Mapa() {
     };
     img.src = url;
   };
+
+  /** Todas as ligações do mapa (mesmo as recuadas), na ordem do fluxo: quem vem antes > quem vem depois. */
   const exportarPlanilha = () => {
-    if (!grafo) return;
-    const nome = new Map(grafo.nos.map((n) => [n.chave, n]));
+    if (!arvore) return;
     const csv = (v: string) => `"${v.replace(/"/g, '""')}"`;
-    const linhas = [
-      ['Origem (tipo)', 'Origem', 'Relação', 'Destino (tipo)', 'Destino'],
-      ...grafo.arestas.map((a) => {
-        const de = nome.get(a.de);
-        const para = nome.get(a.para);
-        return [de?.subtitulo.split(' · ')[0] ?? '', de?.titulo ?? '', a.rotulo, para?.subtitulo.split(' · ')[0] ?? '', para?.titulo ?? ''];
-      }),
-    ];
-    baixar(new Blob([`﻿${linhas.map((l) => l.map(csv).join(';')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }), arquivo('csv'));
+    const rotulo = (n: NoMapa) => (n.tipo === 'ORIGEM' ? `Origem (${n.subtipo})` : ROTULO_TIPO[n.tipo]);
+    const linhas = new Set<string>();
+    const percorrer = (pai: NoMapa, lado: 'dir' | 'esq') => {
+      for (const f of pai.filhos) {
+        const [de, para] = lado === 'dir' ? [pai, f] : [f, pai];
+        linhas.add([rotulo(de), de.titulo, rotulo(para), para.titulo].map(csv).join(';'));
+        percorrer(f, lado);
+      }
+    };
+    const { centro, esquerda, direita } = arvore;
+    for (const n of direita) {
+      linhas.add([rotulo(centro), centro.titulo, rotulo(n), n.titulo].map(csv).join(';'));
+      percorrer(n, 'dir');
+    }
+    for (const n of esquerda) {
+      linhas.add([rotulo(n), n.titulo, rotulo(centro), centro.titulo].map(csv).join(';'));
+      percorrer(n, 'esq');
+    }
+    const cab = ['Etapa de origem', 'Origem', 'Etapa de destino', 'Destino'].map(csv).join(';');
+    baixar(new Blob([`﻿${[cab, ...linhas].join('\r\n')}`], { type: 'text/csv;charset=utf-8' }), arquivo('csv'));
   };
 
-  const filtradas = informacoes.filter((i) => !busca.trim() || i.nome.toLocaleLowerCase('pt-BR').includes(busca.trim().toLocaleLowerCase('pt-BR')));
-  const ligadas = new Set(grafo?.arestas.filter((a) => a.de === selecionado || a.para === selecionado).flatMap((a) => [a.de, a.para]));
+  const irPara = (t: Tipo, i?: string) => {
+    window.location.hash = `#/mapa?tipo=${t}${i ? `&id=${encodeURIComponent(i)}` : ''}`;
+    setBusca('');
+  };
+  const expandirTudo = () => setEstado((e) => ({ ...e, abertos: new Set(arvore ? todosNos(arvore).map((n) => n.no.chave) : []) }));
+  const recuarTudo = () => setEstado((e) => ({ ...e, abertos: new Set(), detalhes: new Set() }));
+  const naoAchou = grafo && id && !arvore;
 
   return (
     <>
       <div className="barra-filtros">
         <label>
-          Buscar informação
-          <input type="search" placeholder="Nome da informação" value={busca} onChange={(e) => setBusca(e.target.value)} />
+          Tipo de recurso
+          <select value={tipo} onChange={(e) => irPara(e.target.value as Tipo)}>
+            {TIPOS.map((t) => (
+              <option key={t} value={t}>
+                {ROTULO_TIPO[t]}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Buscar
+          <input type="search" placeholder={`Nome do recurso (${ROTULO_TIPO[tipo].toLocaleLowerCase('pt-BR')})`} value={busca} onChange={(e) => setBusca(e.target.value)} />
         </label>
         <label className="largo">
-          Informação
-          <select
-            value={id ?? ''}
-            onChange={(e) => {
-              window.location.hash = e.target.value ? `#/mapa?id=${encodeURIComponent(e.target.value)}` : '#/mapa';
-            }}
-          >
-            <option value="">Escolha uma informação</option>
-            {id && !filtradas.some((i) => i.id === id) && rastreio && <option value={id}>{rastreio.informacao.nome}</option>}
-            {filtradas.map((i) => (
-              <option key={i.id} value={i.id}>
-                {i.nome}
-                {i.area_nome ? ` · ${i.area_nome}` : ''}
+          {ROTULO_TIPO[tipo]}
+          <select value={id} onChange={(e) => irPara(tipo, e.target.value)}>
+            <option value="">Escolha um recurso</option>
+            {id && !filtradas.some((o) => o.id === id) && arvore && <option value={id}>{arvore.centro.titulo}</option>}
+            {filtradas.map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.rotulo}
               </option>
             ))}
           </select>
@@ -217,23 +286,45 @@ export function Mapa() {
           {erro}
         </p>
       )}
-      {!id && !erro && <p className="aviso info">Escolha uma informação para ver de onde vêm os dados, quem os atualiza e quem consome a informação.</p>}
+      {naoAchou && (
+        <p className="aviso erro" role="alert">
+          Recurso não encontrado, inativo ou sem vínculos.
+        </p>
+      )}
+      {!id && !erro && <p className="aviso info">Escolha o tipo de recurso e o item para ver o fluxo: responsável ou consumidor, informação, origem e dados.</p>}
 
-      {rastreio && grafo && (
-        <div className="mapa">
-          <section className="bloco mapa-quadro">
-            <div className="mapa-ferramentas" role="toolbar" aria-label="Ferramentas do mapa">
-              <button type="button" className="neutro" aria-label="Diminuir zoom" onClick={() => setEscala((e) => Math.max(0.4, Math.round((e - 0.1) * 10) / 10))}>
+      {arvore && (
+        <section className="bloco mapa-quadro">
+          <div className="mapa-ferramentas" role="toolbar" aria-label="Ferramentas do mapa">
+            <div className="zoom">
+              <button type="button" className="neutro" aria-label="Diminuir zoom" onClick={() => zoom((e) => Math.max(MIN, Math.round((e - 0.1) * 10) / 10))}>
                 −
               </button>
               <span aria-live="polite">{Math.round(escala * 100)}%</span>
-              <button type="button" className="neutro" aria-label="Aumentar zoom" onClick={() => setEscala((e) => Math.min(2, Math.round((e + 0.1) * 10) / 10))}>
+              <button type="button" className="neutro" aria-label="Aumentar zoom" onClick={() => zoom((e) => Math.min(MAX, Math.round((e + 0.1) * 10) / 10))}>
                 +
               </button>
-              <button type="button" className="neutro" onClick={ajustar}>
+              <button
+                type="button"
+                className="neutro"
+                onClick={() => {
+                  manual.current = false;
+                  ajustar();
+                }}
+              >
                 Ajustar à tela
               </button>
-              <span className="espaco" />
+            </div>
+            <div className="zoom">
+              <button type="button" className="neutro" onClick={expandirTudo}>
+                Expandir tudo
+              </button>
+              <button type="button" className="neutro" onClick={recuarTudo}>
+                Recuar tudo
+              </button>
+            </div>
+            <span className="espaco" />
+            <div className="exportar">
               <button type="button" className="neutro" onClick={exportarImagem}>
                 Exportar imagem
               </button>
@@ -241,166 +332,83 @@ export function Mapa() {
                 Exportar planilha
               </button>
             </div>
-            <div className="mapa-area" ref={area}>
-              <svg
-                ref={svg}
-                xmlns="http://www.w3.org/2000/svg"
-                viewBox={`0 0 ${grafo.largura} ${grafo.altura}`}
-                width={grafo.largura * escala}
-                height={grafo.altura * escala}
-                fontFamily={FONTE_SVG}
-                role="img"
-                aria-label={`Mapa de rastreabilidade de ${rastreio.informacao.nome}`}
-              >
-                <rect width={grafo.largura} height={grafo.altura} fill="#ffffff" />
-                {COLUNAS.map((t, c) => (
-                  <text key={t} x={20 + c * PASSO_X + L / 2} y={26} textAnchor="middle" fontSize={13} fontWeight={700} fill="#000000">
-                    {t}
-                  </text>
-                ))}
-                {grafo.arestas.map((a) => {
-                  const p = grafo.pos.get(a.de);
-                  const q = grafo.pos.get(a.para);
-                  if (!p || !q) return null;
-                  const x1 = p.x + L;
-                  const y1 = p.y + A / 2;
-                  const x2 = q.x;
-                  const y2 = q.y + A / 2;
-                  const meio = (x1 + x2) / 2;
-                  const ativa = a.de === selecionado || a.para === selecionado;
-                  return (
-                    <g key={`${a.de}>${a.para}>${a.rotulo}`}>
-                      <path d={`M${x1},${y1} C${meio},${y1} ${meio},${y2} ${x2},${y2}`} fill="none" stroke={ativa ? TURQUESA : CINZA} strokeWidth={ativa ? 2 : 1.2} />
-                      {ativa && a.rotulo && (
-                        <text x={meio} y={(y1 + y2) / 2 - 4} textAnchor="middle" fontSize={11} fill={TURQUESA}>
-                          {cortar(a.rotulo, 24)}
-                        </text>
-                      )}
-                    </g>
-                  );
-                })}
-                {grafo.nos.map((n) => {
-                  const p = grafo.pos.get(n.chave);
-                  if (!p) return null;
-                  const centro = n.tipo === 'INFORMACAO';
-                  const sel = n.chave === selecionado;
-                  const apagado = selecionado !== 'I' && !sel && !ligadas.has(n.chave);
-                  return (
-                    <g
-                      key={n.chave}
-                      // biome-ignore lint/a11y/useSemanticElements: nó do SVG clicável, com teclado
-                      role="button"
-                      tabIndex={0}
-                      aria-pressed={sel}
-                      aria-label={`${n.subtitulo}: ${n.titulo}`}
-                      transform={`translate(${p.x},${p.y})`}
-                      opacity={apagado ? 0.45 : 1}
-                      style={{ cursor: 'pointer' }}
-                      onClick={() => setSelecionado(n.chave)}
-                      onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && setSelecionado(n.chave)}
-                    >
-                      <title>{`${n.subtitulo}: ${n.titulo}`}</title>
-                      <rect width={L} height={A} rx={6} fill={centro ? TURQUESA : '#ffffff'} stroke={sel ? (centro ? '#000000' : TURQUESA) : CINZA} strokeWidth={sel ? 2.5 : 1} />
-                      <text x={12} y={19} fontSize={13} fontWeight={700} fill={centro ? '#ffffff' : '#000000'}>
-                        {cortar(n.titulo)}
-                      </text>
-                      <text x={12} y={36} fontSize={11} fill={centro ? '#ffffff' : '#555555'}>
-                        {cortar(n.subtitulo, 34)}
-                      </text>
-                    </g>
-                  );
-                })}
-              </svg>
+          </div>
+          <div className="mm-area" ref={area}>
+            <div style={{ width: natural.w * escala, height: natural.h * escala }}>
+              <div className="mm-raiz" ref={raiz} style={{ transform: `scale(${escala})`, transformOrigin: '0 0' }}>
+                {arvore.esquerda.length > 0 && <Filhos nos={arvore.esquerda} lado="esq" pai={arvore.centro.chave} f={ferr} />}
+                <Cartao no={arvore.centro} centro lado="dir" pai="" f={ferr} />
+                {arvore.direita.length > 0 && <Filhos nos={arvore.direita} lado="dir" pai={arvore.centro.chave} f={ferr} />}
+              </div>
             </div>
-            {rastreio.dados.length === 0 && <p className="dica">Esta informação ainda não tem dados vinculados.</p>}
-          </section>
-          <Detalhe rastreio={rastreio} grafo={grafo} chave={selecionado} rotulo={rotulo} />
-        </div>
+          </div>
+          <p className="dica">
+            Clique em um cartão para ver os detalhes; use o botão ao lado dele para expandir ou recuar o ramo.
+            {arvore.esquerda.length === 0 && arvore.direita.length === 0 ? ' Este recurso ainda não tem vínculos.' : ''}
+          </p>
+        </section>
       )}
     </>
   );
 }
 
-function Detalhe({
-  rastreio,
-  grafo,
-  chave,
-  rotulo,
-}: { rastreio: Rastreio; grafo: ReturnType<typeof montar>; chave: string; rotulo: (l: string, c: string | null) => string }) {
-  const no = grafo.nos.find((n) => n.chave === chave) ?? grafo.nos.find((n) => n.chave === 'I');
-  if (!no) return null;
-  const nome = new Map(grafo.nos.map((n) => [n.chave, n.titulo]));
-  const relacoes = grafo.arestas.filter((a) => a.de === no.chave || a.para === no.chave);
-  const campo = (t: string, v: ReactNode) => (
-    <div key={t}>
-      <dt>{t}</dt>
-      <dd>{v || '—'}</dd>
-    </div>
-  );
-  const i = rastreio.informacao;
-  let campos: ReactNode[] = [];
-  let link: [string, string] | null = null;
-  if (no.tipo === 'INFORMACAO') {
-    campos = [
-      campo('Área responsável', i.area_nome),
-      campo('Status', <SeloStatus status={i.status} />),
-      campo('Criticidade', rotulo('criticidade', i.criticidade)),
-      campo('Descrição', i.descricao),
-      ...rastreio.responsaveis.map((r) => campo(PAPEL[r.papel] ?? r.papel, `${r.nome}${r.responsavel_tipo === 'EQUIPE' ? ' (equipe)' : ''}`)),
-    ];
-    link = [`#/informacoes?id=${encodeURIComponent(i.id)}`, 'Abrir informação'];
-  } else if (no.tipo === 'DADO') {
-    const d = no.ref as Dado;
-    campos = [
-      campo('Área', d.area_nome),
-      campo('Status', <SeloStatus status={d.status} />),
-      campo('Criticidade', rotulo('criticidade', d.criticidade)),
-      campo('LGPD', rotulo('lgpd', d.lgpd)),
-      campo('Atualização do dado', d.atualizacao.join(', ')),
-      ...d.fontes.map((f) =>
-        campo(
-          `${TIPO_FONTE[f.tipo]}: ${f.nome}`,
-          f.papel
-            ? [PAPEL_SISTEMA[f.papel] ?? f.papel, f.fonte_oficial ? 'fonte oficial' : '', f.modulo ? `módulo ${f.modulo}` : '', f.atualizacao ? `atualiza: ${f.atualizacao}` : '']
-                .filter(Boolean)
-                .join(' · ')
-            : 'Vinculado',
-        ),
-      ),
-    ];
-    link = ['#/dados', 'Abrir Dados'];
-  } else if (no.tipo === 'FONTE') {
-    const f = no.ref as Fonte;
-    campos = [campo('Tipo', TIPO_FONTE[f.tipo])];
-    link = [`#/fontes?tipo=${f.tipo}&id=${encodeURIComponent(f.id)}`, 'Abrir fonte'];
-  } else {
-    const c = no.ref as Consumidor;
-    campos = [campo('Tipo', nomeConsumidor(c)), campo('Finalidade de uso', c.finalidade), campo('Forma de consumo', c.forma_consumo_rotulo)];
-  }
-
+function Filhos({ nos, lado, pai, f }: { nos: NoMapa[]; lado: 'esq' | 'dir'; pai: string; f: Ferramentas }) {
   return (
-    <aside className="bloco mapa-detalhe" aria-label="Detalhes do item selecionado">
-      <h3 className="bloco-titulo">Detalhes</h3>
-      <p className="mapa-detalhe-nome">
-        <strong>{no.titulo}</strong>
-        <span className="subtitulo">{no.subtitulo}</span>
-      </p>
-      <dl className="ficha">{campos}</dl>
-      <h4>Relacionamentos ({relacoes.length})</h4>
-      <ul className="relacionamentos">
-        {relacoes.length === 0 && <li>Nenhum.</li>}
-        {relacoes.map((a) => (
-          <li key={`${a.de}>${a.para}>${a.rotulo}`}>
-            <Icone nome={a.de === no.chave ? 'mapa' : 'camadas'} /> {a.de === no.chave ? '→' : '←'} {nome.get(a.de === no.chave ? a.para : a.de)}
-            {a.rotulo ? <span className="subtitulo">{a.rotulo}</span> : null}
-          </li>
-        ))}
-      </ul>
-      {link && (
-        <a className="botao-detalhes" href={link[0]}>
-          {link[1]} ›
-        </a>
+    <ul className={`mm-filhos mm-${lado}`}>
+      {nos.map((n) => (
+        <Ramo key={n.chave} no={n} lado={lado} pai={pai} f={f} />
+      ))}
+    </ul>
+  );
+}
+
+function Ramo({ no, lado, pai, f }: { no: NoMapa; lado: 'esq' | 'dir'; pai: string; f: Ferramentas }) {
+  const aberto = f.abertos.has(no.chave);
+  return (
+    <li>
+      <Cartao no={no} lado={lado} pai={pai} f={f} />
+      {no.filhos.length > 0 && (
+        <button
+          type="button"
+          className="mm-toggle"
+          aria-expanded={aberto}
+          aria-label={`${aberto ? 'Recuar' : 'Expandir'} ${no.filhos.length} ${no.filhos.length === 1 ? 'item' : 'itens'} de ${no.titulo}`}
+          onClick={() => f.alternar(no.chave)}
+        >
+          {aberto ? '−' : no.filhos.length}
+        </button>
       )}
-    </aside>
+      {aberto && no.filhos.length > 0 && <Filhos nos={no.filhos} lado={lado} pai={no.chave} f={f} />}
+    </li>
+  );
+}
+
+function Cartao({ no, centro, lado, pai, f }: { no: NoMapa; centro?: boolean; lado: 'esq' | 'dir'; pai: string; f: Ferramentas }) {
+  const aberto = f.detalhes.has(no.chave);
+  const { linhas, link } = aberto ? f.campos(no) : { linhas: [], link: null };
+  const tipoTxt = no.subtipo === ROTULO_TIPO[no.tipo] ? no.subtipo : `${ROTULO_TIPO[no.tipo]} · ${no.subtipo}`;
+  return (
+    <div className={`mm-cartao${centro ? ' mm-centro' : ''}`} data-chave={no.chave} data-pai={pai} data-lado={lado}>
+      <button type="button" className="mm-cab" aria-expanded={aberto} onClick={() => f.alternarDetalhe(no.chave)}>
+        <span className="mm-tipo">{tipoTxt}</span>
+        <span className="mm-titulo">{no.titulo}</span>
+        <span className="mm-seta" aria-hidden="true" />
+      </button>
+      {aberto && (
+        <div className="mm-detalhe">
+          {linhas.map(([rot, val]) => (
+            <div className="mm-linha" key={rot}>
+              <span className="mm-rot">{rot}</span>
+              <span className="mm-val">{val}</span>
+            </div>
+          ))}
+          {link && (
+            <a className="botao-detalhes" href={link[0]}>
+              {link[1]} ›
+            </a>
+          )}
+        </div>
+      )}
+    </div>
   );
 }

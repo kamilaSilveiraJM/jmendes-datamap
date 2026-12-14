@@ -68,7 +68,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 | Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
 | Informações | Lista com filtros por área responsável, **Consumidor** e status | Disponível |
 | Dados | Dados que compõem as informações (antes aba de Informações) | Disponível |
-| Mapa de informações | Rastreabilidade de cada informação (seção 10.3) | Disponível |
+| Mapa de informações | Fluxo de responsável, consumidor, informação, origem e dados em mapa mental (seção 10.3) | Disponível |
 | Fontes de dados | Abas **Sistemas**, **Planilhas** e **Dashboards** | Disponível |
 | Configurações | Abas **Geral**, **Cadastros auxiliares**, **Importação Excel**, **Perfis e permissões**, **Notificações** e **Auditoria** (quem não é Administrador vê Cadastros auxiliares e Importação Excel) | Disponível |
 
@@ -268,12 +268,13 @@ Consumir uma informação não dá permissão de edição nem responsabilidade s
 Menu **Configurações**, aba **Cadastros auxiliares**, seção **Equipes e grupos**: lista as equipes e grupos com área, membros e quantos vínculos de responsabilidade e de consumo têm. Só o **Administrador** cadastra, edita, inativa e mantém os membros (botão **Membros**). Os membros não ganham permissão de edição no DataMap.
 
 ## 10.3 Mapa de informações
-Mostra, para uma informação, de onde vêm os dados e quem a utiliza, em quatro colunas: **Fontes** (sistemas, planilhas e dashboards) → **Dados** → **Informação** (ao centro) → **Consumidores** (áreas, equipes e grupos).
+Mostra o fluxo de um recurso em formato de mapa mental. O recurso escolhido fica **no centro** e o fluxo se abre para os dois lados, sempre na ordem **Responsável ou Consumidor → Informação → Origem → Dados**: à esquerda ficam os itens que levam até o recurso; à direita, os que vêm depois dele.
 
-1. Abra **Mapa de informações** no menu e pesquise a informação, ou clique em **Abrir mapa** na lista ou no detalhe da informação.
-2. Clique em um item do mapa (ou use Tab e Enter) para destacar as ligações dele e ver, no painel **Detalhes**, os campos principais: responsáveis, quem atualiza o dado, papel da fonte, finalidade e forma de consumo.
-3. Use **−** e **+** para o zoom e **Ajustar à tela** para voltar ao tamanho original.
-4. **Exportar imagem** baixa o mapa em PNG; **Exportar planilha** baixa as ligações em CSV (abre no Excel).
+1. Abra **Mapa de informações** no menu, escolha o **Tipo de recurso** (Informação, Responsável, Consumidor, Origem ou Dado) e o item. Também é possível clicar em **Abrir mapa** na lista ou no detalhe da informação.
+2. Clique em um cartão (ou use Tab e Enter) para **ver os detalhes** dele dentro do próprio cartão; clique de novo para recolher. Os detalhes só aparecem por esse clique.
+3. O botão redondo ao lado do cartão **expande ou recua** o ramo (mostra a quantidade de itens quando está recuado). **Expandir tudo** e **Recuar tudo** valem para o mapa inteiro.
+4. Use **−** e **+** para o zoom e **Ajustar à tela** para caber o mapa na largura disponível.
+5. **Exportar imagem** baixa o que está visível em PNG; **Exportar planilha** baixa todas as ligações do mapa em CSV (abre no Excel).
 
 O mapa mostra apenas itens ativos e somente metadados; nenhum dado de negócio é exibido.
 
