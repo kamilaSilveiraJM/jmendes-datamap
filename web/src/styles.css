@@ -145,6 +145,10 @@ tr.inativo td { color: var(--cinza); }
 .vinculos { list-style: none; padding: 0; margin: 0 0 12px; }
 .vinculos li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--borda); }
 .formulario label.largo { flex-basis: 100%; }
+/* Escolha múltipla compacta (ex.: áreas consumidoras da informação): colunas com rolagem. */
+.formulario fieldset.marcadores { flex-basis: 100%; margin: 0; padding: 8px 12px; border: 1px solid var(--borda); border-radius: 4px; max-height: 220px; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 4px 16px; }
+.formulario fieldset.marcadores legend { padding: 0 4px; font-weight: 600; }
+.formulario fieldset.marcadores label.marcar { font-weight: 400; gap: 6px; }
 .formulario textarea { font: inherit; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 4px; resize: vertical; }
 
 /* Pesquisa e ficha do ativo (#24) */

@@ -79,6 +79,8 @@ const listarDoAtivo = (db: D1Database, tipo: string, id: string) =>
 /** Lê { tipo_ativo, ativo_id, pessoa_id | equipe_id, papel } e confere permissão sobre o ativo. */
 async function lerVinculo(db: D1Database, usuario: Usuario, b: Record<string, unknown>) {
   const tipo = lerTipo(b.tipo_ativo);
+  // Desde 14/12/2026 a informação não tem responsáveis próprios (aprova o Dono da área; responsável fica no dado).
+  if (tipo === 'INDICADOR') throw invalido('informacao_sem_responsaveis');
   const ativo = await buscarAtivo(db, tipo, texto(b.ativo_id, 'ativo_id', { obrigatorio: true, max: 64 }) as string);
   const pessoaId = texto(b.pessoa_id, 'pessoa_id', { max: 64 });
   const equipeId = texto(b.equipe_id, 'equipe_id', { max: 64 });
@@ -206,7 +208,8 @@ export function rotasResponsaveis() {
 
   // Ativos ativos sem Dono (filtros opcionais: tipo_ativo, area_id).
   r.get('/sem-dono', async (c) => {
-    const filtros = ["n.tipo NOT IN ('AREA','PESSOA')"];
+    // Informação não tem Dono próprio (aprova o Dono da área): fica fora desta lista.
+    const filtros = ["n.tipo NOT IN ('AREA','PESSOA','EQUIPE','INDICADOR')"];
     const params: unknown[] = [];
     const tipo = c.req.query('tipo_ativo');
     if (tipo) {

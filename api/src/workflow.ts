@@ -58,7 +58,7 @@ type Acao = keyof typeof ACOES;
 export async function filaDoUsuario(db: D1Database, u: Usuario, limite = 500) {
   const admin = eAdmin(u);
   const responsavel = (tipo: Tipo, papel: string) =>
-    admin ? '1' : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
+    admin ? '1' : tipo === 'INDICADOR' ? perfilNaAreaSql(`'${papel}'`) : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
   const partes = Object.values(TIPOS).map(
     (tipo) => `
     SELECT '${tipo}' AS tipo_ativo, t.id, t.nome, a.nome AS area_nome, t.status, t.atualizado_em
@@ -88,7 +88,7 @@ export async function notificacoesDoUsuario(db: D1Database, u: Usuario) {
              '${tipo}' AS tipo_ativo, t.id, t.nome, t.proxima_revisao
       FROM ${tipo.toLowerCase()} t
       WHERE t.ativo = 1 AND t.status = 'PUBLICADO' AND t.proxima_revisao IS NOT NULL AND t.proxima_revisao <= date('now', ?2)
-        AND EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel IN ('DONO','CURADOR'))`,
+        AND ${tipo === 'INDICADOR' ? perfilNaAreaSql("'DONO','CURADOR'") : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel IN ('DONO','CURADOR'))`}`,
     );
     revisoes = (
       await db
@@ -108,8 +108,26 @@ function lerTipo(v: string): Tipo {
   return t;
 }
 
-/** A pessoa tem algum dos papéis no item (sem lista: qualquer papel). */
+/**
+ * Informação (desde 14/12/2026) não tem responsáveis próprios: o papel vem do perfil da pessoa na área da informação
+ * (Dono aprova, Curador submete e recebe devolvidas). Perfil sem área vale para todas. `t` é a informação; ?1 a pessoa.
+ */
+const perfilNaAreaSql = (perfis: string) =>
+  `EXISTS (SELECT 1 FROM pessoa_perfil pp WHERE pp.pessoa_id = ?1 AND pp.perfil IN (${perfis}) AND (pp.area_id IS NULL OR pp.area_id = t.area_id))`;
+
+/** A pessoa tem algum dos papéis no item (sem lista: qualquer papel). Na informação, pelo perfil na área. */
 async function temPapel(db: D1Database, tipo: Tipo, id: string, pessoaId: string, papeis: readonly string[] = []) {
+  if (tipo === 'INDICADOR') {
+    const lista = papeis.length ? papeis : ['DONO', 'CURADOR'];
+    return Boolean(
+      await db
+        .prepare(
+          `SELECT 1 FROM indicador t JOIN pessoa_perfil pp ON pp.pessoa_id = ? AND pp.perfil IN (${lista.map(() => '?').join(', ')}) AND (pp.area_id IS NULL OR pp.area_id = t.area_id) WHERE t.id = ?`,
+        )
+        .bind(pessoaId, ...lista, id)
+        .first(),
+    );
+  }
   const filtro = papeis.length ? ` AND papel IN (${papeis.map(() => '?').join(', ')})` : '';
   return Boolean(
     await db
@@ -265,8 +283,8 @@ export function rotasWorkflow() {
 
     if (acao === 'submeter') {
       const pendencias = await PENDENCIAS[tipo](db, item.id);
-      // Quem aprova é o Dono do item: sem Dono, ninguém aprova (indicador só exige "um responsável").
-      if (!pendencias.includes('dono') && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? AND papel = 'DONO'").bind(tipo, item.id).first()))
+      // Quem aprova é o Dono do item: sem Dono, ninguém aprova. Na informação, o Dono da área (pendência dono_area).
+      if (tipo !== 'INDICADOR' && !pendencias.includes('dono') && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? AND papel = 'DONO'").bind(tipo, item.id).first()))
         pendencias.push('dono');
       if (pendencias.length) return c.json({ erro: 'pendencias_na_submissao', pendencias }, 409);
     }

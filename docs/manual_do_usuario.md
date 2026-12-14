@@ -17,7 +17,7 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 | Dado: *Salário base* — "Valor do salário contratual, por colaborador" | "Salário do João: R$ 8.500" |
 | Planilha: localização `https://…/Controle de férias.xlsx` | Colar o conteúdo da planilha na descrição |
 | Classificação LGPD: *Dado pessoal* | Exemplos reais de CPF, matrícula ou endereço |
-| Consumidor: área *Financeiro* ou equipe *Folha* | Lista de pessoas que recebem o relatório |
+| Área consumidora: *Financeiro* | Lista de pessoas que recebem o relatório |
 
 Se perceber um dado pessoal cadastrado por engano, edite o item (ou peça ao Curador) e avise a Segurança e Privacidade.
 
@@ -100,9 +100,9 @@ Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados 
 
 ## 6. Cadastrar uma informação
 No DataMap, **informação** é o que antes chamávamos de indicador: um número ou resultado acompanhado pela área (por exemplo, turnover).
-1. Menu **Informações**, aba **Informações** → **Nova informação**.
+1. Menu **Informações** → **Nova informação**.
 2. Preencha **Nome** e **Área**. Só eles são obrigatórios agora; os demais campos podem ser completados depois.
-3. Se tiver as informações, preencha também: Classificação da informação, Categoria da informação, Descrição, Objetivo, Fórmula, Criticidade, Frequência de apuração e Recertificação. As opções de Classificação e Categoria ficam em **Configurações > Cadastros auxiliares > Listas controladas**.
+3. Se tiver as informações, preencha também: Classificação da informação, Categoria da informação, Descrição, Fórmula, Criticidade, Frequência de apuração, Recertificação e **Áreas consumidoras** (as áreas que usam ou recebem a informação; marque quantas precisar). As opções de Classificação e Categoria ficam em **Configurações > Cadastros auxiliares > Listas controladas**.
 
 Na lista de Informações, as colunas **Classificação** e **Categoria** mostram esses campos; a **descrição** aparece em um balão ao passar o mouse sobre o registro (ou ao navegar pelo teclado).
 4. Clique em **Cadastrar**. A informação nasce como **Rascunho**.
@@ -114,12 +114,11 @@ A lista mostra nome e descrição curta, área responsável, quantidade de dados
 
 ### Completar a informação
 Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O detalhe tem as seções:
-- **Dados gerais:** ficha da informação e resumo dos relacionamentos. O botão **Editar informação** altera os campos e mostra o aviso *"Falta para submeter: …"*.
+- **Dados gerais:** ficha da informação (inclusive as **Áreas consumidoras**) e resumo dos relacionamentos. O botão **Editar informação** altera os campos e mostra o aviso *"Falta para submeter: …"*.
 - **Dados vinculados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
-- **Consumidores:** registra quem usa a informação, uma **área** ou uma **equipe/grupo**, com **Finalidade de uso**, **Forma de consumo** (Dashboard, Relatório gerencial, Planilha), tipo e frequência. **Editar** altera esses campos. Consumir não dá permissão de edição nem responsabilidade sobre a informação.
-- **Planilhas e dashboards:** fontes ligadas à informação.
-- **Responsáveis:** consulta e troca o Dono, os Curadores e os Técnicos, em qualquer situação do item (seção 8).
+- **Origem:** de onde a informação vem. Escolha o **Tipo** (Planilha, Sistema ou Dashboard) e, em **Nome**, um dos registros já cadastrados daquele tipo; clique em **Incluir**. **Remover** desfaz a ligação.
 - **Fluxo e histórico:** submissão, aprovação, histórico e versões (seção 9).
+ informação não tem responsáveis próprios: Dono, Curador e Técnico ficam nos **dados** que a compõem. Quem aprova a informação é qualquer pessoa com perfil **Dono na área responsável** (seção 9). Ser área consumidora não dá permissão de edição nem responsabilidade.
 
 **‹ Voltar para informações** retorna à lista.
 
@@ -189,7 +188,7 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 ### Ligações do dashboard
 - Na linha do dashboard, os botões **Informações** e **Dados** mostram e mantêm as ligações.
 - O botão **Dashboards** nas telas Informação e Dado mostra a mesma ligação pelo outro lado.
-- Na edição de uma informação, o campo **Dashboard de origem** indica onde ela é apresentada oficialmente.
+- Na informação, a aba **Origem** (tipo Dashboard) registra em qual dashboard ela é apresentada.
 
 ## 7.4 Consultar uma área
 1. Menu **Configurações**, aba **Cadastros auxiliares**, seção **Áreas**. À esquerda aparecem as **Gerências** com as áreas ligadas a elas e, em seguida, as áreas sem gerência.
@@ -200,7 +199,7 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, o Administrador usa a seção **Cadastro de áreas e gerências**.
 
 ## 8. Responsáveis
-Na lista de Informação, Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
+Na lista de Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
 1. Escolha o papel (**Dono**, **Curador**, **Responsável técnico** ou, nos dados, **Atualização do dado**) e quem o assume, e clique em **Atribuir**.
    - Responsável técnico e Atualização do dado podem ser uma **pessoa** ou uma **equipe/grupo** (campo **Responsável é**).
    - Dono e Curador são sempre pessoas: o Dono aprova e o Curador submete.
@@ -212,6 +211,8 @@ A pessoa precisa ter o perfil correspondente na área do item. Por exemplo, para
 
 ## 9. Fluxo de aprovação
 Abra o item e clique em **Fluxo**.
+
+> **Informação:** como ela não tem responsáveis próprios, o papel vem do perfil na área responsável: quem tem perfil **Curador** na área submete; quem tem perfil **Dono** na área (ou global) aprova, devolve e confirma revisões. Para submeter, a área precisa ter ao menos um Dono.
 
 | Você é | Situação do item | Ação |
 |---|---|---|
@@ -256,7 +257,7 @@ O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em q
 
 ## 10. Responsáveis e consumidores
 Desde 14/12/2026 não há mais menus próprios de Responsáveis e Consumidores.
-- **Por área ou consumidor:** na lista de **Informações**, use os filtros **Área responsável** e **Consumidor** (área ou equipe/grupo). Para incluir ou alterar, abra a informação e use as seções Responsáveis (seção 8) ou Consumidores (seção 6).
+- **Por área ou consumidor:** na lista de **Informações**, use os filtros **Área responsável** e **Consumidor** (área). Para alterar as áreas consumidoras, edite a informação (seção 6). Os responsáveis ficam nos dados (seção 8).
 - **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
 - **Visão por pessoa** (na **Visão geral**): escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 
@@ -297,12 +298,13 @@ O item some das listas, mas continua no histórico; a inativação fica registra
 
 ### 13.1 Importação Excel (Curador, Dono, Entrevistador e Administrador)
 1. Em **Configurações > Importação Excel**, clique em **Baixar modelo Excel**. O modelo tem uma aba por tipo (Sistemas, Planilhas, Dados, Dashboards, Informações), a aba **Vínculos**, a aba **Listas** (áreas e valores aceitos) e as **Instruções**.
-2. Preencha uma linha por item. Colunas com * são obrigatórias. Use o nome exato da área e os valores da aba Listas (rótulo ou código). Registre só metadados: nunca dados pessoais nem o conteúdo das planilhas.
+2. Preencha uma linha por item. Colunas com * são obrigatórias. Use o nome exato da área e os valores da aba Listas (rótulo ou código). Na aba Informações, as colunas **Classificação da informação** e **Categoria da informação** são opcionais e seguem as listas de mesmo nome. Registre só metadados: nunca dados pessoais nem o conteúdo das planilhas.
 3. Clique em **Enviar arquivo preenchido** (.xlsx, até 5 MB e 500 linhas). O arquivo é lido no navegador e não fica guardado.
 4. **Pré-validação:** o sistema mostra, por aba, quantas linhas estão prontas e lista cada problema com aba e linha: campo obrigatório, área ou valor de lista inválido, falta de permissão na área, **duplicidade** (já existe no catálogo ou repetido no arquivo), vínculo inválido ou já existente. Nada é gravado nesta etapa.
 5. Com o arquivo sem erros, clique em **Confirmar importação**. Tudo entra de uma vez, como **Rascunho** (se algo falhar, nada entra). Depois, complete os responsáveis e submeta cada item pela tela, no fluxo normal.
-- Plataforma do dashboard, dashboard de origem da informação e os dois lados de cada vínculo podem ser itens do catálogo ou do próprio arquivo.
-- Vínculos aceitos: Informação–Dado, Dado–Sistema (com papel Origem, Destino ou Consumo e fonte oficial Sim/Não), Dado–Planilha, Informação–Planilha, Informação–Dashboard, Dashboard–Dado e Planilha–Sistema.
+- A aba Informações não tem mais as colunas Objetivo e Dashboard de origem: a origem entra pela aba **Vínculos** (Informação–Planilha, Informação–Sistema ou Informação–Dashboard).
+- Plataforma do dashboard e os dois lados de cada vínculo podem ser itens do catálogo ou do próprio arquivo.
+- Vínculos aceitos: Informação–Dado, Dado–Sistema (com papel Origem, Destino ou Consumo e fonte oficial Sim/Não), Dado–Planilha, Informação–Planilha, Informação–Sistema, Informação–Dashboard, Dashboard–Dado e Planilha–Sistema.
 - Cada inclusão fica na auditoria, além de um registro **Importação** com o total por aba.
 
 ## 14. Mensagens comuns
@@ -333,7 +335,7 @@ O MVP termina aqui. Previstos para as versões seguintes (sujeitos às decisões
 | **Dono** | Quem responde pelo item e aprova as versões |
 | **Curador** | Quem mantém o cadastro e submete para aprovação |
 | **Responsável técnico** | Quem conhece a fonte e ajuda na parte técnica |
-| **Consumidor** | Área ou equipe que usa a informação |
+| **Consumidor** | Área que usa ou recebe a informação |
 | **Rascunho / Publicado** | Em preenchimento / versão oficial aprovada |
 | **Revisão periódica** | Confirmação, de tempos em tempos, de que o cadastro publicado continua correto |
 | **Metadado** | Descrição de uma informação (nome, finalidade, onde está), nunca o conteúdo dela |

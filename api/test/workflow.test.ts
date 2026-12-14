@@ -25,13 +25,9 @@ beforeEach(async () => {
   amb.db.sql.prepare("INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES (?, 'folha', 'ORIGEM')").run(dado);
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   await amb.chamar('POST', `/indicadores/${ind}/dados`, { dado_id: dado });
-  for (const [t, id] of [
-    ['DADO', dado],
-    ['INDICADOR', ind],
-  ]) {
-    await atribuir(t, id, 'curadora', 'CURADOR');
-    await atribuir(t, id, 'dona', 'DONO');
-  }
+  // Informação não tem responsáveis próprios (14/12/2026): papéis vêm dos perfis na área (curadora e donas de RH).
+  await atribuir('DADO', dado, 'curadora', 'CURADOR');
+  await atribuir('DADO', dado, 'dona', 'DONO');
 });
 
 describe('workflow (RF-WKF-001)', () => {
@@ -85,10 +81,28 @@ describe('workflow (RF-WKF-001)', () => {
     expect(r.status).toBe(409);
     expect(r.json).toEqual({ erro: 'pendencias_na_submissao', pendencias: ['dono', 'criticidade', 'lgpd', 'fonte'] });
 
+    // Informação: sem dado vinculado não submete; numa área sem perfil Dono, falta quem aprove (dono_area).
     const indNovo = (await amb.chamar('POST', '/indicadores', { nome: 'Absenteísmo', area_id: 'rh' })).json.id;
-    await atribuir('INDICADOR', indNovo, 'curadora', 'CURADOR');
-    expect((await agir('indicador', indNovo, 'submeter', 'curadora')).json.pendencias).toEqual(['dados', 'dono']);
+    expect((await agir('indicador', indNovo, 'submeter', 'curadora')).json.pendencias).toEqual(['dados']);
     expect(status('indicador', indNovo)).toBe('RASCUNHO');
+    amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('fin', 'Financeiro')");
+    await amb.darPerfil('curadora-fin', 'CURADOR', 'fin');
+    const indFin = (await amb.chamar('POST', '/indicadores', { nome: 'Receita', area_id: 'fin' })).json.id;
+    await amb.chamar('POST', `/indicadores/${indFin}/dados`, { dado_id: dado });
+    expect((await agir('indicador', indFin, 'submeter', 'curadora-fin')).json.pendencias).toEqual(['dono_area']);
+  });
+
+  it('informação: Curador da área submete e qualquer Dono da área aprova; outra área não', async () => {
+    expect((await agir('indicador', ind, 'submeter', 'dona')).status).toBe(403);
+    expect((await agir('indicador', ind, 'submeter', 'curadora')).json.status).toBe('SUBMETIDO');
+    expect((await agir('indicador', ind, 'aprovar', 'curadora')).status).toBe(403);
+    amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('fin', 'Financeiro')");
+    await amb.darPerfil('dona-fin', 'DONO', 'fin');
+    expect((await agir('indicador', ind, 'aprovar', 'dona-fin')).status).toBe(403);
+    expect((await agir('indicador', ind, 'aprovar', 'outra-dona')).status).toBe(200);
+    // Responsáveis não se atribuem mais à informação.
+    const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pessoa('dona'), papel: 'DONO' });
+    expect(r.json.erro).toBe('informacao_sem_responsaveis');
   });
 
   it('transições inválidas, item inativo e rotas desconhecidas', async () => {
@@ -107,7 +121,8 @@ describe('workflow (RF-WKF-001)', () => {
     await agir('dado', dado, 'submeter', 'curadora');
     await agir('indicador', ind, 'submeter', 'curadora');
     expect((await fila('dona')).sort()).toEqual(['Desligamentos', 'Turnover']);
-    expect(await fila('outra-dona')).toEqual([]);
+    // Dado: só o Dono atribuído. Informação: qualquer Dono da área.
+    expect(await fila('outra-dona')).toEqual(['Turnover']);
     expect(await fila('curadora')).toEqual([]);
     await agir('indicador', ind, 'devolver', 'dona', { comentario: 'Ajustar' });
     expect(await fila('curadora')).toEqual(['Turnover']);

@@ -21,11 +21,12 @@ describe('áreas: consulta (Etapa 5)', () => {
   });
 
   it('visão da gerência inclui os ativos das áreas ligadas, totais e responsáveis', async () => {
-    const ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
-    await amb.chamar('POST', '/dados', { nome: 'Admissões', area_id: 'ger' });
+    // Responsável fica no dado (14/12/2026): a Dona do RH responde pelo dado Admissões.
+    await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'ger' });
+    const dado = (await amb.chamar('POST', '/dados', { nome: 'Admissões', area_id: 'rh' })).json.id;
     await amb.chamar('POST', '/sistemas', { nome: 'ERP', area_id: 'ti' });
     await amb.darPerfil('dona', 'DONO', 'rh');
-    const r1 = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pessoa('dona'), papel: 'DONO' });
+    const r1 = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'DADO', ativo_id: dado, pessoa_id: pessoa('dona'), papel: 'DONO' });
     expect(r1.status, JSON.stringify(r1.json)).toBe(201);
 
     const g = await amb.chamar('GET', '/areas/ger/visao', undefined, 'leitor');

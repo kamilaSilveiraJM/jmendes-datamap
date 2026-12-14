@@ -25,13 +25,9 @@ beforeEach(async () => {
   await amb.darPerfil('outra-dona', 'DONO', 'rh');
   dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
-  for (const [t, id] of [
-    ['DADO', dado],
-    ['INDICADOR', ind],
-  ]) {
-    await atribuir(t, id, 'curadora', 'CURADOR');
-    await atribuir(t, id, 'dona', 'DONO');
-  }
+  // Informação não tem responsáveis próprios (14/12/2026): vale o perfil na área.
+  await atribuir('DADO', dado, 'curadora', 'CURADOR');
+  await atribuir('DADO', dado, 'dona', 'DONO');
   // Exigência de vínculo é o padrão: o dado precisa de uma fonte para ser submetido.
   const sis = (await amb.chamar('POST', '/sistemas', { nome: 'Folha', area_id: 'rh' })).json.id;
   amb.db.sql.prepare('INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES (?, ?, ?)').run(dado, sis, 'ORIGEM');
@@ -55,9 +51,11 @@ describe('Configurações (Etapa 11)', () => {
     expect(r.json.pendencias).toContain('dados');
     await param('exigir_vinculo_na_submissao', '0');
     await param('exigir_tecnico_na_submissao', '1');
-    r = await agir('indicador', ind, 'submeter', 'curadora');
+    // Responsável técnico vale para itens com responsáveis (o dado); a informação não tem mais (14/12/2026).
+    r = await agir('dado', dado, 'submeter', 'curadora');
     expect(r.json.pendencias).toEqual(['tecnico']);
-    await atribuir('INDICADOR', ind, 'outra-dona', 'TECNICO');
+    await atribuir('DADO', dado, 'outra-dona', 'TECNICO');
+    expect((await agir('dado', dado, 'submeter', 'curadora')).status).toBe(200);
     expect((await agir('indicador', ind, 'submeter', 'curadora')).status).toBe(200);
   });
 

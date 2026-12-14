@@ -57,6 +57,7 @@ export function rotasMapa() {
       .prepare(
         `SELECT 'PLANILHA' AS tipo, pl.id, pl.nome FROM indicador_planilha x JOIN planilha pl ON pl.id = x.planilha_id AND pl.ativo = 1 WHERE x.indicador_id = ?1
          UNION ALL SELECT 'RELATORIO', rl.id, rl.nome FROM indicador_relatorio x JOIN relatorio rl ON rl.id = x.relatorio_id AND rl.ativo = 1 WHERE x.indicador_id = ?1
+         UNION ALL SELECT 'SISTEMA', s.id, s.nome FROM indicador_sistema x JOIN sistema s ON s.id = x.sistema_id AND s.ativo = 1 WHERE x.indicador_id = ?1
          ORDER BY 3 COLLATE NOCASE`,
       )
       .bind(id)

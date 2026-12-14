@@ -31,6 +31,8 @@ export const VINCULOS: Def[] = [
   { tabela: 'dado_planilha', auditoria: 'DADO_PLANILHA', a: { tipo: 'DADO', coluna: 'dado_id' }, b: { tipo: 'PLANILHA', coluna: 'planilha_id' } },
   { tabela: 'indicador_planilha', auditoria: 'INDICADOR_PLANILHA', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'PLANILHA', coluna: 'planilha_id' } },
   { tabela: 'indicador_relatorio', auditoria: 'INDICADOR_RELATORIO', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'RELATORIO', coluna: 'relatorio_id' } },
+  // Aba Origem da informação (14/12/2026): planilha, dashboard ou sistema.
+  { tabela: 'indicador_sistema', auditoria: 'INDICADOR_SISTEMA', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'SISTEMA', coluna: 'sistema_id' } },
   { tabela: 'relatorio_dado', auditoria: 'RELATORIO_DADO', a: { tipo: 'RELATORIO', coluna: 'relatorio_id' }, b: { tipo: 'DADO', coluna: 'dado_id' } },
   { tabela: 'planilha_sistema', auditoria: 'PLANILHA_SISTEMA', a: { tipo: 'PLANILHA', coluna: 'planilha_id' }, b: { tipo: 'SISTEMA', coluna: 'sistema_id' } },
 ];
