@@ -22,11 +22,11 @@ const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
-const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', ...Object.keys(CLASSIFICACAO)] as const;
+const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', 'workspace', 'visoes', 'item_tipo', 'item_nome', 'origem_tipo', 'origem_nome', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
-const SELECT = `SELECT p.id, p.nome, p.finalidade, p.audiencia, p.sistema_id, s.nome AS sistema_nome, p.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
+const SELECT = `SELECT p.id, p.nome, p.finalidade, p.audiencia, p.sistema_id, p.workspace, p.visoes, p.item_tipo, p.item_nome, p.origem_tipo, p.origem_nome, s.nome AS sistema_nome, p.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
   .map((k) => `p.${k}`)
   .join(', ')}, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM relatorio p LEFT JOIN area a ON a.id = p.area_id LEFT JOIN sistema s ON s.id = p.sistema_id`;
 
@@ -40,7 +40,15 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   const sistemaId = texto(b.sistema_id, 'sistema_id', { max: 64 });
   if (sistemaId && !(await db.prepare('SELECT ativo FROM sistema WHERE id = ?').bind(sistemaId).first<{ ativo: number }>())?.ativo)
     throw invalido('sistema_invalido');
+  const origemTipo = texto(b.origem_tipo, 'origem_tipo', { max: 20 });
+  if (origemTipo && !['SISTEMA', 'PLANILHA', 'RELATORIO'].includes(origemTipo)) throw invalido('origem_tipo_invalido');
   const campos: Record<string, string | null> = {
+    workspace: texto(b.workspace, 'workspace', { max: 150 }),
+    visoes: texto(b.visoes, 'visoes', { max: 1000 }),
+    item_tipo: texto(b.item_tipo, 'item_tipo', { max: 100 }),
+    item_nome: texto(b.item_nome, 'item_nome', { max: 150 }),
+    origem_tipo: origemTipo,
+    origem_nome: texto(b.origem_nome, 'origem_nome', { max: 150 }),
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
     area_id: areaId,
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),
