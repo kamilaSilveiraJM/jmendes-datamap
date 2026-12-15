@@ -27,7 +27,29 @@ const mensagem = (e: unknown) => {
   return `Erro ao salvar (${e.codigo}).`;
 };
 
-export function OrigemInformacao({ id, nome, editavel, fechar }: { id: string; nome: string; editavel: boolean; fechar: () => void }) {
+/** Origem da informação em lista curta (Planilha/Sistema/Dashboard: nome), para o card Relacionamentos. */
+export function OrigemResumo({ id }: { id: string }) {
+  const [lista, setLista] = useState<Origem[] | null>(null);
+  useEffect(() => {
+    const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
+    Promise.all(ORDEM.map((t) => apiAutenticada<Registro[]>(`${base}/${TIPOS[t].rota}`)))
+      .then((ls) => setLista(ls.flatMap((l, i) => l.map((r) => ({ ...r, tipo: ORDEM[i] })))))
+      .catch(() => setLista([]));
+  }, [id]);
+  if (lista === null) return null;
+  if (lista.length === 0) return <p className="ajuda">Nenhuma origem registrada.</p>;
+  return (
+    <ul className="origem-resumo">
+      {lista.map((o) => (
+        <li key={`${o.tipo}-${o.id}`}>
+          {TIPOS[o.tipo].rotulo}: <strong>{o.nome}</strong>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function OrigemInformacao({ id, nome, editavel }: { id: string; nome: string; editavel: boolean }) {
   const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
   const [origens, setOrigens] = useState<Origem[] | null>(null);
   const [tipo, setTipo] = useState<Tipo | ''>('');
@@ -80,9 +102,6 @@ export function OrigemInformacao({ id, nome, editavel, fechar }: { id: string; n
     <section className="painel gerenciar" aria-label={`Origem de ${nome}`}>
       <div className="titulo-painel">
         <h2>Origem da informação: {nome}</h2>
-        <button type="button" className="neutro" onClick={fechar}>
-          Fechar
-        </button>
       </div>
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
