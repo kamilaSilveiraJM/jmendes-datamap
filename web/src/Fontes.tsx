@@ -305,8 +305,6 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
       .map((r) => r.nome)
       .join(', ') || '—';
   const txt = (k: string) => (item[k] as string | null) || '—';
-  const ORIGEM: Record<string, string> = { SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
-  const origem = (item.origem_tipo as string | null) ? [['Origem — tipo', ORIGEM[item.origem_tipo as string] ?? '—'], ['Origem — nome', txt('origem_nome')]] : [['Origem — tipo', '—'], ['Origem — nome', txt('origem_nome')]];
   const campos: [string, string][] = [
     ['Nome', item.nome],
     ['Tipo', t.rotulo],
@@ -322,14 +320,10 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
             ['Rótulo da planilha', txt('rotulo')],
             ['Caminho do arquivo', txt('localizacao')],
             ['Frequência de atualização', rotulo('frequencia', item.frequencia)],
-            ...origem,
           ]
         : [
             ['Workspace', txt('workspace')],
             ['Visões disponíveis no dashboard', txt('visoes')],
-            ['Tipo do item', txt('item_tipo')],
-            ['Nome do item', txt('item_nome')],
-            ...origem,
           ]) as [string, string][]),
     ['Status', STATUS[item.status] ?? item.status],
   ];
@@ -531,8 +525,27 @@ function VinculosFonte({
     aoMudar();
   };
 
+  const ORIGEM: Record<string, string> = { SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
+  const origemTipo = item.origem_tipo as string | null;
+  const origemNome = item.origem_nome as string | null;
+
   return (
     <>
+      {!sistema && (
+        <section className="bloco">
+          <h3 className="bloco-titulo">Origem dos dados brutos</h3>
+          <dl className="ficha ficha-lado">
+            <div>
+              <dt>Tipo</dt>
+              <dd>{(origemTipo && ORIGEM[origemTipo]) || '—'}</dd>
+            </div>
+            <div>
+              <dt>Nome</dt>
+              <dd>{origemNome || '—'}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
       <section className="bloco">
         <h3 className="bloco-titulo">Dados vinculados</h3>
         <div className="acoes-bloco">
