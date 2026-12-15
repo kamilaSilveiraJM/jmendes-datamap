@@ -52,5 +52,6 @@ Detalhes e regras em [docs/08_publicacao_rede_interna.md](docs/08_publicacao_red
 - API (Worker): `cd api && npx wrangler deploy` → https://jmendes-datamap-api.kamila-silveira.workers.dev
 - Migrations no D1 remoto: `cd api && npx wrangler d1 migrations apply jmendes-datamap --remote`
 - Front (Pages): `VITE_API_URL=<url do Worker> npm run build -w web`, depois `cd api && npx wrangler pages deploy ../web/dist --project-name=jmendes-datamap --branch=main` → https://jmendes-datamap.pages.dev
+- **Atenção — `web/dist` serve os dois ambientes.** O build para a Cloudflare usa `VITE_API_URL` e fica gravado em `web/dist`, que é a mesma pasta publicada pela rede interna (Caddy). Depois de publicar no Pages, recompile **sem** essa variável antes de atualizar a rede interna (`npm run build -w web`); caso contrário o site interno passa a chamar a API da Cloudflare e mostra "Login ainda não configurado".
 - CORS: a API só libera a origem definida em `CORS_ORIGIN` (`api/wrangler.toml`) e os previews `*.jmendes-datamap.pages.dev`.
 - Conta Cloudflare provisória até a aprovação da AV-23.
