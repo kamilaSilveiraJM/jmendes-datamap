@@ -27,7 +27,7 @@ const mensagem = (e: unknown) => {
   return `Erro ao salvar (${e.codigo}).`;
 };
 
-export function OrigemInformacao({ id, nome, editavel, fechar }: { id: string; nome: string; editavel: boolean; fechar: () => void }) {
+export function OrigemInformacao({ id, nome, editavel, fechar }: { id: string; nome: string; editavel: boolean; fechar?: () => void }) {
   const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
   const [origens, setOrigens] = useState<Origem[] | null>(null);
   const [tipo, setTipo] = useState<Tipo | ''>('');
@@ -80,9 +80,11 @@ export function OrigemInformacao({ id, nome, editavel, fechar }: { id: string; n
     <section className="painel gerenciar" aria-label={`Origem de ${nome}`}>
       <div className="titulo-painel">
         <h2>Origem da informação: {nome}</h2>
-        <button type="button" className="neutro" onClick={fechar}>
-          Fechar
-        </button>
+        {fechar && (
+          <button type="button" className="neutro" onClick={fechar}>
+            Fechar
+          </button>
+        )}
       </div>
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>

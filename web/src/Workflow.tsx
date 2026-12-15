@@ -47,7 +47,7 @@ async function chamar(tipo: Tipo, id: string, acao: string, comentario: string):
 }
 
 /** Painel de fluxo de um item: histórico e ações. */
-export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: Tipo; id: string; nome: string; status: string; aoMudar: () => void; fechar: () => void }) {
+export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: Tipo; id: string; nome: string; status: string; aoMudar: () => void; fechar?: () => void }) {
   const [historico, setHistorico] = useState<Evento[]>([]);
   const [comentario, setComentario] = useState('');
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -69,7 +69,7 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
     if (!erro) {
       setComentario('');
       aoMudar();
-      fechar();
+      fechar?.();
     }
   };
 
@@ -83,9 +83,11 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
         <h2>
           Fluxo de aprovação: {nome} ({STATUS_FLUXO[status] ?? status})
         </h2>
-        <button type="button" className="neutro" onClick={fechar}>
-          Fechar
-        </button>
+        {fechar && (
+          <button type="button" className="neutro" onClick={fechar}>
+            Fechar
+          </button>
+        )}
       </div>
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
