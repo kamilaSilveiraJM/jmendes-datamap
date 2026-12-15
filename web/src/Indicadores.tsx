@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { OrigemInformacao } from './OrigemInformacao';
+import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
 import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
@@ -445,7 +445,6 @@ function DetalheInformacao({
   const abrir = (k: string) => {
     window.location.hash = `#/informacoes?id=${id}&secao=${k}`;
   };
-  const voltar = () => abrir('geral');
 
   const carregar = useCallback(async () => {
     try {
@@ -539,16 +538,17 @@ function DetalheInformacao({
                 <button type="button" className="link" onClick={() => abrir('origem')}>
                   <Icone nome="camadas" /> Origem (planilha, sistema ou dashboard)
                 </button>
+                <OrigemResumo id={item.id} />
               </li>
             </ul>
           </section>
         </div>
       )}
       {secao === 'dados' && (
-        <DadosDoIndicador indicador={item} editavel={editavel} rotulo={rotulo} avisar={avisar} fechar={voltar} />
+        <DadosDoIndicador indicador={item} editavel={editavel} rotulo={rotulo} avisar={avisar} />
       )}
-      {secao === 'origem' && <OrigemInformacao id={item.id} nome={item.nome} editavel={editavel} fechar={voltar} />}
-      {secao === 'fluxo' && <FluxoAtivo tipo="INDICADOR" id={item.id} nome={item.nome} status={item.status} aoMudar={carregar} fechar={voltar} />}
+      {secao === 'origem' && <OrigemInformacao id={item.id} nome={item.nome} editavel={editavel} />}
+      {secao === 'fluxo' && <FluxoAtivo tipo="INDICADOR" id={item.id} nome={item.nome} status={item.status} aoMudar={carregar} />}
     </>
   );
 }
@@ -561,13 +561,11 @@ function DadosDoIndicador({
   editavel,
   rotulo,
   avisar,
-  fechar,
 }: {
   indicador: Indicador;
   editavel: boolean;
   rotulo: (l: string, codigo: string | null) => string;
   avisar: (a: { tipo: 'erro' | 'ok'; texto: string }) => void;
-  fechar: () => void;
 }) {
   const [itens, setItens] = useState<DadoVinculado[]>([]);
   const [disponiveis, setDisponiveis] = useState<DadoVinculado[]>([]);
@@ -604,9 +602,6 @@ function DadosDoIndicador({
       <div className="titulo-painel">
         <h2>Dados que compõem: {indicador.nome}</h2>
         <a href={`#/dados?indicador_id=${indicador.id}`}>Abrir na tela de Dados</a>
-        <button type="button" className="neutro" onClick={fechar}>
-          Fechar
-        </button>
       </div>
       <ul className="vinculos">
         {itens.length === 0 && <li>Nenhum dado relacionado. Ao menos um será exigido na submissão.</li>}
