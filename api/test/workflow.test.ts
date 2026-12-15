@@ -79,7 +79,7 @@ describe('workflow (RF-WKF-001)', () => {
     await atribuir('DADO', novo, 'curadora', 'CURADOR');
     const r = await agir('dado', novo, 'submeter', 'curadora');
     expect(r.status).toBe(409);
-    expect(r.json).toEqual({ erro: 'pendencias_na_submissao', pendencias: ['dono', 'criticidade', 'lgpd', 'fonte'] });
+    expect(r.json).toEqual({ erro: 'pendencias_na_submissao', pendencias: ['dono', 'lgpd', 'fonte'] });
 
     // Informação: sem dado vinculado não submete; numa área sem perfil Dono, falta quem aprove (dono_area).
     const indNovo = (await amb.chamar('POST', '/indicadores', { nome: 'Absenteísmo', area_id: 'rh' })).json.id;

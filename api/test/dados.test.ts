@@ -92,10 +92,10 @@ describe('dados: edição, consulta e pendências', () => {
     expect((await amb.chamar('GET', '/dados/nao/pendencias')).status).toBe(404);
   });
 
-  it('pendências para submissão: Dono, Curador, criticidade e LGPD', async () => {
+  it('pendências para submissão: Dono, Curador e LGPD', async () => {
     const { json } = await criar();
     const pend = async () => (await amb.chamar('GET', `/dados/${json.id}/pendencias`, undefined, 'leitor')).json.pendencias;
-    expect(await pend()).toEqual(['dono', 'curador', 'criticidade', 'lgpd', 'fonte']);
+    expect(await pend()).toEqual(['dono', 'curador', 'lgpd', 'fonte']);
     await amb.chamar('PUT', `/dados/${json.id}`, novo({ criticidade: 'ALTA', lgpd: 'PESSOAL' }));
     amb.db.sql.exec(
       `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'DADO', '${json.id}', id, 'DONO' FROM pessoa WHERE entra_oid = 'admin'`,

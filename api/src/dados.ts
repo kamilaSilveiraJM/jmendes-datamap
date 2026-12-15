@@ -12,7 +12,7 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Consulta: qualquer usuário autenticado.
  * - Cadastro/edição: Curador, Dono ou Entrevistador da área do dado (ou global) e Admin.
  * - Nome único por área (AV-26, decidido), sem diferenciar maiúsculas/acentos de caixa.
- * - Área obrigatória já no rascunho; Dono, Curador, criticidade e LGPD só na submissão (AV-08, #26),
+ * - Área obrigatória já no rascunho; Dono, Curador e LGPD só na submissão (AV-08, #26),
  *   conferidos por `pendenciasDado`. LGPD obrigatória conforme o parâmetro exigir_lgpd_na_submissao (AV-05).
  * - Edição só em RASCUNHO/DEVOLVIDO; sem exclusão (inativar).
  * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema.
@@ -81,9 +81,9 @@ async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar =
   if (results.some((d) => chaveNome(d.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
 }
 
-/** O que falta para submeter o dado (RF-DAD-001): Dono, Curador, criticidade e LGPD. Usado pelo workflow (#26). */
+/** O que falta para submeter o dado (RF-DAD-001): Dono, Curador e LGPD. Usado pelo workflow (#26). */
 export async function pendenciasDado(db: D1Database, id: string): Promise<string[]> {
-  const d = await db.prepare('SELECT criticidade, lgpd FROM dado WHERE id = ?').bind(id).first<Record<Classificacao, string | null>>();
+  const d = await db.prepare('SELECT lgpd FROM dado WHERE id = ?').bind(id).first<Record<Classificacao, string | null>>();
   if (!d) throw naoEncontrado();
   const { results } = await db
     .prepare("SELECT DISTINCT papel FROM ativo_responsavel WHERE tipo_ativo = 'DADO' AND ativo_id = ?")
@@ -94,7 +94,6 @@ export async function pendenciasDado(db: D1Database, id: string): Promise<string
   const faltam: string[] = [];
   if (!papeis.includes('DONO')) faltam.push('dono');
   if (!papeis.includes('CURADOR')) faltam.push('curador');
-  if (!d.criticidade) faltam.push('criticidade');
   if (!d.lgpd && cfg.exigir_lgpd) faltam.push('lgpd');
   if (cfg.exigir_tecnico && !papeis.includes('TECNICO')) faltam.push('tecnico');
   if (cfg.exigir_vinculo) {
