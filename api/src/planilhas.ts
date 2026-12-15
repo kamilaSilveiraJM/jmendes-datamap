@@ -23,11 +23,11 @@ const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
-const COLUNAS = ['nome', 'area_id', 'finalidade', 'localizacao', 'risco', ...Object.keys(CLASSIFICACAO)] as const;
+const COLUNAS = ['nome', 'area_id', 'finalidade', 'localizacao', 'risco', 'rotulo', 'origem_tipo', 'origem_nome', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Planilha = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
-const SELECT = `SELECT p.id, p.nome, p.finalidade, p.localizacao, p.risco, p.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
+const SELECT = `SELECT p.id, p.nome, p.finalidade, p.localizacao, p.risco, p.rotulo, p.origem_tipo, p.origem_nome, p.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
   .map((k) => `p.${k}`)
   .join(', ')}, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM planilha p LEFT JOIN area a ON a.id = p.area_id`;
 
@@ -46,7 +46,12 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
   const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
   if (!area?.ativo) throw invalido('area_invalida');
+  const origemTipo = texto(b.origem_tipo, 'origem_tipo', { max: 20 });
+  if (origemTipo && !['SISTEMA', 'PLANILHA', 'RELATORIO'].includes(origemTipo)) throw invalido('origem_tipo_invalido');
   const campos: Record<string, string | null> = {
+    rotulo: texto(b.rotulo, 'rotulo', { max: 150 }),
+    origem_tipo: origemTipo,
+    origem_nome: texto(b.origem_nome, 'origem_nome', { max: 150 }),
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
     area_id: areaId,
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),

@@ -19,6 +19,9 @@ type Planilha = {
   id: string;
   nome: string;
   localizacao: string | null;
+  rotulo: string | null;
+  origem_tipo: string | null;
+  origem_nome: string | null;
   risco: string | null;
   finalidade: string | null;
   area_id: string;
@@ -52,6 +55,9 @@ const VAZIO = {
   nome: '',
   area_id: '',
   localizacao: '',
+  rotulo: '',
+  origem_tipo: '',
+  origem_nome: '',
   risco: '',
   finalidade: '',
   ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
@@ -115,6 +121,9 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
       nome: s.nome,
       area_id: s.area_id,
       localizacao: s.localizacao ?? '',
+      rotulo: s.rotulo ?? '',
+      origem_tipo: s.origem_tipo ?? '',
+      origem_nome: s.origem_nome ?? '',
       risco: s.risco ?? '',
       finalidade: s.finalidade ?? '',
       ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, s[k] ?? ''])) as Record<Campo, string>),
@@ -198,6 +207,23 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                 </option>
               ))}
             </select>
+          </label>
+          <label>
+            Rótulo da planilha
+            <input maxLength={150} {...campo('rotulo')} />
+          </label>
+          <label>
+            Origem — tipo
+            <select {...campo('origem_tipo')}>
+              <option value="">Não informado</option>
+              <option value="SISTEMA">Sistema</option>
+              <option value="PLANILHA">Planilha</option>
+              <option value="RELATORIO">Dashboard</option>
+            </select>
+          </label>
+          <label>
+            Origem — nome
+            <input maxLength={150} {...campo('origem_nome')} />
           </label>
           <label className="largo">
             Localização (link ou caminho)
