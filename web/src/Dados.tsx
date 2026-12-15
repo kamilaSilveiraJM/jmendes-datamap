@@ -330,8 +330,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               </tr>
             )}
             {pag.itens.map((d) => (
-              <tr key={d.id} className={d.ativo ? undefined : 'inativo'}>
-                <td title={d.descricao ?? undefined}>{d.nome}</td>
+              <tr key={d.id} className={d.ativo ? undefined : 'inativo'} title={d.descricao ?? undefined}>
+                <td>{d.nome}</td>
                 <td>{d.area_nome ?? '—'}</td>
                 <td>
                   {fontesDoDado(d).map((f) => (
