@@ -9,7 +9,7 @@ const arquivo = () => ({
   abas: {
     sistemas: [{ _linha: 2, nome: 'Folha', area: 'rh', criticidade: 'Alta' }],
     dados: [
-      { _linha: 2, nome: 'Salário base', area: 'RH', lgpd: 'Dado pessoal', criticidade: 'ALTA' },
+      { _linha: 2, nome: 'Salário base', area: 'RH', lgpd: 'Dados Pessoais', criticidade: 'ALTA' },
       { _linha: 3, nome: 'Admissões', area: 'RH' },
     ],
     dashboards: [{ _linha: 2, nome: 'Painel RH', area: 'RH', plataforma: 'Folha' }],

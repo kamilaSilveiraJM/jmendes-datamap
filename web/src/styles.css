@@ -189,6 +189,7 @@ button.botao-detalhes { background: #fff; font: inherit; cursor: pointer; }
 .lista-detalhe { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; margin: 8px 0 14px; }
 .lista-detalhe dt { font-weight: 600; }
 .lista-detalhe dd { margin: 0; }
+.com-dica { cursor: help; text-decoration: underline dotted var(--azul-turquesa); text-underline-offset: 3px; }
 .paginacao { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding-top: 8px; }
 .paginas { display: inline-flex; gap: 6px; align-items: center; }
 .paginas button { min-width: 36px; justify-content: center; }

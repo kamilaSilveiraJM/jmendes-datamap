@@ -55,7 +55,7 @@ const API = '/api/v1/admin';
 type Secao = 'areas' | 'pessoas' | 'listas';
 
 /** Cadastros do Admin. Configurações mostra uma seção por vez (Cadastros auxiliares ou Perfis e permissões). */
-export function Administracao({ meuId, secao }: { meuId: string; secao: Secao }) {
+export function Administracao({ meuId, secao, lista }: { meuId: string; secao: Secao; lista?: string }) {
   const aba = secao;
   const [areas, setAreas] = useState<Area[]>([]);
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
@@ -99,7 +99,7 @@ export function Administracao({ meuId, secao }: { meuId: string; secao: Secao })
       )}
       {aba === 'areas' && <Areas {...props} />}
       {aba === 'pessoas' && <Pessoas {...props} pessoas={pessoas} meuId={meuId} />}
-      {aba === 'listas' && <Listas executar={executar} />}
+      {aba === 'listas' && <Listas executar={executar} lista={lista ?? 'criticidade'} />}
     </>
   );
 }

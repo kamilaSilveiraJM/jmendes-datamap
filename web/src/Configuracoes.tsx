@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { apiAutenticada } from './auth';
 
-type Item = { lista: string; codigo: string; rotulo: string; ordem: number; ativo: number };
+type Item = { lista: string; codigo: string; rotulo: string; descricao: string | null; ordem: number; ativo: number };
 type Executar = (acao: () => Promise<unknown>, sucesso: string) => Promise<boolean>;
 
 const API = '/api/v1/admin';
@@ -22,22 +22,32 @@ const NOME_LISTA: Record<string, string> = {
   qualidade: 'Qualidade',
   tipo_consumo: 'Tipo de consumo',
 };
-const nomeLista = (l: string) => NOME_LISTA[l] ?? l;
+export const nomeLista = (l: string) => NOME_LISTA[l] ?? l;
+
+/** Listas suspensas dos cadastros de dado e de informação: cada uma é uma aba em Cadastros auxiliares. */
+export const LISTAS_DOS_CADASTROS = [
+  'classificacao_informacao',
+  'categoria_informacao',
+  'criticidade',
+  'lgpd',
+  'frequencia',
+  'freq_recertificacao',
+  'confidencialidade',
+  'qualidade',
+  'confiabilidade',
+];
 
 
-export function Listas({ executar }: { executar: Executar }) {
+export function Listas({ executar, lista: atual }: { executar: Executar; lista: string }) {
   const [itens, setItens] = useState<Item[]>([]);
-  const [lista, setLista] = useState('');
   const [editando, setEditando] = useState<Item | null>(null);
-  const [novo, setNovo] = useState({ codigo: '', rotulo: '' });
+  const [novo, setNovo] = useState({ codigo: '', rotulo: '', descricao: '' });
 
   const carregar = useCallback(async () => setItens(await apiAutenticada<Item[]>(`${API}/listas`)), []);
   useEffect(() => {
     carregar().catch(() => {});
   }, [carregar]);
 
-  const listas = [...new Set(itens.map((i) => i.lista))].sort((a, b) => nomeLista(a).localeCompare(nomeLista(b), 'pt-BR'));
-  const atual = lista || listas[0] || '';
   const daLista = itens.filter((i) => i.lista === atual);
 
   const rodar = async (acao: () => Promise<unknown>, sucesso: string) => {
@@ -47,13 +57,13 @@ export function Listas({ executar }: { executar: Executar }) {
   };
   const incluir = async (e: FormEvent) => {
     e.preventDefault();
-    if (await rodar(() => apiAutenticada(`${API}/listas/${atual}`, { metodo: 'POST', corpo: novo }), 'Item incluído.')) setNovo({ codigo: '', rotulo: '' });
+    if (await rodar(() => apiAutenticada(`${API}/listas/${atual}`, { metodo: 'POST', corpo: novo }), 'Item incluído.')) setNovo({ codigo: '', rotulo: '', descricao: '' });
   };
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!editando) return;
-    const { lista: l, codigo, rotulo, ordem, ativo } = editando;
-    if (await rodar(() => apiAutenticada(`${API}/listas/${l}/${codigo}`, { metodo: 'PUT', corpo: { rotulo, ordem, ativo: Boolean(ativo) } }), 'Alteração salva.'))
+    const { lista: l, codigo, rotulo, descricao, ordem, ativo } = editando;
+    if (await rodar(() => apiAutenticada(`${API}/listas/${l}/${codigo}`, { metodo: 'PUT', corpo: { rotulo, descricao, ordem, ativo: Boolean(ativo) } }), 'Alteração salva.'))
       setEditando(null);
   };
 
@@ -62,24 +72,9 @@ export function Listas({ executar }: { executar: Executar }) {
       <p className="ajuda">
         Itens não são apagados nem têm o código alterado, porque podem estar em uso nos ativos. Para tirar um item de uso, inative-o.
       </p>
-      <div className="formulario">
-        <label>
-          Lista
-          <select
-            value={atual}
-            onChange={(e) => {
-              setLista(e.target.value);
-              setEditando(null);
-            }}
-          >
-            {listas.map((l) => (
-              <option key={l} value={l}>
-                {nomeLista(l)}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+      <p className="ajuda">
+        A descrição de cada item aparece como dica, ao passar o mouse sobre o valor, nos detalhes do dado e da informação.
+      </p>
 
       <div className="tabela">
         <table>
@@ -88,6 +83,7 @@ export function Listas({ executar }: { executar: Executar }) {
               <th>Ordem</th>
               <th>Código</th>
               <th>Rótulo</th>
+              <th>Descrição</th>
               <th>Situação</th>
               <th />
             </tr>
@@ -96,7 +92,7 @@ export function Listas({ executar }: { executar: Executar }) {
             {daLista.map((i) =>
               editando?.codigo === i.codigo ? (
                 <tr key={i.codigo}>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     <form className="formulario" onSubmit={salvar}>
                       <label>
                         Ordem
@@ -105,6 +101,10 @@ export function Listas({ executar }: { executar: Executar }) {
                       <label>
                         Rótulo ({i.codigo})
                         <input required maxLength={80} value={editando.rotulo} onChange={(e) => setEditando({ ...editando, rotulo: e.target.value })} />
+                      </label>
+                      <label className="largo">
+                        Descrição
+                        <textarea maxLength={500} rows={3} value={editando.descricao ?? ''} onChange={(e) => setEditando({ ...editando, descricao: e.target.value })} />
                       </label>
                       <label className="marcar">
                         <input type="checkbox" checked={Boolean(editando.ativo)} onChange={(e) => setEditando({ ...editando, ativo: e.target.checked ? 1 : 0 })} />
@@ -124,6 +124,7 @@ export function Listas({ executar }: { executar: Executar }) {
                   <td>{i.ordem}</td>
                   <td>{i.codigo}</td>
                   <td>{i.rotulo}</td>
+                  <td>{i.descricao ?? '—'}</td>
                   <td>{i.ativo ? 'Ativo' : 'Inativo'}</td>
                   <td>
                     <button type="button" className="neutro" onClick={() => setEditando(i)}>
@@ -154,6 +155,10 @@ export function Listas({ executar }: { executar: Executar }) {
           <label>
             Rótulo
             <input required maxLength={80} value={novo.rotulo} onChange={(e) => setNovo({ ...novo, rotulo: e.target.value })} />
+          </label>
+          <label className="largo">
+            Descrição
+            <textarea maxLength={500} rows={2} value={novo.descricao} onChange={(e) => setNovo({ ...novo, descricao: e.target.value })} />
           </label>
           <div className="acoes">
             <button type="submit">Incluir</button>

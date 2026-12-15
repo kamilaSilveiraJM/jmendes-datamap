@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { type ModoLogin, type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
+import { LISTAS_DOS_CADASTROS, nomeLista } from './Configuracoes';
 import { Importacao } from './Importacao';
 import { LoginSenha, TrocarSenha } from './Login';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
@@ -119,7 +120,11 @@ export function App() {
               ['areas', 'Áreas', <Areas key="areas" />],
               ['equipes', 'Equipes e grupos', <Equipes key="equipes" perfis={perfis} />],
               ['areas-cadastro', 'Cadastro de áreas e gerências', <Administracao key="areas-cadastro" meuId={usuario.id} secao="areas" />],
-              ['listas', 'Listas controladas', <Administracao key="listas" meuId={usuario.id} secao="listas" />],
+              ...LISTAS_DOS_CADASTROS.map((l): [string, string, ReactNode] => [
+                `lista-${l}`,
+                nomeLista(l),
+                <Administracao key={l} meuId={usuario.id} secao="listas" lista={l} />,
+              ]),
             ]}
           />
         );

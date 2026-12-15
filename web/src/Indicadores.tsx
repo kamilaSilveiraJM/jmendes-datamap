@@ -9,7 +9,7 @@ import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
-export type ItemLista = { lista: string; codigo: string; rotulo: string };
+export type ItemLista = { lista: string; codigo: string; rotulo: string; descricao?: string | null };
 type Indicador = {
   id: string;
   nome: string;
@@ -467,16 +467,18 @@ function DetalheInformacao({
   }
   if (!item) return <p>Carregando…</p>;
   const editavel = podeEscrever(perfis, item.area_id) && EDITAVEL.includes(item.status) && Boolean(item.ativo);
-  const campos: [string, string][] = [
+  /** Descrição do item da lista, mostrada ao passar o mouse sobre o valor. */
+  const dica = (l: string, codigo: string | null) => (codigo ? opcoes(l).find((o) => o.codigo === codigo)?.descricao ?? undefined : undefined);
+  const campos: [string, string, string?][] = [
     ['Nome', item.nome],
     ['Área responsável', item.area_nome ?? '—'],
-    ['Classificação da informação', rotulo('classificacao_informacao', item.classificacao)],
-    ['Categoria da informação', rotulo('categoria_informacao', item.categoria)],
+    ['Classificação da informação', rotulo('classificacao_informacao', item.classificacao), dica('classificacao_informacao', item.classificacao)],
+    ['Categoria da informação', rotulo('categoria_informacao', item.categoria), dica('categoria_informacao', item.categoria)],
     ['Descrição', item.descricao ?? '—'],
     ['Fórmula de cálculo', item.formula ?? '—'],
-    ['Periodicidade', rotulo('frequencia', item.frequencia)],
-    ['Criticidade', rotulo('criticidade', item.criticidade)],
-    ['Recertificação', rotulo('freq_recertificacao', item.freq_recertificacao)],
+    ['Periodicidade', rotulo('frequencia', item.frequencia), dica('frequencia', item.frequencia)],
+    ['Criticidade', rotulo('criticidade', item.criticidade), dica('criticidade', item.criticidade)],
+    ['Recertificação', rotulo('freq_recertificacao', item.freq_recertificacao), dica('freq_recertificacao', item.freq_recertificacao)],
     ['Áreas consumidoras', item.consumidores_nomes ?? '—'],
   ];
 
@@ -515,10 +517,12 @@ function DetalheInformacao({
           <section className="bloco">
             <h3 className="bloco-titulo">Detalhes da informação</h3>
             <dl className="ficha">
-              {campos.map(([t, v]) => (
+              {campos.map(([t, v, d]) => (
                 <div key={t}>
                   <dt>{t}</dt>
-                  <dd>{v}</dd>
+                  <dd title={d} className={d ? 'com-dica' : undefined}>
+                    {v}
+                  </dd>
                 </div>
               ))}
             </dl>

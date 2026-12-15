@@ -92,6 +92,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
   const pag = usePaginacao(lista);
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
+  /** Descrição do item da lista, mostrada ao passar o mouse sobre o valor. */
+  const dica = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.descricao ?? '') : '');
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
 
   const carregar = useCallback(async () => {
@@ -369,13 +371,15 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               ['Origem - Nome', fontesDoDado(detalheDe).map((f) => f.nome).join('; ')],
               ['O dado possui alguma fórmula ou cálculo?', detalheDe.possui_formula === null ? null : detalheDe.possui_formula ? 'Sim' : 'Não'],
               ...(detalheDe.possui_formula ? [['Fórmula, cálculo ou ajuste realizado', detalheDe.formula_calculo]] : []),
-              ['Frequência de atualização', rotulo('frequencia', detalheDe.frequencia_atualizacao)],
-              ['LGPD', rotulo('lgpd', detalheDe.lgpd)],
-              ['Recertificação', rotulo('freq_recertificacao', detalheDe.freq_recertificacao)],
-            ].map(([nome, valor]) => (
+              ['Frequência de atualização', rotulo('frequencia', detalheDe.frequencia_atualizacao), dica('frequencia', detalheDe.frequencia_atualizacao)],
+              ['LGPD', rotulo('lgpd', detalheDe.lgpd), dica('lgpd', detalheDe.lgpd)],
+              ['Recertificação', rotulo('freq_recertificacao', detalheDe.freq_recertificacao), dica('freq_recertificacao', detalheDe.freq_recertificacao)],
+            ].map(([nome, valor, descricao]) => (
               <Fragment key={nome}>
                 <dt>{nome}</dt>
-                <dd>{valor || '—'}</dd>
+                <dd title={descricao || undefined} className={descricao ? 'com-dica' : undefined}>
+                  {valor || '—'}
+                </dd>
               </Fragment>
             ))}
             <dt>Status</dt>

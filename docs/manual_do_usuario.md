@@ -16,7 +16,7 @@ Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Don
 |---|---|
 | Dado: *Salário base* — "Valor do salário contratual, por colaborador" | "Salário do João: R$ 8.500" |
 | Planilha: localização `https://…/Controle de férias.xlsx` | Colar o conteúdo da planilha na descrição |
-| Classificação LGPD: *Dado pessoal* | Exemplos reais de CPF, matrícula ou endereço |
+| Classificação LGPD: *Dados Pessoais* | Exemplos reais de CPF, matrícula ou endereço |
 | Área consumidora: *Financeiro* | Lista de pessoas que recebem o relatório |
 
 Se perceber um dado pessoal cadastrado por engano, edite o item (ou peça ao Curador) e avise a Segurança e Privacidade.
