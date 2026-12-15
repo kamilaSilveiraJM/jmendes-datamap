@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, Fragment, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
@@ -55,6 +55,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '', todos: false });
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const [indicadoresDe, setIndicadoresDe] = useState<Dado | null>(null);
+  const [detalheDe, setDetalheDe] = useState<Dado | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Dado | null>(null);
   const [sistemasDe, setSistemasDe] = useState<Dado | null>(null);
   const sistemaFiltro = useParametroRota('sistema_id'); // vindo da tela de Sistemas (RF-SIS-002)
@@ -287,15 +288,14 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   <SeloStatus status={d.status} inativo={!d.ativo} />
                 </td>
                 <td className="acoes">
-                  <button type="button" className="neutro" onClick={() => setFluxoDe(d)}>
-                    Fluxo
+                  <button type="button" className="botao-detalhes" onClick={() => setDetalheDe(d)}>
+                    Ver mais detalhes ›
                   </button>
-                  <button type="button" className="neutro" onClick={() => setSimples({ item: d, para: 'PLANILHA' })}>
-                    Planilhas
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setSimples({ item: d, para: 'RELATORIO' })}>
-                    Dashboards
-                  </button>
+                  {d.ativo ? (
+                    <a className="botao-detalhes" href={`#/mapa?tipo=DADO&id=${encodeURIComponent(d.id)}`}>
+                      Abrir mapa
+                    </a>
+                  ) : null}
                   <button type="button" className="neutro" onClick={() => setResponsaveisDe(d)}>
                     Responsáveis
                   </button>
@@ -318,6 +318,43 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       </div>
       <Paginacao p={pag} nome="dados" />
       </BlocoLista>
+      {detalheDe && (
+        <section className="painel gerenciar" aria-label={`Detalhes de ${detalheDe.nome}`}>
+          <div className="titulo-painel">
+            <h2>Detalhes: {detalheDe.nome}</h2>
+            <button type="button" className="neutro" onClick={() => setDetalheDe(null)}>
+              Fechar
+            </button>
+          </div>
+          <dl className="lista-detalhe">
+            <dt>Área</dt>
+            <dd>{detalheDe.area_nome ?? '—'}</dd>
+            <dt>Descrição</dt>
+            <dd>{detalheDe.descricao || '—'}</dd>
+            {CLASSIFICACAO.map(([k, lista, nome]) => (
+              <Fragment key={k}>
+                <dt>{nome}</dt>
+                <dd>{rotulo(lista, detalheDe[k])}</dd>
+              </Fragment>
+            ))}
+            <dt>Situação</dt>
+            <dd>
+              <SeloStatus status={detalheDe.status} inativo={!detalheDe.ativo} />
+            </dd>
+          </dl>
+          <div className="acoes">
+            <button type="button" className="neutro" onClick={() => setFluxoDe(detalheDe)}>
+              Fluxo
+            </button>
+            <button type="button" className="neutro" onClick={() => setSimples({ item: detalheDe, para: 'PLANILHA' })}>
+              Planilhas
+            </button>
+            <button type="button" className="neutro" onClick={() => setSimples({ item: detalheDe, para: 'RELATORIO' })}>
+              Dashboards
+            </button>
+          </div>
+        </section>
+      )}
       {simples && (
         <VinculosSimples
           key={`${simples.item.id}-${simples.para}`}

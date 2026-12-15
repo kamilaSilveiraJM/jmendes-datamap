@@ -44,7 +44,7 @@ const USUARIOS = [
   ['consulta', 'Consulta Fictício', 'CONSULTA'],
 ];
 for (const [chave, nome, perfil] of USUARIOS) {
-  linhas.push(`INSERT OR IGNORE INTO pessoa (id, entra_oid, nome, area_id) VALUES ('sim-${chave}', 'simulado-${chave}', '${nome}', 'ca0');`);
+  linhas.push(`INSERT OR IGNORE INTO pessoa (id, entra_oid, nome, area_id) VALUES ('sim-${chave}', 'simulado-${chave}', '${nome}', NULL);`);
   linhas.push(`INSERT OR IGNORE INTO pessoa_perfil (pessoa_id, perfil, area_id) VALUES ('sim-${chave}', '${perfil}', NULL);`);
 }
 // Curador e Dono fictícios respondem por 5 indicadores e 5 dados em rascunho, para testar o fluxo de aprovação.
