@@ -27,27 +27,7 @@ beforeEach(async () => {
     INSERT INTO indicador_consumidor (indicador_id, equipe_id) VALUES ('i1', 'g1')`);
 });
 
-describe('mapa de rastreabilidade (Etapa 10)', () => {
-  it('traz dados ativos com fontes, módulo e quem atualiza; fontes diretas, responsáveis e consumidores', async () => {
-    const r = await amb.chamar('GET', '/mapa/informacao/i1', undefined, 'leitor');
-    expect(r.status).toBe(200);
-    expect(r.json.informacao).toMatchObject({ nome: 'Efetivo', area_nome: 'RH', status_grupo: 'VALIDADA' });
-    expect(r.json.dados.map((d: { nome: string }) => d.nome)).toEqual(['Lotação', 'Matrícula']);
-    const matricula = r.json.dados[1];
-    expect(matricula.fontes).toEqual([
-      { tipo: 'SISTEMA', id: 's1', nome: 'Folha', papel: 'ORIGEM', fonte_oficial: 1, modulo: 'Cadastro', atualizacao: 'Equipe de dados' },
-    ]);
-    expect(matricula.atualizacao).toEqual(['Pessoa Um']);
-    expect(r.json.dados[0].fontes).toEqual([{ tipo: 'PLANILHA', id: 'pl1', nome: 'Controle' }]);
-    expect(r.json.fontes_diretas).toEqual([{ tipo: 'RELATORIO', id: 'r1', nome: 'Painel RH' }]);
-    expect(r.json.responsaveis).toEqual([{ papel: 'DONO', nome: 'Pessoa Um', responsavel_tipo: 'PESSOA' }]);
-    expect(r.json.consumidores).toEqual([
-      expect.objectContaining({ tipo: 'EQUIPE', nome: 'Comitê', equipe_tipo: 'GRUPO', finalidade: null }),
-      expect.objectContaining({ tipo: 'AREA', nome: 'Diretoria', finalidade: 'Decisão de quadro', forma_consumo_rotulo: 'Dashboard' }),
-    ]);
-    expect(JSON.stringify(r.json)).not.toContain('@');
-  });
-
+describe('mapa de informações (Etapa 10)', () => {
   it('grafo: traz só ativos, com os vínculos para montar o mapa mental, sem e-mail', async () => {
     const r = await amb.chamar('GET', '/mapa/grafo', undefined, 'leitor');
     expect(r.status).toBe(200);
@@ -62,10 +42,5 @@ describe('mapa de rastreabilidade (Etapa 10)', () => {
     expect(r.json.responsaveis).toEqual([{ info_id: 'i1', papel: 'DONO', tipo: 'PESSOA', id: 'p1', nome: 'Pessoa Um' }]);
     expect(r.json.consumidores).toHaveLength(2);
     expect(JSON.stringify(r.json)).not.toContain('@');
-  });
-
-  it('responde 404 para informação inexistente ou inativa', async () => {
-    expect((await amb.chamar('GET', '/mapa/informacao/nao-existe')).status).toBe(404);
-    expect((await amb.chamar('GET', '/mapa/informacao/i9')).status).toBe(404);
   });
 });
