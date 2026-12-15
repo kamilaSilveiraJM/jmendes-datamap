@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { apiAutenticada } from './auth';
+import { Icone } from './Icone';
 import type { ItemLista } from './Indicadores';
 import { type Arvore, type Grafo, type NoMapa, ROTULO_FONTE, ROTULO_TIPO, type Tipo, consumidorSubtipo, montarArvore, opcoes, todosNos } from './mapaGrafo';
 import { useParametroRota } from './navegacao';
@@ -22,10 +23,14 @@ const TURQUESA = 'rgb(0,101,121)';
 const CINZA = '#c4ccd0';
 const FONTE_SVG = "'Segoe UI', Arial, sans-serif";
 
-type Estado = { arv: Arvore | null; abertos: Set<string>; detalhes: Set<string> };
+type Estado = { arv: Arvore | null; abertos: Set<string>; detalhes: Set<string>; foco: string | null };
+const ICONE_TIPO: Record<Tipo, string> = { RESPONSAVEL: 'pessoa', CONSUMIDOR: 'camadas', INFORMACAO: 'documento', ORIGEM: 'banco', DADO: 'tabela' };
+/** O nó está no caminho entre o cartão em foco e o centro (a chave de cada nó é o caminho até ele). */
+const noCaminho = (foco: string | null, chave: string) => foco !== null && (foco === chave || foco.startsWith(`${chave}/`));
 type Ferramentas = {
   abertos: Set<string>;
   detalhes: Set<string>;
+  foco: string | null;
   alternar: (chave: string) => void;
   alternarDetalhe: (chave: string) => void;
   campos: (no: NoMapa) => { linhas: [string, ReactNode][]; link: [string, string] | null };
@@ -43,7 +48,7 @@ export function Mapa() {
   const [erro, setErro] = useState<string | null>(null);
   const [escala, setEscala] = useState(1);
   const [natural, setNatural] = useState({ w: 0, h: 0 });
-  const [estado, setEstado] = useState<Estado>({ arv: null, abertos: new Set(), detalhes: new Set() });
+  const [estado, setEstado] = useState<Estado>({ arv: null, abertos: new Set(), detalhes: new Set(), foco: null });
   const manual = useRef(false); // true depois que a pessoa mexe no zoom: para de reajustar sozinho
   const area = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
@@ -65,14 +70,16 @@ export function Mapa() {
   if (estado.arv !== arvore) {
     const nos = arvore ? todosNos(arvore) : [];
     const todos = arvore !== null && arvore.total <= LIMITE_AUTO;
-    setEstado({ arv: arvore, abertos: new Set(nos.filter((n) => todos || n.nivel < 2).map((n) => n.no.chave)), detalhes: new Set() });
+    setEstado({ arv: arvore, abertos: new Set(nos.filter((n) => todos || n.nivel < 2).map((n) => n.no.chave)), detalhes: new Set(), foco: null });
   }
-  const { abertos, detalhes } = estado;
+  const { abertos, detalhes, foco } = estado;
   const alternarEm = (campo: 'abertos' | 'detalhes') => (chave: string) =>
     setEstado((e) => {
       const novo = new Set(e[campo]);
       novo.has(chave) ? novo.delete(chave) : novo.add(chave);
-      return { ...e, [campo]: novo };
+      // Clicar no cartão também põe o caminho dele em destaque; clicar no centro limpa o destaque.
+      const foco = campo === 'detalhes' ? (arvore && chave === arvore.centro.chave ? null : chave) : e.foco;
+      return { ...e, [campo]: novo, foco };
     });
 
   const rotuloLista = (l: string, c: string | null) => (c ? (itens.find((i) => i.lista === l && i.codigo === c)?.rotulo ?? c) : '—');
@@ -152,7 +159,7 @@ export function Mapa() {
       link: null,
     };
   };
-  const ferr: Ferramentas = { abertos, detalhes, alternar: alternarEm('abertos'), alternarDetalhe: alternarEm('detalhes'), campos };
+  const ferr: Ferramentas = { abertos, detalhes, foco, alternar: alternarEm('abertos'), alternarDetalhe: alternarEm('detalhes'), campos };
 
   const baixar = (blob: Blob, nome: string) => {
     const url = URL.createObjectURL(blob);
@@ -248,7 +255,7 @@ export function Mapa() {
     setBusca('');
   };
   const expandirTudo = () => setEstado((e) => ({ ...e, abertos: new Set(arvore ? todosNos(arvore).map((n) => n.no.chave) : []) }));
-  const recuarTudo = () => setEstado((e) => ({ ...e, abertos: new Set(), detalhes: new Set() }));
+  const recuarTudo = () => setEstado((e) => ({ ...e, abertos: new Set(), detalhes: new Set(), foco: null }));
   const naoAchou = grafo && id && !arvore;
 
   return (
@@ -353,8 +360,9 @@ export function Mapa() {
 }
 
 function Filhos({ nos, lado, pai, f }: { nos: NoMapa[]; lado: 'esq' | 'dir'; pai: string; f: Ferramentas }) {
+  const ativo = nos.some((n) => noCaminho(f.foco, n.chave));
   return (
-    <ul className={`mm-filhos mm-${lado}`}>
+    <ul className={`mm-filhos mm-${lado}${ativo ? ' mm-ativo' : ''}`}>
       {nos.map((n) => (
         <Ramo key={n.chave} no={n} lado={lado} pai={pai} f={f} />
       ))}
@@ -365,7 +373,7 @@ function Filhos({ nos, lado, pai, f }: { nos: NoMapa[]; lado: 'esq' | 'dir'; pai
 function Ramo({ no, lado, pai, f }: { no: NoMapa; lado: 'esq' | 'dir'; pai: string; f: Ferramentas }) {
   const aberto = f.abertos.has(no.chave);
   return (
-    <li>
+    <li className={noCaminho(f.foco, no.chave) ? 'mm-ativo' : undefined}>
       <Cartao no={no} lado={lado} pai={pai} f={f} />
       {no.filhos.length > 0 && (
         <button
@@ -388,9 +396,11 @@ function Cartao({ no, centro, lado, pai, f }: { no: NoMapa; centro?: boolean; la
   const { linhas, link } = aberto ? f.campos(no) : { linhas: [], link: null };
   const tipoTxt = no.subtipo === ROTULO_TIPO[no.tipo] ? no.subtipo : `${ROTULO_TIPO[no.tipo]} · ${no.subtipo}`;
   return (
-    <div className={`mm-cartao${centro ? ' mm-centro' : ''}`} data-chave={no.chave} data-pai={pai} data-lado={lado}>
+    <div className={`mm-cartao mm-t-${no.tipo.toLowerCase()}${centro ? ' mm-centro' : ''}${f.foco && !centro && !noCaminho(f.foco, no.chave) && !no.chave.startsWith(`${f.foco}/`) ? ' mm-esmaecido' : ''}${f.foco === no.chave ? ' mm-foco' : ''}`} data-chave={no.chave} data-pai={pai} data-lado={lado}>
       <button type="button" className="mm-cab" aria-expanded={aberto} onClick={() => f.alternarDetalhe(no.chave)}>
-        <span className="mm-tipo">{tipoTxt}</span>
+        <span className="mm-tipo">
+          <Icone nome={ICONE_TIPO[no.tipo]} tamanho={13} /> {tipoTxt}
+        </span>
         <span className="mm-titulo">{no.titulo}</span>
         <span className="mm-seta" aria-hidden="true" />
       </button>
