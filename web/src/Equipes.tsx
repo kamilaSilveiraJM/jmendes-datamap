@@ -172,10 +172,8 @@ export function Equipes({ perfis }: { perfis: Perfil[] }) {
                   <td>{TIPO[q.tipo] ?? q.tipo}</td>
                   <td>{q.area_nome ?? '—'}</td>
                   <td>{q.n_membros}</td>
-                  <td>
-                    <a href={`#/responsaveis?q=${encodeURIComponent(q.nome)}`}>{q.n_responsabilidades}</a>
-                  </td>
-                  <td>{q.n_consumos}</td>
+                  <td>{q.n_responsabilidades}</td>
+                  <td>{q.n_consumos ? <a href={`#/informacoes?consumidor=${encodeURIComponent(`EQUIPE:${q.id}`)}`}>{q.n_consumos}</a> : 0}</td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setMembrosDe(q)}>
                       Membros

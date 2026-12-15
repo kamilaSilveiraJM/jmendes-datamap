@@ -127,7 +127,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   // Itens ativos das listas controladas, para preencher formulários (qualquer usuário autenticado).
   v1.get('/listas', async (c) => {
     const { results } = await c.env.DB.prepare(
-      'SELECT lista, codigo, rotulo FROM config_lista WHERE ativo = 1 ORDER BY lista, ordem, rotulo',
+      'SELECT lista, codigo, rotulo, descricao FROM config_lista WHERE ativo = 1 ORDER BY lista, ordem, rotulo',
     ).all();
     return c.json(results);
   });

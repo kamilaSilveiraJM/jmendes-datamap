@@ -24,6 +24,8 @@ const NOME_LISTA: Record<string, string> = {
   confiabilidade: 'Confiabilidade',
   categoria_sistema: 'Categoria de sistema',
   ciclo_vida: 'Ciclo de vida',
+  classificacao_informacao: 'Classificação da informação',
+  categoria_informacao: 'Categoria da informação',
 };
 
 const ERROS: Record<string, string> = {
@@ -36,8 +38,8 @@ const ERROS: Record<string, string> = {
   localizacao_invalida: 'Localização deve ser um link (https://...) ou caminho de rede.',
   plataforma_invalido: 'Plataforma (sistema) não encontrada.',
   plataforma_ambiguo: 'Há mais de um sistema com este nome; cadastre o vínculo pela tela.',
-  dashboard_origem_invalido: 'Dashboard de origem não encontrado.',
-  dashboard_origem_ambiguo: 'Há mais de um dashboard com este nome; ajuste pela tela.',
+  classificacao_invalido: 'Classificação da informação fora da lista.',
+  categoria_invalido: 'Categoria da informação fora da lista.',
   vinculo_nao_permitido: 'Esses dois tipos não podem ser vinculados.',
   vinculo_ja_existe: 'Vínculo já existe no catálogo.',
   papel_obrigatorio: 'Informe o papel do sistema (Origem, Destino ou Consumo).',

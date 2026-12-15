@@ -78,6 +78,16 @@ describe('listas controladas', () => {
     expect(JSON.parse(aud.depois).ativo).toBe(0);
   });
 
+  it('guarda a descrição do item e a entrega na leitura geral (dica nos detalhes)', async () => {
+    const geral = async () => (await chamar('GET', '/listas')).json as { lista: string; codigo: string; descricao: string | null }[];
+    expect((await geral()).find((i) => i.lista === 'lgpd' && i.codigo === 'PESSOAL')?.descricao).toMatch(/matrícula/);
+    const r = await chamar('PUT', '/admin/listas/criticidade/BAIXA', { rotulo: 'Baixa', descricao: 'Baixo impacto' });
+    expect(r.json).toMatchObject({ descricao: 'Baixo impacto' });
+    expect((await geral()).find((i) => i.lista === 'criticidade' && i.codigo === 'BAIXA')?.descricao).toBe('Baixo impacto');
+    const sem = await chamar('PUT', '/admin/listas/criticidade/BAIXA', { rotulo: 'Baixa' }); // sem o campo: mantém
+    expect(sem.json).toMatchObject({ descricao: 'Baixo impacto' });
+  });
+
   it('não deixa uma lista sem nenhum item ativo', async () => {
     const itens = db.sql.prepare("SELECT codigo FROM config_lista WHERE lista = 'freq_recertificacao'").all() as { codigo: string }[];
     for (const { codigo } of itens.slice(0, -1)) {

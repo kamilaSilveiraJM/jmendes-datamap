@@ -61,17 +61,15 @@ describe('dados do indicador (RF-IND-002)', () => {
     expect((await amb.chamar('GET', '/indicadores/nao/pendencias')).status).toBe(404);
   });
 
-  it('pendências para submissão: ≥1 responsável e ≥1 dado ativo (RN-IND-004/005)', async () => {
+  it('pendências para submissão: ≥1 dado ativo (RN-IND-005) e um Dono na área para aprovar (14/12/2026)', async () => {
     const pend = async () => (await amb.chamar('GET', `/indicadores/${ind}/pendencias`)).json.pendencias;
-    expect(await pend()).toEqual(['responsavel', 'dados']);
+    expect(await pend()).toEqual(['dados', 'dono_area']);
     await vincular(dadoRh);
-    expect(await pend()).toEqual(['responsavel']);
+    expect(await pend()).toEqual(['dono_area']);
     // Dado inativado deixa de contar.
     amb.db.sql.exec(`UPDATE dado SET ativo = 0 WHERE id = '${dadoRh}'`);
-    expect(await pend()).toEqual(['responsavel', 'dados']);
-    amb.db.sql.exec(
-      `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'INDICADOR', '${ind}', id, 'TECNICO' FROM pessoa WHERE entra_oid = 'admin'`,
-    );
+    expect(await pend()).toEqual(['dados', 'dono_area']);
+    await amb.darPerfil('dona-rh', 'DONO', 'rh');
     expect(await pend()).toEqual(['dados']);
   });
 });

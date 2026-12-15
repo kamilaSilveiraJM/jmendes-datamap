@@ -84,11 +84,12 @@ describe('vínculos do dashboard com informação e dado', () => {
     expect(await objetos('dado', dado)).toContain('RELATORIO_DADO');
   });
 
-  it('informação guarda o dashboard de origem, que precisa estar ativo', async () => {
-    const corpo = { nome: 'Turnover', area_id: 'rh' };
-    const r = await amb.chamar('PUT', `/indicadores/${ind}`, { ...corpo, relatorio_origem_id: db });
-    expect(r.status, JSON.stringify(r.json)).toBe(200);
-    expect(r.json).toMatchObject({ relatorio_origem_id: db, relatorio_origem_nome: 'Painel de pessoas' });
-    expect((await amb.chamar('PUT', `/indicadores/${ind}`, { ...corpo, relatorio_origem_id: 'nao-existe' })).status).toBe(400);
+  it('aba Origem: informação liga-se também a sistema (14/12/2026), com auditoria', async () => {
+    amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id) VALUES ('erp', 'ERP', 'rh')");
+    const r = await amb.chamar('POST', `/indicadores/${ind}/sistemas`, { sistema_id: 'erp' });
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect((await amb.chamar('GET', `/indicadores/${ind}/sistemas`, undefined, 'leitor')).json.map((s: { nome: string }) => s.nome)).toEqual(['ERP']);
+    expect((await amb.chamar('GET', '/sistemas/erp/indicadores')).json.map((i: { id: string }) => i.id)).toEqual([ind]);
+    expect(amb.db.sql.prepare("SELECT COUNT(*) n FROM auditoria WHERE tipo_ativo = 'INDICADOR_SISTEMA'").get()).toEqual({ n: 1 });
   });
 });

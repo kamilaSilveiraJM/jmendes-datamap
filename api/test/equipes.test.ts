@@ -79,34 +79,3 @@ describe('responsáveis com equipe e papel Atualização (Etapa 9)', () => {
     expect(v.json.dados[0]).toMatchObject({ responsavel_atualizacao_nome: 'Equipe de dados' });
   });
 });
-
-describe('consumidores com equipe, finalidade e forma de consumo (Etapa 9)', () => {
-  it('inclui área e equipe, altera, lista na tela e remove', async () => {
-    const eq = await novaEquipe('Grupo executivo', { tipo: 'GRUPO' });
-    const base = '/indicadores/i1/consumidores';
-    expect((await amb.chamar('POST', base, { area_id: 'dir', equipe_id: eq })).json).toMatchObject({ erro: 'consumidor_obrigatorio' });
-    expect((await amb.chamar('POST', base, { area_id: 'dir', forma_consumo: 'INEXISTENTE' })).status).toBe(400);
-    const a = await amb.chamar('POST', base, { area_id: 'dir', finalidade: 'Acompanhar o quadro', forma_consumo: 'DASHBOARD' });
-    expect(a.json).toMatchObject({ consumidor_tipo: 'AREA', consumidor_nome: 'Diretoria', area_nome: 'Diretoria', forma_consumo: 'DASHBOARD' });
-    const e = await amb.chamar('POST', base, { equipe_id: eq, forma_consumo: 'PLANILHA' });
-    expect(e.json).toMatchObject({ consumidor_tipo: 'EQUIPE', consumidor_nome: 'Grupo executivo', equipe_tipo: 'GRUPO' });
-    expect((await amb.chamar('POST', base, { equipe_id: eq })).status).toBe(409);
-
-    const put = await amb.chamar('PUT', `${base}/equipe/${eq}`, { finalidade: 'Reunião mensal', forma_consumo: 'RELATORIO_GERENCIAL' });
-    expect(put.json).toMatchObject({ finalidade: 'Reunião mensal', forma_consumo: 'RELATORIO_GERENCIAL' });
-    expect((await amb.chamar('PUT', `${base}/dir`, { frequencia: 'MENSAL' })).json).toMatchObject({ frequencia: 'MENSAL', finalidade: null });
-
-    const lista = await amb.chamar('GET', '/consumidores', undefined, 'leitor');
-    expect(lista.json.map((x: { consumidor_nome: string }) => x.consumidor_nome)).toEqual(['Diretoria', 'Grupo executivo']);
-    expect((await amb.chamar('GET', '/consumidores?consumidor_tipo=EQUIPE&forma_consumo=RELATORIO_GERENCIAL')).json).toHaveLength(1);
-    expect((await amb.chamar('GET', '/indicadores', undefined, 'leitor')).json.find((i: { id: string }) => i.id === 'i1').consumidores_nomes).toBe(
-      'Diretoria, Grupo executivo',
-    );
-    expect((await amb.chamar('GET', `/indicadores?consumidor_equipe_id=${eq}`)).json.map((i: { id: string }) => i.id)).toEqual(['i1']);
-
-    expect((await amb.chamar('DELETE', `${base}/equipe/${eq}`)).status).toBe(204);
-    expect((await amb.chamar('GET', base)).json).toHaveLength(1);
-    // Informação publicada não aceita mudança de consumidor.
-    expect((await amb.chamar('POST', '/indicadores/i2/consumidores', { equipe_id: eq })).status).toBe(409);
-  });
-});

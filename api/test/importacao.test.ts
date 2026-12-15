@@ -9,14 +9,17 @@ const arquivo = () => ({
   abas: {
     sistemas: [{ _linha: 2, nome: 'Folha', area: 'rh', criticidade: 'Alta' }],
     dados: [
-      { _linha: 2, nome: 'Salário base', area: 'RH', lgpd: 'Dado pessoal', criticidade: 'ALTA' },
+      { _linha: 2, nome: 'Salário base', area: 'RH', lgpd: 'Dados Pessoais', criticidade: 'ALTA' },
       { _linha: 3, nome: 'Admissões', area: 'RH' },
     ],
     dashboards: [{ _linha: 2, nome: 'Painel RH', area: 'RH', plataforma: 'Folha' }],
-    informacoes: [{ _linha: 2, nome: 'Turnover', area: 'RH', dashboard_origem: 'Painel RH' }],
+    informacoes: [
+      { _linha: 2, nome: 'Turnover', area: 'RH', classificacao: 'Indicador', categoria: 'retenção e movimentação' },
+    ],
     vinculos: [
       { _linha: 2, tipo_a: 'Informação', nome_a: 'Turnover', area_a: 'RH', tipo_b: 'Dado', nome_b: 'Admissões', area_b: 'RH' },
       { _linha: 3, tipo_a: 'Sistema', nome_a: 'Folha', area_a: 'RH', tipo_b: 'Dado', nome_b: 'Salário base', area_b: 'RH', papel: 'Origem', fonte_oficial: 'Sim' },
+      { _linha: 4, tipo_a: 'Informação', nome_a: 'Turnover', area_a: 'RH', tipo_b: 'Dashboard', nome_b: 'Painel RH', area_b: 'RH' },
     ],
   },
 });
@@ -34,6 +37,8 @@ describe('Importação Excel (Etapa 12)', () => {
     expect(r.status).toBe(200);
     expect(r.json.abas.map((a: { id: string }) => a.id)).toEqual(['sistemas', 'planilhas', 'dados', 'dashboards', 'informacoes', 'vinculos']);
     expect(r.json.listas.criticidade.map((i: { codigo: string }) => i.codigo)).toContain('ALTA');
+    expect(r.json.listas.categoria_informacao).toHaveLength(13);
+    expect(r.json.listas.classificacao_informacao).toHaveLength(6);
     expect(r.json.areas).toEqual(['Financeiro', 'RH']);
     expect((await amb.chamar('GET', '/importacao/modelo', undefined, 'consulta')).status).toBe(403);
   });
@@ -42,7 +47,7 @@ describe('Importação Excel (Etapa 12)', () => {
     const v = await amb.chamar('POST', '/importacao/validar', arquivo(), 'curadora');
     expect(v.status).toBe(200);
     expect(v.json.erros).toBe(0);
-    expect(v.json.validos).toEqual({ sistemas: 1, dados: 2, dashboards: 1, informacoes: 1, vinculos: 2 });
+    expect(v.json.validos).toEqual({ sistemas: 1, dados: 2, dashboards: 1, informacoes: 1, vinculos: 3 });
     expect(conta('SELECT COUNT(*) n FROM dado')).toBe(0);
 
     const c = await amb.chamar('POST', '/importacao/confirmar', arquivo(), 'curadora');
@@ -50,11 +55,16 @@ describe('Importação Excel (Etapa 12)', () => {
     expect(conta("SELECT COUNT(*) n FROM dado WHERE status = 'RASCUNHO'")).toBe(2);
     expect(amb.db.sql.prepare("SELECT lgpd, criticidade FROM dado WHERE nome = 'Salário base'").get()).toEqual({ lgpd: 'PESSOAL', criticidade: 'ALTA' });
     expect(conta('SELECT COUNT(*) n FROM relatorio r JOIN sistema s ON s.id = r.sistema_id')).toBe(1);
-    expect(conta('SELECT COUNT(*) n FROM indicador i JOIN relatorio r ON r.id = i.relatorio_origem_id')).toBe(1);
+    expect(conta('SELECT COUNT(*) n FROM indicador_relatorio')).toBe(1); // Origem: dashboard pela aba Vínculos
+    // Classificação e Categoria aceitam o rótulo da lista (sem diferenciar maiúsculas/acentos) e gravam o código.
+    expect(amb.db.sql.prepare("SELECT classificacao, categoria FROM indicador WHERE nome = 'Turnover'").get()).toEqual({
+      classificacao: 'INDICADOR',
+      categoria: 'RETENCAO_MOVIMENTACAO',
+    });
     expect(conta('SELECT COUNT(*) n FROM indicador_dado')).toBe(1);
     expect(conta("SELECT COUNT(*) n FROM dado_sistema WHERE papel = 'ORIGEM' AND fonte_oficial = 1")).toBe(1);
     expect(conta("SELECT COUNT(*) n FROM auditoria WHERE acao = 'IMPORTACAO'")).toBe(1);
-    expect(conta("SELECT COUNT(*) n FROM auditoria WHERE acao = 'INCLUSAO' AND tipo_ativo <> 'PESSOA'")).toBe(7);
+    expect(conta("SELECT COUNT(*) n FROM auditoria WHERE acao = 'INCLUSAO' AND tipo_ativo <> 'PESSOA'")).toBe(8);
   });
 
   it('relatório aponta duplicidades (catálogo e arquivo) e erros por linha; com erro, nada é gravado', async () => {
@@ -96,7 +106,7 @@ describe('Importação Excel (Etapa 12)', () => {
       {
         abas: {
           vinculos: [
-            { tipo_a: 'Informação', nome_a: 'Turnover', area_a: 'RH', tipo_b: 'Sistema', nome_b: 'Folha', area_b: 'RH' },
+            { tipo_a: 'Dashboard', nome_a: 'Painel RH', area_a: 'RH', tipo_b: 'Sistema', nome_b: 'Folha', area_b: 'RH' },
             { tipo_a: 'Dado', nome_a: 'Admissões', area_a: 'RH', tipo_b: 'Sistema', nome_b: 'Folha', area_b: 'RH', papel: 'Leitura' },
             { tipo_a: 'Dado', nome_a: 'Admissões', area_a: 'RH', tipo_b: 'Informação', nome_b: 'Turnover', area_b: 'RH' },
           ],

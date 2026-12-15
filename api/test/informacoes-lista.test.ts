@@ -27,4 +27,22 @@ describe('lista de informações (Etapa 7)', () => {
     expect(r.json.map((i: { nome: string }) => i.nome)).toEqual(['Turnover']);
     expect((await amb.chamar('GET', '/indicadores?status=PUBLICADO')).status).toBe(400);
   });
+
+  it('grava categoria e classificação das listas controladas e recusa código fora da lista', async () => {
+    const corpo = { nome: 'Headcount', area_id: 'rh', categoria: 'ESTRUTURA_ORGANIZACIONAL', classificacao: 'INDICADOR' };
+    const r = await amb.chamar('POST', '/indicadores', corpo);
+    expect(r.status).toBe(201);
+    expect(r.json).toMatchObject({ categoria: 'ESTRUTURA_ORGANIZACIONAL', classificacao: 'INDICADOR' });
+    const put = await amb.chamar('PUT', `/indicadores/${r.json.id}`, { ...corpo, categoria: 'REMUNERACAO', classificacao: null });
+    expect(put.json).toMatchObject({ categoria: 'REMUNERACAO', classificacao: null });
+    expect((await amb.chamar('POST', '/indicadores', { ...corpo, nome: 'Outra', categoria: 'INEXISTENTE' })).status).toBe(400);
+    expect((await amb.chamar('POST', '/indicadores', { ...corpo, nome: 'Outra', classificacao: 'INEXISTENTE' })).status).toBe(400);
+  });
+
+  it('filtra por área consumidora, com as opções do filtro', async () => {
+    const nomes = async (q: string) => (await amb.chamar('GET', `/indicadores?${q}`)).json.map((i: { nome: string }) => i.nome);
+    expect(await nomes('consumidor_area_id=dir')).toEqual(['Efetivo']);
+    const f = (await amb.chamar('GET', '/indicadores/filtros', undefined, 'leitor')).json;
+    expect(f.consumidores).toEqual([{ tipo: 'AREA', id: 'dir', nome: 'Diretoria' }]);
+  });
 });

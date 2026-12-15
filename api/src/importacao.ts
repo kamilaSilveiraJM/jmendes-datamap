@@ -85,11 +85,12 @@ export const ABAS: Aba[] = [
     tipo: 'INDICADOR',
     colunas: [
       ...BASE,
+      { chave: 'classificacao', titulo: 'Classificação da informação', lista: 'classificacao_informacao' },
+      { chave: 'categoria', titulo: 'Categoria da informação', lista: 'categoria_informacao' },
       { chave: 'descricao', titulo: 'Descrição' },
-      { chave: 'objetivo', titulo: 'Objetivo' },
       { chave: 'formula', titulo: 'Fórmula' },
       ...listas({ criticidade: 'criticidade', frequencia: 'frequencia', freq_recertificacao: 'freq_recertificacao' }),
-      { chave: 'dashboard_origem', titulo: 'Dashboard de origem', ajuda: 'Nome de um dashboard do catálogo ou da aba Dashboards' },
+      // Origem (planilha, sistema ou dashboard) e consumidores entram pela aba Vínculos / pela tela (14/12/2026).
     ],
   },
 ];
@@ -169,7 +170,7 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
   }
   const chaveItem = (t: TipoAtivo, areaId: string, nome: string) => `${t}|${areaId}|${chaveNome(nome)}`;
   const porChave = new Map(itens.map((i) => [chaveItem(i.tipo, i.area_id, i.nome), i]));
-  /** Busca por nome em todas as áreas (para Plataforma e Dashboard de origem); ambíguo se houver mais de um. */
+  /** Busca por nome em todas as áreas (para a Plataforma do dashboard); ambíguo se houver mais de um. */
   const porNome = (t: TipoAtivo, nome: string) => [...porChave.values()].filter((i) => i.tipo === t && i.ativo && chaveNome(i.nome) === chaveNome(nome));
 
   /** Código da lista a partir do código ou do rótulo (sem diferenciar maiúsculas); desconhecido segue cru e falha na validação. */
@@ -195,19 +196,18 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
         if (!areaId) throw invalido('area_invalida');
         const b: Record<string, unknown> = { area_id: areaId };
         for (const c of aba.colunas) {
-          if (c.chave === 'area' || c.chave === 'plataforma' || c.chave === 'dashboard_origem') continue;
+          if (c.chave === 'area' || c.chave === 'plataforma') continue;
           const v = valor(l[c.chave]);
           b[c.chave] = v ? (c.lista ? codigo(c.lista, v) : v) : null;
         }
         // Referência a item ainda não gravado (do próprio arquivo) é resolvida depois da validação.
         let ref: { campo: string; id: string } | null = null;
-        const refNome = valor(aba.tipo === 'RELATORIO' ? l.plataforma : aba.tipo === 'INDICADOR' ? l.dashboard_origem : '');
+        const refNome = valor(aba.tipo === 'RELATORIO' ? l.plataforma : '');
         if (refNome) {
-          const tipoRef: TipoAtivo = aba.tipo === 'RELATORIO' ? 'SISTEMA' : 'RELATORIO';
-          const campo = aba.tipo === 'RELATORIO' ? 'sistema_id' : 'relatorio_origem_id';
-          const achados = porNome(tipoRef, refNome);
-          if (achados.length > 1) throw invalido(`${aba.tipo === 'RELATORIO' ? 'plataforma' : 'dashboard_origem'}_ambiguo`);
-          if (!achados.length) throw invalido(`${aba.tipo === 'RELATORIO' ? 'plataforma' : 'dashboard_origem'}_invalido`);
+          const campo = 'sistema_id';
+          const achados = porNome('SISTEMA', refNome);
+          if (achados.length > 1) throw invalido('plataforma_ambiguo');
+          if (!achados.length) throw invalido('plataforma_invalido');
           if (achados[0].novo) ref = { campo, id: achados[0].id };
           else b[campo] = achados[0].id;
         }

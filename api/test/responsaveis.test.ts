@@ -137,24 +137,27 @@ describe('responsáveis: candidatos, visão por pessoa e ativos sem Dono', () =>
 
   it('visão por pessoa lista ativos e papéis', async () => {
     await atribuir(vinculo('dono-rh', 'DONO'));
+    await atribuir(vinculo('dono-rh', 'TECNICO'));
+    // A informação não tem responsáveis: só o dado (14/12/2026).
     const ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
-    await atribuir({ tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pid('dono-rh'), papel: 'DONO' });
+    const neg = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pid('dono-rh'), papel: 'DONO' });
+    expect(neg.json.erro).toBe('informacao_sem_responsaveis');
     const r = await amb.chamar('GET', `/responsaveis/pessoa/${pid('dono-rh')}`, undefined, 'leitor');
     expect(r.json).toEqual([
       expect.objectContaining({ tipo_ativo: 'DADO', nome: 'Data de admissão', area_nome: 'RH', papel: 'DONO' }),
-      expect.objectContaining({ tipo_ativo: 'INDICADOR', nome: 'Turnover', papel: 'DONO' }),
+      expect.objectContaining({ tipo_ativo: 'DADO', nome: 'Data de admissão', papel: 'TECNICO' }),
     ]);
     const pessoas = (await amb.chamar('GET', '/responsaveis/pessoas')).json;
     expect(pessoas).toEqual([expect.objectContaining({ id: pid('dono-rh'), total: 2 })]);
   });
 
   it('lista ativos sem Dono, com filtros', async () => {
-    const ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
+    await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' });
     let r = await amb.chamar('GET', '/responsaveis/sem-dono', undefined, 'leitor');
-    expect(r.json.map((x: { ativo_id: string }) => x.ativo_id).sort()).toEqual([dadoId, ind].sort());
+    expect(r.json).toEqual([expect.objectContaining({ tipo_ativo: 'DADO', ativo_id: dadoId, area_nome: 'RH' })]);
     await atribuir(vinculo('dono-rh', 'DONO'));
     r = await amb.chamar('GET', '/responsaveis/sem-dono');
-    expect(r.json).toEqual([expect.objectContaining({ tipo_ativo: 'INDICADOR', ativo_id: ind, area_nome: 'RH' })]);
+    expect(r.json).toEqual([]);
     expect((await amb.chamar('GET', '/responsaveis/sem-dono?tipo_ativo=DADO')).json).toEqual([]);
     expect((await amb.chamar('GET', '/responsaveis/sem-dono?area_id=fin')).json).toEqual([]);
     expect((await amb.chamar('GET', '/responsaveis/sem-dono?tipo_ativo=XYZ')).status).toBe(400);

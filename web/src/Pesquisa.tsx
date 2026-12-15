@@ -32,7 +32,6 @@ const RELACAO: Record<string, string> = {
 export const CAMPOS: [string, string, string?][] = [
   ['descricao', 'Descrição'],
   ['finalidade', 'Finalidade'],
-  ['objetivo', 'Objetivo'],
   ['formula', 'Fórmula'],
   ['area_nome', 'Área'],
   ['categoria', 'Categoria', 'categoria_sistema'],

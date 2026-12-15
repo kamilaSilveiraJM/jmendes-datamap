@@ -22,10 +22,11 @@ const publicar = async (tipo: string, id: string) => {
 
 beforeEach(async () => {
   amb = await criarAmbiente();
-  amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('rh', 'RH')");
+  amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('rh', 'RH'), ('fin', 'Financeiro')");
   await amb.darPerfil('curadora', 'CURADOR', 'rh');
   await amb.darPerfil('dona', 'DONO', 'rh');
-  await amb.darPerfil('outro-curador', 'CURADOR', 'rh');
+  // Na informação o papel vem do perfil na área (14/12/2026): o "outro" curador é de outra área.
+  await amb.darPerfil('outro-curador', 'CURADOR', 'fin');
   await amb.darPerfil('seguranca', 'SEGURANCA_PRIVACIDADE', null);
   dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
   // Etapa 11: submissão exige ao menos uma fonte para o dado (exigir_vinculo_na_submissao).
@@ -33,13 +34,9 @@ beforeEach(async () => {
   amb.db.sql.prepare("INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES (?, 'folha', 'ORIGEM')").run(dado);
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   await amb.chamar('POST', `/indicadores/${ind}/dados`, { dado_id: dado });
-  for (const [t, id] of [
-    ['DADO', dado],
-    ['INDICADOR', ind],
-  ]) {
-    await atribuir(t, id, 'curadora', 'CURADOR');
-    await atribuir(t, id, 'dona', 'DONO');
-  }
+  // Informação não tem responsáveis próprios (14/12/2026): vale o perfil na área.
+  await atribuir('DADO', dado, 'curadora', 'CURADOR');
+  await atribuir('DADO', dado, 'dona', 'DONO');
 });
 
 describe('nova revisão de item publicado (RN-WKF-003)', () => {

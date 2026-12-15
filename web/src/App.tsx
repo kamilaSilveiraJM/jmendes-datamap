@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { type ModoLogin, type UsuarioSimulado, apiAutenticada, authConfigurado, entrar, entrarSimulado, iniciarAuth, sair } from './auth';
 import { Administracao } from './Administracao';
+import { LISTAS_DOS_CADASTROS, nomeLista } from './Configuracoes';
 import { Importacao } from './Importacao';
 import { LoginSenha, TrocarSenha } from './Login';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
@@ -13,9 +14,6 @@ import { Indicadores } from './Indicadores';
 import { INICIAL, MENU, OCULTAS, useParametroRota, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
-import { Governanca } from './Responsaveis';
-import { ResponsaveisLista } from './ResponsaveisLista';
-import { ConsumidoresLista } from './ConsumidoresLista';
 import { Equipes } from './Equipes';
 import { Mapa } from './Mapa';
 import { Sistemas } from './Sistemas';
@@ -96,10 +94,10 @@ export function App() {
     const perfis = usuario.perfis;
     switch (`${rota}/${aba?.id ?? ''}`) {
       case 'visao-geral/':
-        return <VisaoGeral />;
-      case 'informacoes/informacoes':
+        return <VisaoGeral perfis={perfis} meuId={usuario.id} />;
+      case 'informacoes/':
         return <Indicadores perfis={perfis} />;
-      case 'informacoes/dados':
+      case 'dados/':
         return <Dados perfis={perfis} />;
       case 'fontes/todas':
         return <Fontes perfis={perfis} />;
@@ -109,12 +107,8 @@ export function App() {
         return <Planilhas perfis={perfis} />;
       case 'fontes/dashboards':
         return <Dashboards perfis={perfis} />;
-      case 'responsaveis/vinculos':
-        return <ResponsaveisLista perfis={perfis} />;
       case 'mapa/':
         return <Mapa />;
-      case 'consumidores/':
-        return <ConsumidoresLista />;
       case 'configuracoes/geral':
         return <ConfigGeral />;
       case 'configuracoes/cadastros':
@@ -126,7 +120,11 @@ export function App() {
               ['areas', 'Áreas', <Areas key="areas" />],
               ['equipes', 'Equipes e grupos', <Equipes key="equipes" perfis={perfis} />],
               ['areas-cadastro', 'Cadastro de áreas e gerências', <Administracao key="areas-cadastro" meuId={usuario.id} secao="areas" />],
-              ['listas', 'Listas controladas', <Administracao key="listas" meuId={usuario.id} secao="listas" />],
+              ...LISTAS_DOS_CADASTROS.map((l): [string, string, ReactNode] => [
+                `lista-${l}`,
+                nomeLista(l),
+                <Administracao key={l} meuId={usuario.id} secao="listas" lista={l} />,
+              ]),
             ]}
           />
         );
@@ -143,8 +141,6 @@ export function App() {
         return <ConfigNotificacoes />;
       case 'configuracoes/auditoria':
         return <ConfigAuditoria />;
-      case 'responsaveis/pendencias':
-        return <Governanca perfis={perfis} meuId={usuario.id} />;
       case 'pesquisa/':
         return <Pesquisa />;
       default:

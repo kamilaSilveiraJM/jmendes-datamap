@@ -9,12 +9,12 @@ import { auditar, conflito, corpo, invalido, naoEncontrado, texto } from './vali
  * - Parâmetros: só as chaves conhecidas, cada uma com sua validação.
  */
 
-type Item = { lista: string; codigo: string; rotulo: string; ordem: number; ativo: number };
+type Item = { lista: string; codigo: string; rotulo: string; descricao: string | null; ordem: number; ativo: number };
 
 const CODIGO = /^[A-Z0-9_]{1,40}$/;
 const FREQ = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL'];
 /** Telas que podem ser a página inicial (rotas do menu em web/src/navegacao.ts). */
-export const PAGINAS_INICIAIS = ['visao-geral', 'informacoes', 'mapa', 'fontes', 'responsaveis', 'consumidores'];
+export const PAGINAS_INICIAIS = ['visao-geral', 'informacoes', 'dados', 'mapa', 'fontes'];
 
 /** Liga/desliga: aceita booleano, 0/1 ou '0'/'1' e grava '0' ou '1'. */
 function sim(v: unknown) {
@@ -126,12 +126,13 @@ export function rotasConfig() {
       lista,
       codigo,
       rotulo: texto(b.rotulo, 'rotulo', { obrigatorio: true, max: 80 }) as string,
+      descricao: texto(b.descricao, 'descricao', { max: 500 }),
       ordem: ordem(b.ordem, existente.max + 1),
       ativo: 1,
     };
     if (await db.prepare('SELECT 1 FROM config_lista WHERE lista = ? AND codigo = ?').bind(lista, codigo).first()) throw conflito('codigo_duplicado');
     await db.batch([
-      db.prepare('INSERT INTO config_lista (lista, codigo, rotulo, ordem) VALUES (?, ?, ?, ?)').bind(lista, codigo, item.rotulo, item.ordem),
+      db.prepare('INSERT INTO config_lista (lista, codigo, rotulo, descricao, ordem) VALUES (?, ?, ?, ?, ?)').bind(lista, codigo, item.rotulo, item.descricao, item.ordem),
       auditar(db, c.get('usuario').id, 'INCLUSAO', 'CONFIG_LISTA', `${lista}:${codigo}`, null, item),
     ]);
     return c.json(item, 201);
@@ -148,6 +149,7 @@ export function rotasConfig() {
     const depois: Item = {
       ...antes,
       rotulo: texto(b.rotulo, 'rotulo', { obrigatorio: true, max: 80 }) as string,
+      descricao: b.descricao === undefined ? antes.descricao : texto(b.descricao, 'descricao', { max: 500 }),
       ordem: ordem(b.ordem, antes.ordem),
       ativo: b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0,
     };
@@ -157,8 +159,8 @@ export function rotasConfig() {
     }
     await db.batch([
       db
-        .prepare('UPDATE config_lista SET rotulo = ?, ordem = ?, ativo = ? WHERE lista = ? AND codigo = ?')
-        .bind(depois.rotulo, depois.ordem, depois.ativo, antes.lista, antes.codigo),
+        .prepare('UPDATE config_lista SET rotulo = ?, descricao = ?, ordem = ?, ativo = ? WHERE lista = ? AND codigo = ?')
+        .bind(depois.rotulo, depois.descricao, depois.ordem, depois.ativo, antes.lista, antes.codigo),
       auditar(db, c.get('usuario').id, 'ALTERACAO', 'CONFIG_LISTA', `${antes.lista}:${antes.codigo}`, antes, depois),
     ]);
     return c.json(depois);

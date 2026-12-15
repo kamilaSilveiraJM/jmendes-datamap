@@ -25,7 +25,8 @@ const CTE = `WITH fd AS (
   fi AS (
     SELECT fda.tipo, fda.fonte_id, x.indicador_id FROM fda JOIN indicador_dado x ON x.dado_id = fda.dado_id
     UNION SELECT 'PLANILHA', planilha_id, indicador_id FROM indicador_planilha
-    UNION SELECT 'RELATORIO', relatorio_id, indicador_id FROM indicador_relatorio),
+    UNION SELECT 'RELATORIO', relatorio_id, indicador_id FROM indicador_relatorio
+    UNION SELECT 'SISTEMA', sistema_id, indicador_id FROM indicador_sistema),
   fia AS (SELECT fi.tipo, fi.fonte_id, fi.indicador_id FROM fi JOIN indicador i ON i.id = fi.indicador_id AND i.ativo = 1)`;
 
 const FONTES = `SELECT 'SISTEMA' AS tipo, id, nome, finalidade AS descricao, area_id, criticidade, fabricante AS detalhe, status, ativo FROM sistema

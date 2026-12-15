@@ -107,7 +107,7 @@ Decisões da reformulação (08/12/2026):
 
 ### Etapa 10 — Mapa de informações (#30) — em validação
 - Informação ao centro, dados com origem e quem atualiza, consumidores com finalidade; painel de detalhes e relacionamentos; zoom, ajustar à tela e exportar.
-- Entregue: rota `GET /api/v1/mapa/informacao/:id` (somente leitura, itens ativos); tela Mapa em 4 colunas (Fontes → Dados → Informação → Consumidores) com destaque das ligações do item selecionado; painel de detalhes; zoom, ajustar à tela, exportar imagem (PNG) e planilha (CSV); botão "Abrir mapa" na lista e no detalhe da informação. Sem migration.
+- Entregue: rota `GET /api/v1/mapa/informacao/:id` (somente leitura, itens ativos; substituída depois por `GET /api/v1/mapa/grafo`, usada no mapa mental); tela Mapa em 4 colunas (depois refeita como mapa mental) (Fontes → Dados → Informação → Consumidores) com destaque das ligações do item selecionado; painel de detalhes; zoom, ajustar à tela, exportar imagem (PNG) e planilha (CSV); botão "Abrir mapa" na lista e no detalhe da informação. Sem migration.
 
 ### Etapa 11 — Configurações
 - Abas Geral, Cadastros auxiliares, Perfis e permissões, Notificações e Auditoria. Exigências de cadastro, periodicidade de revisão, lembrete e página inicial passam a ser configuráveis; lembretes no sino do topo.

@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import type { Area } from './Indicadores';
+import type { Area, Perfil } from './Indicadores';
+import { Governanca } from './Responsaveis';
 import { ROTULO_GRUPO, SeloStatus } from './Status';
 import { FilaAprovacao } from './Workflow';
 
@@ -92,7 +93,7 @@ function Rosca({ porStatus, total }: { porStatus: Record<string, number>; total:
   );
 }
 
-export function VisaoGeral() {
+export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [filtro, setFiltro] = useState({ area_id: '', status: '' });
   const [aplicado, setAplicado] = useState(filtro);
@@ -291,8 +292,8 @@ export function VisaoGeral() {
                   </a>
                 </li>
                 <li>
-                  <a href="#/responsaveis">
-                    <Icone nome="pessoa" /> Ver responsáveis
+                  <a href="#/dados">
+                    <Icone nome="tabela" /> Consultar dados
                   </a>
                 </li>
               </ul>
@@ -300,6 +301,8 @@ export function VisaoGeral() {
           </div>
 
           <FilaAprovacao />
+          {/* Antiga aba "Sem Dono e por pessoa" do módulo Responsáveis (removido do menu em 14/12/2026). */}
+          <Governanca perfis={perfis} meuId={meuId} />
         </>
       )}
     </>

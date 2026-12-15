@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { criarAmbiente } from './apoio';
 
+/** Áreas consumidoras (RF-IND-003). Desde 14/12/2026: só áreas, gravadas com o cadastro (consumidores_areas). */
 let amb: Awaited<ReturnType<typeof criarAmbiente>>;
 let ind: string;
 
@@ -11,65 +12,57 @@ beforeEach(async () => {
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
 });
 
-const base = () => `/indicadores/${ind}/consumidores`;
-const incluir = (corpo: Record<string, unknown>, oid?: string) => amb.chamar('POST', base(), corpo, oid);
+const salvar = (consumidores_areas: unknown, oid?: string) =>
+  amb.chamar('PUT', `/indicadores/${ind}`, { nome: 'Turnover', area_id: 'rh', consumidores_areas }, oid);
+const auditoria = () => amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'INDICADOR_CONSUMIDOR' ORDER BY em, rowid").all().map((a) => a.acao);
 
 describe('áreas consumidoras (RF-IND-003)', () => {
-  it('inclui com tipo e frequência, lista com nome da área e audita', async () => {
-    const r = await incluir({ area_id: 'fin', tipo_consumo: 'GERENCIAL', frequencia: 'MENSAL' });
-    expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_id: 'fin', area_nome: 'Financeiro', frequencia: 'MENSAL' });
-    expect((await amb.chamar('GET', base(), undefined, 'leitor')).json).toHaveLength(1);
-    expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'INDICADOR_CONSUMIDOR'").all()).toEqual([{ acao: 'INCLUSAO' }]);
+  it('grava a lista com o cadastro, sem repetir, e audita inclusões e exclusões', async () => {
+    const r = await salvar(['fin', 'ops', 'fin']);
+    expect(r.status, JSON.stringify(r.json)).toBe(200);
+    expect(r.json.consumidores_areas.sort()).toEqual(['fin', 'ops']);
+    expect(r.json.consumidores_nomes.split(', ').sort()).toEqual(['Financeiro', 'Operações']);
+    expect((await amb.chamar('GET', `/indicadores/${ind}/consumidores`, undefined, 'leitor')).json).toEqual([
+      { area_id: 'fin', area_nome: 'Financeiro' },
+      { area_id: 'ops', area_nome: 'Operações' },
+    ]);
+    expect((await salvar(['ops'])).json.consumidores_areas).toEqual(['ops']);
+    expect(auditoria()).toEqual(['INCLUSAO', 'INCLUSAO', 'EXCLUSAO']);
   });
 
-  it('área não se repete no mesmo indicador (RN-IND-007)', async () => {
-    await incluir({ area_id: 'fin' });
-    expect((await incluir({ area_id: 'fin' })).status).toBe(409);
+  it('sem o campo, não mexe; lista vazia remove tudo', async () => {
+    await salvar(['fin']);
+    expect((await amb.chamar('PUT', `/indicadores/${ind}`, { nome: 'Turnover', area_id: 'rh' })).json.consumidores_areas).toEqual(['fin']);
+    expect((await salvar([])).json.consumidores_areas).toEqual([]);
+  });
+
+  it('também na inclusão', async () => {
+    const r = await amb.chamar('POST', '/indicadores', { nome: 'Margem', area_id: 'fin', consumidores_areas: ['rh'] });
+    expect(r.json.consumidores_areas).toEqual(['rh']);
   });
 
   it.each([
-    ['sem área', {}],
-    ['área inexistente', { area_id: 'nao' }],
-    ['área inativa', { area_id: 'velha' }],
-    ['tipo de consumo fora da lista', { area_id: 'fin', tipo_consumo: 'QUALQUER' }],
-    ['frequência fora da lista', { area_id: 'fin', frequencia: 'HORARIA' }],
-  ])('recusa %s', async (_, corpo) => {
-    expect((await incluir(corpo)).status).toBe(400);
+    ['área inexistente', ['nao']],
+    ['área inativa', ['velha']],
+    ['formato errado', 'fin'],
+  ])('recusa %s', async (_, lista) => {
+    expect((await salvar(lista)).status).toBe(400);
   });
 
-  it('altera tipo/frequência e remove, com auditoria', async () => {
-    await incluir({ area_id: 'fin' });
-    const r = await amb.chamar('PUT', `${base()}/fin`, { frequencia: 'SEMANAL' });
-    expect(r.json.frequencia).toBe('SEMANAL');
-    expect((await amb.chamar('DELETE', `${base()}/fin`)).status).toBe(204);
-    expect((await amb.chamar('DELETE', `${base()}/fin`)).status).toBe(404);
-    const acoes = amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'INDICADOR_CONSUMIDOR' ORDER BY em").all();
-    expect(acoes.map((a) => a.acao)).toEqual(['INCLUSAO', 'ALTERACAO', 'EXCLUSAO']);
-  });
-
-  it('só quem edita o indicador altera os consumidores', async () => {
-    expect((await incluir({ area_id: 'fin' }, 'leitor')).status).toBe(403);
-    // Curador do Financeiro (área consumidora) não altera indicador do RH.
+  it('só quem edita a informação altera; em fluxo ou publicada não muda', async () => {
     await amb.darPerfil('cur-fin', 'CURADOR', 'fin');
-    expect((await incluir({ area_id: 'fin' }, 'cur-fin')).status).toBe(403);
-    await amb.darPerfil('cur-rh', 'CURADOR', 'rh');
-    expect((await incluir({ area_id: 'fin' }, 'cur-rh')).status).toBe(201);
-  });
-
-  it('indicador em fluxo ou publicado não muda consumidores', async () => {
+    expect((await salvar(['fin'], 'cur-fin')).status).toBe(403);
     amb.db.sql.exec(`UPDATE indicador SET status = 'PUBLICADO' WHERE id = '${ind}'`);
-    expect((await incluir({ area_id: 'fin' })).status).toBe(409);
+    expect((await salvar(['fin'])).status).toBe(409);
   });
 
-  it('404 para indicador inexistente', async () => {
+  it('404 para informação inexistente', async () => {
     expect((await amb.chamar('GET', '/indicadores/nao/consumidores')).status).toBe(404);
-    expect((await amb.chamar('POST', '/indicadores/nao/consumidores', { area_id: 'fin' })).status).toBe(404);
   });
 
-  it('pesquisa indicadores por área consumidora', async () => {
+  it('pesquisa informações por área consumidora', async () => {
     await amb.chamar('POST', '/indicadores', { nome: 'Margem', area_id: 'fin' });
-    await incluir({ area_id: 'ops' });
+    await salvar(['ops']);
     const r = await amb.chamar('GET', '/indicadores?consumidor_area_id=ops');
     expect(r.json.map((i: { nome: string }) => i.nome)).toEqual(['Turnover']);
     expect((await amb.chamar('GET', '/indicadores?consumidor_area_id=fin')).json).toHaveLength(0);
