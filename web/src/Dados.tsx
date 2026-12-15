@@ -21,7 +21,23 @@ const CLASSIFICACAO = [
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 
-type Dado = { id: string; nome: string; descricao: string | null; area_id: string; area_nome: string | null; status: string; ativo: number } & Record<
+type Dado = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  area_id: string;
+  area_nome: string | null;
+  status: string;
+  ativo: number;
+  possui_formula: number | null;
+  formula_calculo: string | null;
+  dono_nome: string | null;
+  dono_cargo: string | null;
+  curador_nome: string | null;
+  curador_cargo: string | null;
+  fonte_sistemas: string | null;
+  fonte_planilhas: string | null;
+} & Record<
   Campo,
   string | null
 >;
@@ -37,12 +53,20 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
+/** Origem do dado: sistemas (papel Origem) e planilhas ligados a ele. */
+const fontesDoDado = (d: Dado) => [
+  ...(d.fonte_sistemas?.split('; ') ?? []).map((nome) => ({ tipo: 'Sistema', nome })),
+  ...(d.fonte_planilhas?.split('; ') ?? []).map((nome) => ({ tipo: 'Planilha', nome })),
+];
+
 const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', criticidade: 'criticidade', lgpd: 'classificação LGPD', tecnico: 'Responsável técnico', fonte: 'ao menos uma fonte (sistema ou planilha)' };
 
 const VAZIO = {
   nome: '',
   area_id: '',
   descricao: '',
+  possui_formula: '' as '' | 'sim' | 'nao',
+  formula_calculo: '',
   ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
   ativo: true,
 };
@@ -98,11 +122,14 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   }, [carregar]);
 
   const editar = async (d: Dado) => {
+    setDetalheDe(null);
     setForm({
       id: d.id,
       nome: d.nome,
       area_id: d.area_id,
       descricao: d.descricao ?? '',
+      possui_formula: d.possui_formula === null ? '' : d.possui_formula ? 'sim' : 'nao',
+      formula_calculo: d.formula_calculo ?? '',
       ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, d[k] ?? ''])) as Record<Campo, string>),
       ativo: Boolean(d.ativo),
     });
@@ -210,6 +237,20 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             Descrição
             <textarea maxLength={2000} rows={3} {...campo('descricao')} />
           </label>
+          <label>
+            O dado possui alguma fórmula ou cálculo?
+            <select {...campo('possui_formula')}>
+              <option value="">Não informado</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </label>
+          {form.possui_formula === 'sim' && (
+            <label className="largo">
+              Fórmula, cálculo ou ajuste realizado
+              <textarea maxLength={2000} rows={3} {...campo('formula_calculo')} />
+            </label>
+          )}
           {form.id && (
             <label className="marcar">
               <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
@@ -264,9 +305,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             <tr>
               <th>Nome</th>
               <th>Área</th>
-              <th>Criticidade</th>
-              <th>LGPD</th>
-              <th>Qualidade</th>
+              <th>Fonte</th>
               <th>Situação</th>
               <th />
             </tr>
@@ -274,16 +313,21 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           <tbody>
             {lista.length === 0 && (
               <tr>
-                <td colSpan={7}>Nenhum dado encontrado.</td>
+                <td colSpan={5}>Nenhum dado encontrado.</td>
               </tr>
             )}
             {pag.itens.map((d) => (
               <tr key={d.id} className={d.ativo ? undefined : 'inativo'}>
                 <td title={d.descricao ?? undefined}>{d.nome}</td>
                 <td>{d.area_nome ?? '—'}</td>
-                <td>{rotulo('criticidade', d.criticidade)}</td>
-                <td>{rotulo('lgpd', d.lgpd)}</td>
-                <td>{rotulo('qualidade', d.qualidade_percebida)}</td>
+                <td>
+                  {fontesDoDado(d).map((f) => (
+                    <div key={`${f.tipo}:${f.nome}`}>
+                      {f.tipo}: {f.nome}
+                    </div>
+                  ))}
+                  {fontesDoDado(d).length === 0 && '—'}
+                </td>
                 <td>
                   <SeloStatus status={d.status} inativo={!d.ativo} />
                 </td>
@@ -296,20 +340,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                       Abrir mapa
                     </a>
                   ) : null}
-                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(d)}>
-                    Responsáveis
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setIndicadoresDe(d)}>
-                    Informações
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setSistemasDe(d)}>
-                    Sistemas
-                  </button>
-                  {podeEscrever(perfis, d.area_id) && EDITAVEL.includes(d.status) && (
-                    <button type="button" className="neutro" onClick={() => editar(d)}>
-                      Editar
-                    </button>
-                  )}
                 </td>
               </tr>
             ))}
@@ -327,30 +357,55 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             </button>
           </div>
           <dl className="lista-detalhe">
-            <dt>Área</dt>
-            <dd>{detalheDe.area_nome ?? '—'}</dd>
-            <dt>Descrição</dt>
-            <dd>{detalheDe.descricao || '—'}</dd>
-            {CLASSIFICACAO.map(([k, lista, nome]) => (
-              <Fragment key={k}>
+            {[
+              ['Nome do dado', detalheDe.nome],
+              ['Descrição do dado', detalheDe.descricao],
+              ['Área responsável', detalheDe.area_nome],
+              ['Dono do dado - Nome', detalheDe.dono_nome],
+              ['Dono do dado - Cargo', detalheDe.dono_cargo],
+              ['Curador do dado - Nome', detalheDe.curador_nome],
+              ['Curador do dado - Cargo', detalheDe.curador_cargo],
+              ['Origem - Tipo', [...new Set(fontesDoDado(detalheDe).map((f) => f.tipo))].join(', ')],
+              ['Origem - Nome', fontesDoDado(detalheDe).map((f) => f.nome).join('; ')],
+              ['O dado possui alguma fórmula ou cálculo?', detalheDe.possui_formula === null ? null : detalheDe.possui_formula ? 'Sim' : 'Não'],
+              ...(detalheDe.possui_formula ? [['Fórmula, cálculo ou ajuste realizado', detalheDe.formula_calculo]] : []),
+              ['Frequência de atualização', rotulo('frequencia', detalheDe.frequencia_atualizacao)],
+              ['LGPD', rotulo('lgpd', detalheDe.lgpd)],
+              ['Recertificação', rotulo('freq_recertificacao', detalheDe.freq_recertificacao)],
+            ].map(([nome, valor]) => (
+              <Fragment key={nome}>
                 <dt>{nome}</dt>
-                <dd>{rotulo(lista, detalheDe[k])}</dd>
+                <dd>{valor || '—'}</dd>
               </Fragment>
             ))}
-            <dt>Situação</dt>
+            <dt>Status</dt>
             <dd>
               <SeloStatus status={detalheDe.status} inativo={!detalheDe.ativo} />
             </dd>
           </dl>
           <div className="acoes">
+            {podeEscrever(perfis, detalheDe.area_id) && EDITAVEL.includes(detalheDe.status) && (
+              <button type="button" onClick={() => editar(detalheDe)}>
+                Editar
+              </button>
+            )}
             <button type="button" className="neutro" onClick={() => setFluxoDe(detalheDe)}>
               Fluxo
+            </button>
+            <button type="button" className="neutro" onClick={() => setResponsaveisDe(detalheDe)}>
+              Responsáveis
+            </button>
+            <button type="button" className="neutro" onClick={() => setSistemasDe(detalheDe)}>
+              Sistemas
             </button>
             <button type="button" className="neutro" onClick={() => setSimples({ item: detalheDe, para: 'PLANILHA' })}>
               Planilhas
             </button>
             <button type="button" className="neutro" onClick={() => setSimples({ item: detalheDe, para: 'RELATORIO' })}>
               Dashboards
+            </button>
+            <button type="button" className="neutro" onClick={() => setIndicadoresDe(detalheDe)}>
+              Informações
             </button>
           </div>
         </section>

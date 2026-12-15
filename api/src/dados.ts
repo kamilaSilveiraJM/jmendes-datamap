@@ -32,29 +32,48 @@ export const CLASSIFICACAO = {
   freq_recertificacao: 'freq_recertificacao',
 } as const;
 type Classificacao = keyof typeof CLASSIFICACAO;
-const COLUNAS = ['nome', 'area_id', 'descricao', ...Object.keys(CLASSIFICACAO)] as const;
+const COLUNAS = ['nome', 'area_id', 'descricao', 'possui_formula', 'formula_calculo', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Dado = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
+/** Dono/Curador (nome e cargo) e origem (sistemas e planilhas) para a lista e o detalhe. */
+const PESSOAS = (papel: string, col: 'nome' | 'cargo') =>
+  `(SELECT group_concat(COALESCE(p.${col}, ''), '; ') FROM ativo_responsavel r JOIN pessoa p ON p.id = r.pessoa_id WHERE r.tipo_ativo = 'DADO' AND r.ativo_id = d.id AND r.papel = '${papel}')`;
 const SELECT = `SELECT d.id, d.nome, d.descricao, d.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
   .map((k) => `d.${k}`)
-  .join(', ')}, d.status, d.revisao, d.ativo, d.criado_em, d.atualizado_em FROM dado d LEFT JOIN area a ON a.id = d.area_id`;
+  .join(', ')}, d.possui_formula, d.formula_calculo,
+  ${PESSOAS('DONO', 'nome')} AS dono_nome, ${PESSOAS('DONO', 'cargo')} AS dono_cargo,
+  ${PESSOAS('CURADOR', 'nome')} AS curador_nome, ${PESSOAS('CURADOR', 'cargo')} AS curador_cargo,
+  (SELECT group_concat(s.nome, '; ') FROM dado_sistema x JOIN sistema s ON s.id = x.sistema_id WHERE x.dado_id = d.id AND x.papel = 'ORIGEM') AS fonte_sistemas,
+  (SELECT group_concat(p.nome, '; ') FROM dado_planilha x JOIN planilha p ON p.id = x.planilha_id WHERE x.dado_id = d.id) AS fonte_planilhas,
+  d.status, d.revisao, d.ativo, d.criado_em, d.atualizado_em FROM dado d LEFT JOIN area a ON a.id = d.area_id`;
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
 const buscar = (db: D1Database, id: string) => db.prepare(`${SELECT} WHERE d.id = ?`).bind(id).first();
+
+/** Sim/Não do formulário: true/1/'sim' → 1; false/0/'nao' → 0; vazio → não informado. */
+function lerSimNao(v: unknown): number | null {
+  if (v === undefined || v === null || v === '') return null;
+  if (v === true || v === 1 || v === 'sim' || v === '1') return 1;
+  if (v === false || v === 0 || v === 'nao' || v === '0') return 0;
+  throw invalido('possui_formula_invalido');
+}
 
 async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
   const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
   if (!area?.ativo) throw invalido('area_invalida');
-  const campos: Record<string, string | null> = {
+  const campos: Record<string, string | number | null> = {
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
     area_id: areaId,
     descricao: texto(b.descricao, 'descricao', { max: 2000 }),
-  };
+    possui_formula: lerSimNao(b.possui_formula),
+    formula_calculo: texto(b.formula_calculo, 'formula_calculo', { max: 2000 }),
+  } as Record<string, string | number | null>;
   for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
-  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao)) throw invalido('freq_recertificacao_invalido');
-  return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
+  if (campos.possui_formula !== 1) campos.formula_calculo = null; // sem fórmula, o texto não faz sentido
+  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao as string)) throw invalido('freq_recertificacao_invalido');
+  return campos as Record<(typeof COLUNAS)[number], string | number | null> & { nome: string; area_id: string };
 }
 
 async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar = '') {

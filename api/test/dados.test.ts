@@ -109,3 +109,20 @@ describe('dados: edição, consulta e pendências', () => {
     expect((await amb.chamar('GET', `/dados/${json.id}/pendencias`)).json.pendencias).not.toContain('lgpd');
   });
 });
+
+describe('dados: detalhe (fórmula, origem, Dono e Curador)', () => {
+  it('guarda fórmula só quando possui_formula = sim e devolve origem, Dono e Curador com cargo', async () => {
+    const { json } = await criar(novo({ possui_formula: 'sim', formula_calculo: 'soma / total' }));
+    expect(json).toMatchObject({ possui_formula: 1, formula_calculo: 'soma / total' });
+    const sem = await amb.chamar('PUT', `/dados/${json.id}`, novo({ possui_formula: 'nao', formula_calculo: 'ignorado' }));
+    expect(sem.json).toMatchObject({ possui_formula: 0, formula_calculo: null });
+    expect((await criar(novo({ nome: 'Outro', possui_formula: 'talvez' }))).status).toBe(400);
+
+    amb.db.sql.exec("INSERT INTO pessoa (id, nome, cargo, area_id) VALUES ('p-dono', 'Ana', 'Gerente', 'rh')");
+    amb.db.sql.exec(`INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) VALUES ('DADO', '${json.id}', 'p-dono', 'DONO')`);
+    amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id) VALUES ('s1', 'ERP', 'rh')");
+    amb.db.sql.exec(`INSERT INTO dado_sistema (dado_id, sistema_id, papel) VALUES ('${json.id}', 's1', 'ORIGEM')`);
+    const d = (await amb.chamar('GET', `/dados/${json.id}`)).json;
+    expect(d).toMatchObject({ dono_nome: 'Ana', dono_cargo: 'Gerente', curador_nome: null, fonte_sistemas: 'ERP', fonte_planilhas: null });
+  });
+});
