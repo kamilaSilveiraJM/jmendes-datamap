@@ -304,3 +304,5 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .login h2 { margin: 0 0 8px; font-size: 1.15rem; }
 
 .origem-resumo { margin: 0.25rem 0 0 1.75rem; padding: 0; list-style: none; font-size: 0.9rem; }
+
+.ficha-lado { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 2rem; }
