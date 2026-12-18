@@ -128,7 +128,6 @@ export function Mapa() {
         linhas: [
           campo('Área', d.area_nome),
           campo('Status', <SeloStatus status={d.status} />),
-          campo('Criticidade', rotuloLista('criticidade', d.criticidade)),
           campo('LGPD', rotuloLista('lgpd', d.lgpd)),
           campo('Atualização do dado', d.atualizacao.join(', ')),
         ],
