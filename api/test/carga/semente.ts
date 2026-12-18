@@ -7,7 +7,7 @@ type Sql = { exec(sql: string): void; prepare(sql: string): { run(...p: unknown[
 
 const PALAVRAS = ['receita', 'custo', 'folha', 'turnover', 'estoque', 'vendas', 'margem', 'absenteismo', 'headcount', 'prazo', 'contrato', 'frota', 'obra', 'compras', 'caixa'];
 const CRITICIDADE = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
-const LGPD = ['NAO_PESSOAL', 'PESSOAL', 'PESSOAL_SENSIVEL', 'ANONIMIZADO'];
+const LGPD = ['NAO_PESSOAL', 'PESSOAL', 'PESSOAL_SENSIVEL'];
 const STATUS = ['RASCUNHO', 'SUBMETIDO', 'PUBLICADO', 'PUBLICADO', 'PUBLICADO'];
 
 /** Gerador determinístico (mulberry32): a mesma semente gera o mesmo catálogo em toda execução. */
