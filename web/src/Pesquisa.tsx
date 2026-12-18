@@ -155,7 +155,7 @@ export function Pesquisa() {
             {ficha.ativo.ativo ? '' : ' (inativo)'}
           </p>
           <dl>
-            {CAMPOS.filter(([k]) => ficha.ativo[k] !== undefined && ficha.ativo[k] !== null && ficha.ativo[k] !== '').map(([k, t, lista]) => (
+            {CAMPOS.filter(([k]) => !(ficha.tipo === 'DADO' && k === 'criticidade') && ficha.ativo[k] !== undefined && ficha.ativo[k] !== null && ficha.ativo[k] !== '').map(([k, t, lista]) => (
               <div key={k}>
                 <dt>{t}</dt>
                 <dd>{rotulo(lista, ficha.ativo[k])}</dd>
