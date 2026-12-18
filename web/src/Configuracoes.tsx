@@ -14,7 +14,6 @@ const NOME_LISTA: Record<string, string> = {
   categoria_sistema: 'Categoria de sistema',
   ciclo_vida: 'Ciclo de vida',
   criticidade: 'Criticidade',
-  freq_recertificacao: 'Frequência de recertificação',
   frequencia: 'Frequência',
   lgpd: 'Classificação LGPD',
   tipo_consumo: 'Tipo de consumo',
@@ -28,7 +27,6 @@ export const LISTAS_DOS_CADASTROS = [
   'criticidade',
   'lgpd',
   'frequencia',
-  'freq_recertificacao',
 ];
 
 

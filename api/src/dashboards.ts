@@ -18,10 +18,8 @@ import { rotasVinculos } from './vinculos';
  * - Vínculos com Informação e Dado em `vinculos.ts`.
  */
 
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
-const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
-export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
+export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade' } as const;
 const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', 'workspace', 'visoes', 'item_tipo', 'item_nome', 'origem_tipo', 'origem_nome', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
@@ -56,7 +54,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     sistema_id: sistemaId,
   };
   for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
-  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao)) throw invalido('freq_recertificacao_invalido');
   return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
 }
 
@@ -87,9 +84,9 @@ export const inclusaoDashboard = {
   },
   comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
     db
-      .prepare(`INSERT INTO relatorio (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .prepare(`INSERT INTO relatorio (id, ${COLUNAS.join(', ')}, status, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, 'PUBLICADO', ?, ?)`)
       .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
-    auditar(db, autor, 'INCLUSAO', 'RELATORIO', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    auditar(db, autor, 'INCLUSAO', 'RELATORIO', id, null, { id, ...campos, status: 'PUBLICADO' }),
   ],
 };
 
@@ -145,9 +142,9 @@ export function rotasDashboards() {
     const b = await corpo(c.req.raw);
     const campos = await lerCampos(db, b);
     if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    if (!EDITAVEL.includes(antes.status)) throw conflito('dashboard_em_fluxo');
     await nomeLivre(db, campos.area_id, campos.nome, antes.id);
-    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    if (!antes.ativo) throw conflito('registro_inativo');
+    const ativo = antes.ativo;
     await db.batch([
       db
         .prepare(

@@ -1,11 +1,11 @@
 import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
-import { SeloStatus } from './Status';
+import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
@@ -14,7 +14,6 @@ const CLASSIFICACAO = [
   ['criticidade', 'criticidade', 'Criticidade'],
   ['lgpd', 'lgpd', 'LGPD'],
   ['frequencia_atualizacao', 'frequencia', 'Frequência de atualização'],
-  ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 
@@ -47,7 +46,6 @@ const MENSAGEM: Record<string, string> = {
   area_id_obrigatorio: 'Escolha a área.',
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe um dado com esse nome nessa área.',
-  dado_em_fluxo: 'Dado em aprovação ou publicado não pode ser editado diretamente.',
   acesso_negado: 'Você não tem permissão para alterar dados dessa área.',
 };
 const mensagem = (e: unknown) =>
@@ -160,7 +158,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/dados/${id}` : '/api/v1/dados', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dado cadastrado como rascunho.' });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dado cadastrado.' });
       setForm(null);
       await carregar();
     } catch (erro) {
@@ -210,10 +208,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar dado' : 'Novo dado'}</h2>
           <p className="ajuda">
-            Só a área e o nome são obrigatórios agora. Na submissão serão exigidos Dono, Curador e LGPD. Registre só metadados: nunca o
+            Só a área e o nome são obrigatórios. Registre só metadados: nunca o
             conteúdo do dado.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
@@ -260,12 +257,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               <textarea maxLength={2000} rows={3} {...campo('formula_calculo')} />
             </label>
           )}
-          {form.id && (
-            <label className="marcar">
-              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-              Ativo
-            </label>
-          )}
+          {form.id && <BotaoStatus tipo="DADO" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="DADO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -380,10 +372,13 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                   Abrir mapa
                 </a>
               ) : null}
-              {podeEscrever(perfis, detalheDe.area_id) && EDITAVEL.includes(detalheDe.status) && (
+              {podeEscrever(perfis, detalheDe.area_id) && (
                 <button type="button" className="neutro" onClick={() => editar(detalheDe)}>
                   Editar dado
                 </button>
+              )}
+              {podeEscrever(perfis, detalheDe.area_id) && (
+                <BotaoStatus tipo="DADO" id={detalheDe.id} ativo={Boolean(detalheDe.ativo)} aoMudar={() => { setDetalheDe(null); carregar(); }} />
               )}
             </div>
           </div>
@@ -488,7 +483,7 @@ const SECOES = [
   ['geral', 'Dados gerais'],
   ['responsaveis', 'Responsáveis'],
   ['origem', 'Origem'],
-  ['fluxo', 'Fluxo e histórico'],
+  ['fluxo', 'Histórico e auditoria'],
 ] as const;
 
 function FichaDado({ titulo, campos, status }: { titulo: string; campos: (string | number | null | undefined)[][]; status?: ReactNode }) {

@@ -41,8 +41,6 @@ export const CAMPOS: [string, string, string?][] = [
   ['frequencia', 'Frequência', 'frequencia'],
   ['frequencia_atualizacao', 'Frequência de atualização', 'frequencia'],
   ['localizacao', 'Localização'],
-  ['freq_recertificacao', 'Recertificação', 'freq_recertificacao'],
-  ['proxima_revisao', 'Próxima revisão'],
 ];
 
 type Resultado = { tipo: string; id: string; nome: string; area_nome: string | null; criticidade: string | null; status: string | null; descricao: string | null };

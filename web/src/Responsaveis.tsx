@@ -15,8 +15,8 @@ export const PAPEL: Record<string, string> = {
 };
 /** Descrição longa dos papéis (filtros e ajuda). */
 export const PAPEL_DESCRICAO: Record<string, string> = {
-  DONO: 'Dono — responsável pela informação e pela aprovação',
-  CURADOR: 'Curador — mantém o cadastro e submete',
+  DONO: 'Dono — responsável pela informação',
+  CURADOR: 'Curador — mantém o cadastro',
   TECNICO: 'Responsável técnico',
   ATUALIZACAO: 'Atualização do dado',
 };

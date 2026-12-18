@@ -12,11 +12,6 @@ beforeEach(async () => {
 
 const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Painel de pessoas', area_id: 'rh', ...extra });
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/dashboards', corpo, oid);
-const pessoa = (oid: string) => (amb.db.sql.prepare('SELECT id FROM pessoa WHERE entra_oid = ?').get(oid) as { id: string }).id;
-const atribuir = async (tipo: string, id: string, oid: string, papel: string) => {
-  const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: tipo, ativo_id: id, pessoa_id: pessoa(oid), papel });
-  expect(r.status, JSON.stringify(r.json)).toBe(201);
-};
 
 describe('dashboards: catálogo (#22)', () => {
   it('guarda workspace, visões, item e origem e recusa tipo de origem fora da lista', async () => {
@@ -26,10 +21,10 @@ describe('dashboards: catálogo (#22)', () => {
     expect((await criar(novo({ nome: 'Outro', origem_tipo: 'X' }))).status).toBe(400);
   });
 
-  it('cria como RASCUNHO com plataforma, audiência e auditoria; sem campo tipo (AV-04)', async () => {
+  it('cria como PUBLICADO (Ativo) com plataforma, audiência e auditoria; sem campo tipo (AV-04)', async () => {
     const r = await criar(novo({ finalidade: 'Acompanhar headcount', audiencia: 'Diretoria', sistema_id: pbi, frequencia: 'MENSAL', criticidade: 'ALTA' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', sistema_nome: 'Power BI', audiencia: 'Diretoria', status: 'RASCUNHO' });
+    expect(r.json).toMatchObject({ area_nome: 'RH', sistema_nome: 'Power BI', audiencia: 'Diretoria', status: 'PUBLICADO' });
     expect(r.json).not.toHaveProperty('tipo');
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'RELATORIO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
     expect(amb.db.sql.prepare("SELECT COUNT(*) AS n FROM config_lista WHERE lista = 'tipo_relatorio'").get()).toEqual({ n: 0 });
@@ -53,18 +48,21 @@ describe('dashboards: catálogo (#22)', () => {
     expect((await criar(novo({ nome: 'Outro' }), 'leitor')).status).toBe(403);
   });
 
-  it('exige plataforma e criticidade para submeter e segue o fluxo até publicar', async () => {
+  it('pendências apontam plataforma e criticidade, sem bloquear edição; inativa e reativa pela rota própria', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'rh');
-    await amb.darPerfil('dona', 'DONO', 'rh');
     const id = (await criar()).json.id;
     expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual(['plataforma', 'criticidade']);
-    await atribuir('RELATORIO', id, 'curadora', 'CURADOR');
-    await atribuir('RELATORIO', id, 'dona', 'DONO');
-    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).status).toBe(409);
-    await amb.chamar('PUT', `/dashboards/${id}`, novo({ sistema_id: pbi, criticidade: 'MEDIA' }));
-    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).json.status).toBe('SUBMETIDO');
-    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/aprovar`, undefined, 'dona')).json.status).toBe('PUBLICADO');
-    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo())).status).toBe(409);
+    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo({ sistema_id: pbi, criticidade: 'MEDIA' }), 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual([]);
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).status).toBe(404);
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/inativar`, undefined, 'leitor')).status).toBe(403);
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/inativar`, undefined, 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', '/dashboards')).json).toHaveLength(0);
+    expect((await amb.chamar('GET', '/dashboards?ativo=todos')).json).toHaveLength(1);
+    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo(), 'curadora')).json.erro).toBe('registro_inativo');
+    expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'RELATORIO' ORDER BY rowid DESC LIMIT 1").get()).toEqual({ acao: 'EXCLUSAO' });
+    expect((await amb.chamar('POST', `/workflow/dashboard/${id}/reativar`, undefined, 'curadora')).status).toBe(200);
+    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo(), 'curadora')).status).toBe(200);
   });
 });
 

@@ -4,8 +4,8 @@ import { Administracao } from './Administracao';
 import { LISTAS_DOS_CADASTROS, nomeLista } from './Configuracoes';
 import { Importacao } from './Importacao';
 import { LoginSenha, TrocarSenha } from './Login';
-import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral, ConfigNotificacoes } from './ConfiguracoesGerais';
-import { Sino } from './Sino';
+import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral } from './ConfiguracoesGerais';
+import { Recertificacao } from './Recertificacao';
 import { Areas } from './Areas';
 import { Dados } from './Dados';
 import { Dashboards } from './Dashboards';
@@ -143,8 +143,8 @@ export function App() {
             <Administracao meuId={usuario.id} secao="pessoas" />
           </>
         );
-      case 'configuracoes/notificacoes':
-        return <ConfigNotificacoes />;
+      case 'configuracoes/recertificacao':
+        return admin ? <Recertificacao secao={secaoPedida} /> : <p className="aviso erro">Acesso restrito aos administradores.</p>;
       case 'configuracoes/auditoria':
         return <ConfigAuditoria />;
       case 'pesquisa/':
@@ -220,7 +220,6 @@ export function App() {
           <div className="sessao">
             {estado === 'logado' && usuario && (
               <>
-                {!usuario.trocar_senha && <Sino />}
                 <span className="avatar" title={usuario.nome} aria-hidden="true">
                   {iniciais(usuario.nome)}
                 </span>

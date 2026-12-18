@@ -11,11 +11,6 @@ beforeEach(async () => {
 const LINK = 'https://exemplo.sharepoint.com/sites/rh/Controle.xlsx';
 const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Controle de férias', area_id: 'rh', ...extra });
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/planilhas', corpo, oid);
-const pessoa = (oid: string) => (amb.db.sql.prepare('SELECT id FROM pessoa WHERE entra_oid = ?').get(oid) as { id: string }).id;
-const atribuir = async (tipo: string, id: string, oid: string, papel: string) => {
-  const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: tipo, ativo_id: id, pessoa_id: pessoa(oid), papel });
-  expect(r.status, JSON.stringify(r.json)).toBe(201);
-};
 
 describe('planilhas: cadastro (#23)', () => {
   it('guarda rótulo e origem (tipo e nome) e recusa tipo de origem fora da lista', async () => {
@@ -25,12 +20,12 @@ describe('planilhas: cadastro (#23)', () => {
     expect((await criar(novo({ nome: 'Outra', origem_tipo: 'OUTRO' }))).status).toBe(400);
   });
 
-  it('cria como RASCUNHO com todos os campos e auditoria', async () => {
+  it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
     const r = await criar(
       novo({ finalidade: 'Planejar férias', localizacao: LINK, frequencia: 'MENSAL', criticidade: 'ALTA', risco: 'Cálculo manual', freq_recertificacao: 'ANUAL' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'RASCUNHO', localizacao: LINK, risco: 'Cálculo manual', frequencia: 'MENSAL' });
+    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'PUBLICADO', localizacao: LINK, risco: 'Cálculo manual', frequencia: 'MENSAL' });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'PLANILHA'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -68,17 +63,21 @@ describe('planilhas: cadastro (#23)', () => {
     expect((await criar(novo({ nome: 'Escala', area_id: 'ti' }), 'c1')).status).toBe(403);
   });
 
-  it('exige localização e criticidade para submeter e segue o fluxo até publicar', async () => {
+  it('pendências apontam localização e criticidade, sem bloquear edição; inativa e reativa pela rota própria', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'rh');
-    await amb.darPerfil('dona', 'DONO', 'rh');
     const id = (await criar()).json.id;
     expect((await amb.chamar('GET', `/planilhas/${id}/pendencias`)).json.pendencias).toEqual(['localizacao', 'criticidade']);
-    await atribuir('PLANILHA', id, 'curadora', 'CURADOR');
-    await atribuir('PLANILHA', id, 'dona', 'DONO');
-    expect((await amb.chamar('POST', `/workflow/planilha/${id}/submeter`, undefined, 'curadora')).status).toBe(409);
-    await amb.chamar('PUT', `/planilhas/${id}`, novo({ localizacao: LINK, criticidade: 'MEDIA' }));
-    expect((await amb.chamar('POST', `/workflow/planilha/${id}/submeter`, undefined, 'curadora')).json.status).toBe('SUBMETIDO');
-    expect((await amb.chamar('POST', `/workflow/planilha/${id}/aprovar`, undefined, 'dona')).json.status).toBe('PUBLICADO');
+    expect((await amb.chamar('PUT', `/planilhas/${id}`, novo({ localizacao: LINK, criticidade: 'MEDIA' }), 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', `/planilhas/${id}/pendencias`)).json.pendencias).toEqual([]);
+    expect((await amb.chamar('POST', `/workflow/planilha/${id}/aprovar`, undefined, 'curadora')).status).toBe(404);
+    expect((await amb.chamar('POST', `/workflow/planilha/${id}/inativar`, undefined, 'leitor')).status).toBe(403);
+    expect((await amb.chamar('POST', `/workflow/planilha/${id}/inativar`, undefined, 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', '/planilhas')).json).toHaveLength(0);
+    expect((await amb.chamar('GET', '/planilhas?ativo=todos')).json).toHaveLength(1);
+    expect((await amb.chamar('PUT', `/planilhas/${id}`, novo(), 'curadora')).json.erro).toBe('registro_inativo');
+    expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'PLANILHA' ORDER BY rowid DESC LIMIT 1").get()).toEqual({ acao: 'EXCLUSAO' });
+    expect((await amb.chamar('POST', `/workflow/planilha/${id}/reativar`, undefined, 'curadora')).status).toBe(200);
+    expect((await amb.chamar('PUT', `/planilhas/${id}`, novo(), 'curadora')).status).toBe(200);
   });
 });
 
@@ -107,16 +106,14 @@ describe('vínculos da planilha com dado, informação e sistema', () => {
     expect(arestas.map((a) => a.relacao)).toEqual(['ARMAZENADO_EM', 'LIGADA_A', 'PERTENCE_A', 'USA_PLANILHA']);
   });
 
-  it('recusa repetido, vizinho inativo e quem não escreve; trava item em fluxo', async () => {
+  it('recusa repetido, vizinho inexistente e quem não escreve', async () => {
     await amb.chamar('POST', `/planilhas/${pl}/dados`, { dado_id: dado });
     expect((await amb.chamar('POST', `/dados/${dado}/planilhas`, { planilha_id: pl })).status).toBe(409);
     expect((await amb.chamar('POST', `/planilhas/${pl}/sistemas`, { sistema_id: 'nao-existe' })).status).toBe(400);
     expect((await amb.chamar('POST', `/planilhas/${pl}/sistemas`, { sistema_id: sis }, 'leitor')).status).toBe(403);
-    amb.db.sql.exec(`UPDATE planilha SET status = 'SUBMETIDO' WHERE id = '${pl}'`);
-    expect((await amb.chamar('POST', `/planilhas/${pl}/sistemas`, { sistema_id: sis })).status).toBe(409);
   });
 
-  it('remove e audita nos dois lados; publicado guarda os vínculos no snapshot', async () => {
+  it('remove e audita nos dois lados', async () => {
     await amb.chamar('POST', `/planilhas/${pl}/dados`, { dado_id: dado });
     expect((await amb.chamar('DELETE', `/dados/${dado}/planilhas/${pl}`)).status).toBe(204);
     expect((await amb.chamar('DELETE', `/dados/${dado}/planilhas/${pl}`)).status).toBe(404);
@@ -124,14 +121,5 @@ describe('vínculos da planilha com dado, informação e sistema', () => {
       (await amb.chamar('GET', `/workflow/${tipo}/${id}/auditoria`)).json.filter((a: { objeto: string }) => a.objeto === 'DADO_PLANILHA').map((a: { acao: string }) => a.acao);
     expect(await acoes('dado', dado)).toEqual(['EXCLUSAO', 'INCLUSAO']);
     expect(await acoes('planilha', pl)).toEqual(['EXCLUSAO', 'INCLUSAO']);
-
-    await amb.chamar('POST', `/planilhas/${pl}/sistemas`, { sistema_id: sis });
-    await amb.chamar('PUT', `/planilhas/${pl}`, novo({ localizacao: LINK, criticidade: 'BAIXA' }));
-    await amb.darPerfil('dona', 'DONO', 'rh');
-    await atribuir('PLANILHA', pl, 'dona', 'DONO');
-    await amb.chamar('POST', `/workflow/planilha/${pl}/submeter`);
-    await amb.chamar('POST', `/workflow/planilha/${pl}/aprovar`, undefined, 'dona');
-    const snap = amb.db.sql.prepare("SELECT snapshot FROM revisao WHERE tipo_ativo = 'PLANILHA'").get() as { snapshot: string };
-    expect(JSON.parse(snap.snapshot)).toMatchObject({ sistemas: [{ sistema_id: sis }], dados: [], indicadores: [] });
   });
 });

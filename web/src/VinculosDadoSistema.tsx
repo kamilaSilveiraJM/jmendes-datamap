@@ -167,7 +167,7 @@ export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado
           </div>
         </form>
       ) : (
-        <p className="ajuda">Vínculos só mudam com o item em rascunho ou devolvido, por quem pode editá-lo.</p>
+        <p className="ajuda">Vínculos só mudam com o item ativo, por quem pode editá-lo.</p>
       )}
     </section>
   );

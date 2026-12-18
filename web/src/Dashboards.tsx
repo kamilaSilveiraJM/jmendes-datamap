@@ -1,17 +1,16 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
-import { SeloStatus } from './Status';
+import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Catálogo de Dashboards (#22). Sem campo "tipo" (AV-04): a ferramenta é a Plataforma (sistema). */
 const CLASSIFICACAO = [
   ['criticidade', 'criticidade', 'Criticidade'],
   ['frequencia', 'frequencia', 'Frequência de uso'],
-  ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 
@@ -40,7 +39,6 @@ const MENSAGEM: Record<string, string> = {
   sistema_invalido: 'Escolha uma plataforma ativa.',
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe um dashboard com esse nome nessa área.',
-  dashboard_em_fluxo: 'Dashboard em aprovação ou publicada não pode ser editada diretamente.',
   acesso_negado: 'Você não tem permissão para alterar dashboards dessa área.',
 };
 const mensagem = (e: unknown) =>
@@ -89,7 +87,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
-  const editavel = (s: Dashboard) => podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && Boolean(s.ativo);
+  const editavel = (s: Dashboard) => podeEscrever(perfis, s.area_id) && Boolean(s.ativo);
 
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
@@ -164,7 +162,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/dashboards/${id}` : '/api/v1/dashboards', { metodo: id ? 'PUT' : 'POST', corpo });
-      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Dashboard cadastrado como rascunho.');
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Dashboard cadastrado.');
       window.location.hash = '#/fontes?aba=dashboards';
       await carregar();
     } catch (erro) {
@@ -202,10 +200,9 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar dashboard' : 'Novo dashboard'}</h2>
           <p className="ajuda">
-            Só o nome e a área são obrigatórios agora. Na submissão serão exigidos plataforma, criticidade e Dono. Registre só a descrição do
+            Só o nome e a área são obrigatórios. Registre só a descrição do
             dashboard: nunca copie dados nem informações pessoais para cá.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
@@ -282,12 +279,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
             Audiência (quem usa, ex.: Diretoria, gestores de RH)
             <input maxLength={500} {...campo('audiencia')} />
           </label>
-          {form.id && (
-            <label className="marcar">
-              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-              Ativo
-            </label>
-          )}
+          {form.id && <BotaoStatus tipo="RELATORIO" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="RELATORIO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -374,7 +366,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                   </td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
-                      Fluxo
+                      Histórico
                     </button>
                     <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
                       Responsáveis
@@ -384,11 +376,12 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                         {rotuloBotao}
                       </button>
                     ))}
-                    {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
+                    {podeEscrever(perfis, s.area_id) && (
                       <button type="button" className="neutro" onClick={() => editar(s)}>
                         Editar
                       </button>
                     )}
+                    {podeEscrever(perfis, s.area_id) && <BotaoStatus tipo="RELATORIO" id={s.id} ativo={Boolean(s.ativo)} aoMudar={carregar} />}
                   </td>
                 </tr>
               ))}

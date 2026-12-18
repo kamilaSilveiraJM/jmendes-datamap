@@ -37,15 +37,14 @@ export const VINCULOS: Def[] = [
   { tabela: 'planilha_sistema', auditoria: 'PLANILHA_SISTEMA', a: { tipo: 'PLANILHA', coluna: 'planilha_id' }, b: { tipo: 'SISTEMA', coluna: 'sistema_id' } },
 ];
 
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 
 /** Item existente, editável e na área de escrita do usuário. */
 export async function exigirEscrita(db: D1Database, u: Usuario, tipo: TipoAtivo, id: string) {
   const a = ATIVO[tipo];
-  const item = await db.prepare(`SELECT id, area_id, status FROM ${a.tabela} WHERE id = ?`).bind(id).first<{ id: string; area_id: string; status: string }>();
+  const item = await db.prepare(`SELECT id, area_id, status, ativo FROM ${a.tabela} WHERE id = ?`).bind(id).first<{ id: string; area_id: string; status: string; ativo: number }>();
   if (!item) throw naoEncontrado();
   if (!temPerfil(u, PERFIS_ESCRITA, item.area_id)) throw negado();
-  if (!EDITAVEL.includes(item.status)) throw conflito(a.erroFluxo);
+  if (!item.ativo) throw conflito('registro_inativo');
   return item;
 }
 

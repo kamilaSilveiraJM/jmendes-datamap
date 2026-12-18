@@ -12,6 +12,7 @@ import { rotasDados } from './dados';
 import { rotasGrafo } from './grafo';
 import { rotasIndicadores } from './indicadores';
 import { rotasWorkflow } from './workflow';
+import { rotasRecertificacao } from './recertificacao';
 import { rotasPesquisa } from './pesquisa';
 import { rotasPlanilhas } from './planilhas';
 import { rotasDashboards } from './dashboards';
@@ -121,6 +122,7 @@ export function criarApp(opts: { jwks?: JWTVerifyGetKey } = {}) {
   v1.route('/pesquisa', rotasPesquisa());
   v1.route('/responsaveis', rotasResponsaveis());
   v1.route('/workflow', rotasWorkflow());
+  v1.route('/recertificacao', rotasRecertificacao());
   v1.route('/areas', rotasAreas());
   v1.route('/visao-geral', rotasVisaoGeral());
   v1.route('/importacao', rotasImportacao());

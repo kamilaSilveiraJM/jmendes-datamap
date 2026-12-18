@@ -4,7 +4,6 @@ import { Icone } from './Icone';
 import type { Area, Perfil } from './Indicadores';
 import { Governanca } from './Responsaveis';
 import { ROTULO_GRUPO, SeloStatus } from './Status';
-import { FilaAprovacao } from './Workflow';
 
 /** Visão geral (Etapa 6): página inicial com os números do catálogo. Só consulta. */
 
@@ -14,7 +13,7 @@ type Resumo = {
   fontes: { tipo: string; ativas: number; inativas: number }[];
   areas_responsaveis: Lista;
   grupos_consumidores: Lista;
-  atencao: { em_validacao: Lista; devolvidas: Lista; rascunho: Lista; fontes_inativas: Lista; revisoes_vencidas?: Lista };
+  atencao: { em_validacao: Lista; devolvidas: Lista; rascunho: Lista; fontes_inativas: Lista };
   recentes: { id: string; nome: string; area_nome: string | null; status_grupo: string }[];
 };
 
@@ -81,7 +80,7 @@ function Rosca({ porStatus, total }: { porStatus: Record<string, number>; total:
         </text>
       </svg>
       <ul className="legenda">
-        {FATIAS.map(([g, cor]) => (
+        {FATIAS.filter(([g]) => porStatus[g]).map(([g, cor]) => (
           <li key={g}>
             <span className="marcador" style={{ background: cor }} />
             {ROTULO_GRUPO[g]}: <strong>{porStatus[g] ?? 0}</strong>
@@ -131,9 +130,6 @@ export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
         { icone: 'alerta', lista: resumo.atencao.devolvidas, texto: (n: number) => plural(n, 'informação devolvida para ajuste', 'informações devolvidas para ajuste') },
         { icone: 'documento', lista: resumo.atencao.rascunho, texto: (n: number) => plural(n, 'informação em rascunho', 'informações em rascunho') },
         { icone: 'banco', lista: resumo.atencao.fontes_inativas, texto: (n: number) => plural(n, 'fonte inativa', 'fontes inativas') },
-        ...(resumo.atencao.revisoes_vencidas
-          ? [{ icone: 'alerta', lista: resumo.atencao.revisoes_vencidas, texto: (n: number) => plural(n, 'item com revisão vencida', 'itens com revisão vencida') }]
-          : []),
       ].filter((a) => a.lista.total > 0)
     : [];
 
@@ -153,17 +149,6 @@ export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
             {areas.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.nome}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Status da informação
-          <select value={filtro.status} onChange={(e) => setFiltro({ ...filtro, status: e.target.value })}>
-            <option value="">Todos</option>
-            {FATIAS.map(([g]) => (
-              <option key={g} value={g}>
-                {ROTULO_GRUPO[g]}
               </option>
             ))}
           </select>
@@ -300,7 +285,6 @@ export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
             </section>
           </div>
 
-          <FilaAprovacao />
           {/* Antiga aba "Sem Dono e por pessoa" do módulo Responsáveis (removido do menu em 14/12/2026). */}
           <Governanca perfis={perfis} meuId={meuId} />
         </>

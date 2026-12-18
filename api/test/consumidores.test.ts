@@ -49,10 +49,10 @@ describe('áreas consumidoras (RF-IND-003)', () => {
     expect((await salvar(lista)).status).toBe(400);
   });
 
-  it('só quem edita a informação altera; em fluxo ou publicada não muda', async () => {
+  it('só quem edita a informação altera; informação inativa não muda', async () => {
     await amb.darPerfil('cur-fin', 'CURADOR', 'fin');
     expect((await salvar(['fin'], 'cur-fin')).status).toBe(403);
-    amb.db.sql.exec(`UPDATE indicador SET status = 'PUBLICADO' WHERE id = '${ind}'`);
+    await amb.chamar('POST', `/workflow/indicador/${ind}/inativar`);
     expect((await salvar(['fin'])).status).toBe(409);
   });
 

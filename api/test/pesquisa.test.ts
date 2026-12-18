@@ -18,7 +18,7 @@ beforeEach(async () => {
     admissao: await criar('/dados', { nome: 'Data de admissão', area_id: 'rh', descricao: 'Quando a pessoa começou', criticidade: 'ALTA' }),
     salario: await criar('/dados', { nome: 'Salário base', area_id: 'rh' }),
   };
-  amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id, finalidade) VALUES ('s1', 'Folha de pagamento', 'rh', 'Cálculo de remuneração')");
+  amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id, finalidade, status) VALUES ('s1', 'Folha de pagamento', 'rh', 'Cálculo de remuneração', 'PUBLICADO')");
 });
 
 describe('pesquisa: consulta FTS segura', () => {
@@ -48,7 +48,7 @@ describe('pesquisa global (#24)', () => {
     expect(nomes(await pesquisar('area_id=fin'))).toEqual(['Receita líquida']);
     expect(nomes(await pesquisar('criticidade=ALTA'))).toEqual(['Data de admissão', 'Índice de rotatividade']);
     expect(nomes(await pesquisar('q=data&tipo=INDICADOR'))).toEqual([]);
-    expect((await pesquisar('status=RASCUNHO')).json.resultados).toHaveLength(5);
+    expect((await pesquisar('status=PUBLICADO')).json.resultados).toHaveLength(5);
     expect((await pesquisar('tipo=AREA')).status).toBe(400);
   });
 
@@ -63,7 +63,7 @@ describe('pesquisa global (#24)', () => {
     await amb.chamar('PUT', `/dados/${ids.salario}`, { nome: 'Remuneração fixa', area_id: 'rh' });
     expect(nomes(await pesquisar('q=salario'))).toEqual([]);
     expect(nomes(await pesquisar('q=remuneracao'))).toEqual(['Folha de pagamento', 'Remuneração fixa']);
-    await amb.chamar('PUT', `/dados/${ids.salario}`, { nome: 'Remuneração fixa', area_id: 'rh', ativo: false });
+    await amb.chamar('POST', `/workflow/dado/${ids.salario}/inativar`);
     expect(nomes(await pesquisar('q=remuneracao'))).toEqual(['Folha de pagamento']);
   });
 });

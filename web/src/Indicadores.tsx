@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
-import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
+import { BotaoStatus, GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
@@ -21,7 +21,6 @@ type Indicador = {
   classificacao: string | null;
   criticidade: string | null;
   frequencia: string | null;
-  freq_recertificacao: string | null;
   status: string;
   status_grupo: string;
   n_dados: number;
@@ -34,7 +33,6 @@ type Indicador = {
 const ESCRITA = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
 export const podeEscrever = (perfis: Perfil[], areaId?: string) =>
   perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
-export const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 
 /** Rótulos de status como a tela mostra (agrupados, ver Status.tsx). O fluxo usa STATUS_FLUXO. */
 export const STATUS: Record<string, string> = Object.fromEntries(Object.entries(GRUPO).map(([k, g]) => [k, ROTULO_GRUPO[g]]));
@@ -48,8 +46,6 @@ const MENSAGEM: Record<string, string> = {
   categoria_invalido: 'Categoria da informação inválida.',
   classificacao_invalido: 'Classificação da informação inválida.',
   frequencia_invalido: 'Frequência inválida.',
-  freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
-  indicador_em_fluxo: 'Informação em aprovação ou publicada não pode ser editada diretamente.',
   area_consumidora_invalida: 'Escolha só áreas ativas como consumidoras.',
   consumidores_areas_invalido: 'Lista de áreas consumidoras inválida.',
   dado_invalido: 'Escolha um dado ativo.',
@@ -61,7 +57,7 @@ const mensagem = (e: unknown) =>
 
 const PENDENCIA: Record<string, string> = { dados: 'ao menos um dado', dono_area: 'um Dono (perfil) na área responsável, para aprovar' };
 
-const VAZIO = { nome: '', area_id: '', descricao: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', freq_recertificacao: '', consumidores_areas: [] as string[], ativo: true };
+const VAZIO = { nome: '', area_id: '', descricao: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', consumidores_areas: [] as string[], ativo: true };
 type Form = typeof VAZIO & { id?: string };
 /** Põe o balão da descrição logo abaixo do nome da informação (posição fixa na tela, fora do recorte da tabela). */
 const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
@@ -148,7 +144,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       classificacao: i.classificacao ?? '',
       criticidade: i.criticidade ?? '',
       frequencia: i.frequencia ?? '',
-      freq_recertificacao: i.freq_recertificacao ?? '',
       consumidores_areas: i.consumidores_areas ?? [],
       ativo: Boolean(i.ativo),
     });
@@ -160,7 +155,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada como rascunho.' });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada.' });
       setForm(null);
       await carregar();
     } catch (erro) {
@@ -203,10 +198,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar informação' : 'Nova informação'}</h2>
-          <p className="ajuda">Só a área e o nome são obrigatórios agora. Os demais campos serão exigidos na submissão para aprovação.</p>
-          {form.id && pendencias.length > 0 && (
-            <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>
-          )}
+          <p className="ajuda">Só a área e o nome são obrigatórios.</p>
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
@@ -226,7 +218,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           {selecao('categoria_informacao', 'categoria', 'Categoria da informação')}
           {selecao('criticidade', 'criticidade', 'Criticidade')}
           {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
-          {selecao('freq_recertificacao', 'freq_recertificacao', 'Recertificação')}
           <fieldset className="largo marcadores">
             <legend>Áreas consumidoras (que usam ou recebem a informação)</legend>
             {areas.map((a) => (
@@ -253,12 +244,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             Fórmula de cálculo
             <textarea maxLength={2000} rows={2} {...campo('formula')} />
           </label>
-          {form.id && (
-            <label className="marcar">
-              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-              Ativo
-            </label>
-          )}
+          {form.id && <BotaoStatus tipo="INDICADOR" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
@@ -314,18 +300,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 ))}
               </select>
             </label>
-            <label>
-              Status
-              <select value={filtro.status} onChange={(e) => setFiltro({ ...filtro, status: e.target.value })}>
-                <option value="">Todos</option>
-                {Object.entries(ROTULO_GRUPO).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="marcar">
+                <label className="marcar">
               <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
               Incluir inativas
             </label>
@@ -413,7 +388,7 @@ const SECOES = [
   ['geral', 'Dados gerais'],
   ['dados', 'Dados vinculados'],
   ['origem', 'Origem'],
-  ['fluxo', 'Fluxo e histórico'],
+  ['fluxo', 'Histórico e auditoria'],
 ] as const;
 
 /**
@@ -484,7 +459,7 @@ function DetalheInformacao({
     );
   }
   if (!item) return <p>Carregando…</p>;
-  const editavel = podeEscrever(perfis, item.area_id) && EDITAVEL.includes(item.status) && Boolean(item.ativo);
+  const editavel = podeEscrever(perfis, item.area_id) && Boolean(item.ativo);
   /** Descrição do item da lista, mostrada ao passar o mouse sobre o valor. */
   const dica = (l: string, codigo: string | null) => (codigo ? opcoes(l).find((o) => o.codigo === codigo)?.descricao ?? undefined : undefined);
   const campos: [string, string, string?][] = [
@@ -496,7 +471,6 @@ function DetalheInformacao({
     ['Fórmula de cálculo', item.formula ?? '—'],
     ['Periodicidade', rotulo('frequencia', item.frequencia), dica('frequencia', item.frequencia)],
     ['Criticidade', rotulo('criticidade', item.criticidade), dica('criticidade', item.criticidade)],
-    ['Recertificação', rotulo('freq_recertificacao', item.freq_recertificacao), dica('freq_recertificacao', item.freq_recertificacao)],
     ['Áreas consumidoras', item.consumidores_nomes ?? '—'],
   ];
 
@@ -520,6 +494,7 @@ function DetalheInformacao({
               Editar informação
             </button>
           )}
+          {podeEscrever(perfis, item.area_id) && <BotaoStatus tipo="INDICADOR" id={item.id} ativo={Boolean(item.ativo)} aoMudar={carregar} />}
         </div>
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da informação">
@@ -574,7 +549,7 @@ function DetalheInformacao({
 
 type DadoVinculado = { id: string; nome: string; area_nome: string | null; criticidade: string | null; lgpd: string | null; ativo: number };
 
-/** Dados que compõem o indicador (#15, RF-IND-002); ≥1 dado exigido na submissão (RN-IND-005). */
+/** Dados que compõem o indicador (#15, RF-IND-002). */
 function DadosDoIndicador({
   indicador,
   editavel,
@@ -623,7 +598,7 @@ function DadosDoIndicador({
         <a href={`#/dados?indicador_id=${indicador.id}`}>Abrir na tela de Dados</a>
       </div>
       <ul className="vinculos">
-        {itens.length === 0 && <li>Nenhum dado relacionado. Ao menos um será exigido na submissão.</li>}
+        {itens.length === 0 && <li>Nenhum dado relacionado.</li>}
         {itens.map((d) => (
           <li key={d.id}>
             <span>

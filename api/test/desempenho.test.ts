@@ -72,11 +72,6 @@ describe(`desempenho com ${ATIVOS} ativos fictícios (BRD 7)`, () => {
     expect(r.p95).toBeLessThan(META.pesquisa);
   }, 120_000);
 
-  it('fila de aprovação do Admin (todos os itens em análise) ≤ 3 s', async () => {
-    const r = await medir('fila de aprovação (Admin)', () => '/workflow/fila', META.consulta, 'admin');
-    expect(r.p95).toBeLessThan(META.consulta);
-  }, 120_000);
-
   it('20 usuários simultâneos misturando consultas e pesquisas ≤ 3 s cada', async () => {
     const caminhos = [
       () => '/indicadores',

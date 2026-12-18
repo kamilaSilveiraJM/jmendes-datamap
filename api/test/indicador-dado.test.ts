@@ -48,12 +48,12 @@ describe('dados do indicador (RF-IND-002)', () => {
     expect(acoes.map((a) => a.acao)).toEqual(['INCLUSAO', 'EXCLUSAO']);
   });
 
-  it('só quem edita o indicador altera os dados; e só em Rascunho/Devolvido', async () => {
+  it('só quem edita o indicador altera os dados', async () => {
     expect((await vincular(dadoRh, 'leitor')).status).toBe(403);
     await amb.darPerfil('cur-fin', 'CURADOR', 'fin');
     expect((await vincular(dadoFin, 'cur-fin')).status).toBe(403);
-    amb.db.sql.exec(`UPDATE indicador SET status = 'EM_REVISAO' WHERE id = '${ind}'`);
-    expect((await vincular(dadoRh)).status).toBe(409);
+    expect((await vincular(dadoRh)).status).toBe(201); // sem trava por status
+
   });
 
   it('404 para indicador inexistente', async () => {

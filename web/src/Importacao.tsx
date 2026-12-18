@@ -1,29 +1,17 @@
 import { useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { LIMITE_BYTES, gerarXlsx, lerXlsx } from './xlsx';
+import { type Modelo, gerarModelo } from './modeloImportacao';
+import { LIMITE_BYTES, lerXlsx } from './xlsx';
 
 /**
  * Importação Excel (Etapa 12, #28). Duas etapas: o arquivo é lido aqui no navegador e as linhas vão para a pré-validação
- * (nada é gravado); só depois da confirmação tudo entra como Rascunho, de uma vez. O arquivo não é enviado nem guardado.
+ * (nada é gravado); só depois da confirmação tudo entra como Ativo, de uma vez. O arquivo não é enviado nem guardado.
  */
 const API = '/api/v1/importacao';
 
-type Coluna = { chave: string; titulo: string; obrigatorio?: boolean; lista?: string; ajuda?: string };
-type AbaModelo = { id: string; titulo: string; colunas: Coluna[] };
-type Modelo = { abas: AbaModelo[]; listas: Record<string, { codigo: string; rotulo: string }[]>; areas: string[]; max_linhas: number };
 type Resultado = { aba: string; linha: number; nome: string; situacao: 'OK' | 'ERRO'; erro?: string };
 type Validacao = { resultados: Resultado[]; validos: Record<string, number>; erros: number; pode_confirmar: boolean };
 
-const NOME_LISTA: Record<string, string> = {
-  criticidade: 'Criticidade',
-  frequencia: 'Frequência',
-  freq_recertificacao: 'Frequência de revisão',
-  lgpd: 'LGPD',
-  categoria_sistema: 'Categoria de sistema',
-  ciclo_vida: 'Ciclo de vida',
-  classificacao_informacao: 'Classificação da informação',
-  categoria_informacao: 'Categoria da informação',
-};
 
 const ERROS: Record<string, string> = {
   nome_obrigatorio: 'Nome não preenchido.',
@@ -33,20 +21,34 @@ const ERROS: Record<string, string> = {
   duplicado_no_arquivo: 'Repetido no próprio arquivo.',
   acesso_negado: 'Você não tem permissão de cadastro nesta área.',
   localizacao_invalida: 'Localização deve ser um link (https://...) ou caminho de rede.',
-  plataforma_invalido: 'Plataforma (sistema) não encontrada.',
-  plataforma_ambiguo: 'Há mais de um sistema com este nome; cadastre o vínculo pela tela.',
+  tipo_obrigatorio: 'Tipo da fonte não preenchido (Sistema, Planilha ou Dashboard).',
+  tipo_invalido: 'Tipo da fonte deve ser Sistema, Planilha ou Dashboard.',
+  localizacao_so_planilha: 'Localização só vale para Planilha.',
+  origem_bruta_so_planilha_dashboard: 'Origem dos dados brutos só vale para Planilha e Dashboard.',
+  area_consumidora_invalida: 'Área consumidora não encontrada no catálogo (ou inativa).',
+  dado_nao_encontrado: 'Dado vinculado não encontrado (nem no catálogo, nem na aba Dados).',
+  dado_ambiguo: 'Há mais de um dado com este nome; use o nome de um dado de uma só área.',
+  informacao_nao_encontrado: 'Informação vinculada não encontrada (nem no catálogo, nem na aba Informações).',
+  informacao_ambiguo: 'Há mais de uma informação com este nome.',
+  fonte_nao_encontrado: 'Fonte não encontrada (nem no catálogo, nem na aba Fonte de Dados).',
+  fonte_ambiguo: 'Há fontes de tipos diferentes com este nome; use Tipo: Nome (ex.: Planilha: Folha).',
+  campo_nao_se_aplica: 'Há coluna preenchida que não vale para este Tipo de fonte (veja a coluna Observação nas Instruções).',
+  plataforma_nao_encontrado: 'Plataforma (sistema) não encontrada.',
+  plataforma_ambiguo: 'Há mais de um sistema com este nome.',
+  dono_unico: 'Informe um só Dono por dado.',
+  curador_unico: 'Informe um só Curador por dado.',
+  dono_nao_encontrado: 'Dono não encontrado entre as pessoas ativas.',
+  dono_inelegivel: 'A pessoa não tem o perfil Dono na área do dado.',
+  dono_ambiguo: 'Há mais de uma pessoa com este nome como Dono.',
+  dono_cargo_divergente: 'O cargo do Dono não confere com o cadastro da pessoa.',
+  curador_nao_encontrado: 'Curador não encontrado entre as pessoas ativas.',
+  curador_inelegivel: 'A pessoa não tem o perfil Curador na área do dado.',
+  curador_ambiguo: 'Há mais de uma pessoa com este nome como Curador.',
+  curador_cargo_divergente: 'O cargo do Curador não confere com o cadastro da pessoa.',
+  possui_formula_invalido: 'Fórmula ou cálculo: responda Sim ou Não.',
   classificacao_invalido: 'Classificação da informação fora da lista.',
   categoria_invalido: 'Categoria da informação fora da lista.',
   vinculo_nao_permitido: 'Esses dois tipos não podem ser vinculados.',
-  vinculo_ja_existe: 'Vínculo já existe no catálogo.',
-  papel_obrigatorio: 'Informe o papel do sistema (Origem, Destino ou Consumo).',
-  papel_invalido: 'Papel deve ser Origem, Destino ou Consumo.',
-  tipo_a_invalido: 'Tipo A inválido.',
-  tipo_b_invalido: 'Tipo B inválido.',
-  area_a_invalida: 'Área A não encontrada.',
-  area_b_invalida: 'Área B não encontrada.',
-  item_a_nao_encontrado: 'Item A não encontrado (nem no catálogo, nem no arquivo).',
-  item_b_nao_encontrado: 'Item B não encontrado (nem no catálogo, nem no arquivo).',
 };
 const textoErro = (c?: string) => (c ? (ERROS[c] ?? (c.endsWith('_invalido') || c.endsWith('_invalida') ? `Valor inválido em "${c.replace(/_invalid[oa]$/, '')}".` : c)) : '');
 const ERROS_GERAIS: Record<string, string> = {
@@ -63,38 +65,8 @@ const mensagem = (e: unknown) => {
 };
 
 const chave = (s: string) => s.replace(/\*/g, '').trim().toLocaleLowerCase('pt-BR');
-const cabecalho = (c: Coluna) => (c.obrigatorio ? `${c.titulo} *` : c.titulo);
-
 function baixarModelo(m: Modelo) {
-  const listas = Object.entries(m.listas);
-  const maior = Math.max(m.areas.length, ...listas.map(([, v]) => v.length));
-  const instrucoes = [
-    ['Modelo de importação do catálogo'],
-    [''],
-    ['1. Preencha uma linha por item, nas abas de cada tipo. Colunas com * são obrigatórias.'],
-    ['2. Use os nomes exatos das áreas e os valores da aba Listas (o código ou o rótulo).'],
-    ['3. Registre só metadados: nome, finalidade e localização. Nunca cole dados pessoais nem o conteúdo das planilhas.'],
-    ['4. Na aba Vínculos, ligue itens do catálogo ou do próprio arquivo (Tipo, Nome e Área de cada lado).'],
-    ['5. Na tela de importação, envie o arquivo: o sistema mostra os erros e as duplicidades antes de gravar.'],
-    ['6. Tudo entra como Rascunho; responsáveis e submissão são feitos depois, pela tela.'],
-    [`Limite: ${m.max_linhas} linhas por arquivo.`],
-    [''],
-    ['Aba', 'Coluna', 'Obrigatória', 'Observação'],
-    ...m.abas.flatMap((a) => a.colunas.map((c) => [a.titulo, c.titulo, c.obrigatorio ? 'Sim' : '', c.ajuda ?? (c.lista ? `Lista: ${NOME_LISTA[c.lista] ?? c.lista}` : '')])),
-  ];
-  const blob = gerarXlsx([
-    { nome: 'Instruções', linhas: instrucoes, larguras: [22, 30, 12, 70] },
-    ...m.abas.map((a) => ({ nome: a.titulo, linhas: [a.colunas.map(cabecalho)], larguras: a.colunas.map((c) => Math.max(16, c.titulo.length + 4)) })),
-    {
-      nome: 'Listas',
-      linhas: [
-        ['Áreas', ...listas.map(([l]) => NOME_LISTA[l] ?? l)],
-        ...Array.from({ length: maior }, (_, i) => [m.areas[i] ?? '', ...listas.map(([, v]) => v[i]?.rotulo ?? '')]),
-      ],
-      larguras: [24, ...listas.map(() => 24)],
-    },
-  ]);
-  const url = URL.createObjectURL(blob);
+  const url = URL.createObjectURL(gerarModelo(m));
   const a = document.createElement('a');
   a.href = url;
   a.download = 'modelo-importacao-datamap.xlsx';
@@ -183,7 +155,7 @@ export function Importacao({ podeImportar }: { podeImportar: boolean }) {
     <>
       <p className="ajuda">
         Cadastre vários itens de uma vez a partir do modelo Excel. O arquivo é lido no seu navegador e não fica guardado. Primeiro o sistema confere tudo e mostra os
-        problemas e as duplicidades; só depois da sua confirmação os itens entram, todos como Rascunho.
+        problemas e as duplicidades; só depois da sua confirmação os itens entram, todos como Ativos.
       </p>
       <p className="aviso info">Registre só metadados (nome, finalidade, localização). Nunca inclua dados pessoais nem o conteúdo de planilhas.</p>
       <div className="acoes">
@@ -217,8 +189,7 @@ export function Importacao({ podeImportar }: { podeImportar: boolean }) {
       ))}
       {incluidos && (
         <output className="aviso ok">
-          Importação concluída: {Object.entries(incluidos).map(([a, n]) => `${n} em ${tituloAba(a)}`).join(', ')}. Os itens estão em Rascunho; complete os responsáveis e
-          submeta pela tela de cada um.
+          Importação concluída: {Object.entries(incluidos).map(([a, n]) => `${n} em ${tituloAba(a)}`).join(', ')}. Os itens estão Ativos; complete os responsáveis pela tela de cada um.
         </output>
       )}
       {validacao && (

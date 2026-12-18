@@ -17,15 +17,12 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Dados do sistema (origem/destino/consumo, fonte oficial) em dado_sistema (#20), mantidos aqui e na ficha do dado.
  */
 
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
-const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 /** Campo do corpo → lista controlada que o valida. */
 export const CLASSIFICACAO = {
   categoria: 'categoria_sistema',
   criticidade: 'criticidade',
   ciclo_vida: 'ciclo_vida',
-  freq_recertificacao: 'freq_recertificacao',
 } as const;
 const COLUNAS = ['nome', 'area_id', 'fabricante', 'finalidade', ...Object.keys(CLASSIFICACAO)] as const;
 
@@ -49,7 +46,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),
   };
   for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
-  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao)) throw invalido('freq_recertificacao_invalido');
   return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
 }
 
@@ -70,7 +66,7 @@ export async function sistemaParaEscrita(db: D1Database, usuario: Usuario, id: s
   const s = await db.prepare('SELECT * FROM sistema WHERE id = ?').bind(id).first<Sistema>();
   if (!s) throw naoEncontrado();
   if (!podeEscrever(usuario, s.area_id)) throw negado();
-  if (!EDITAVEL.includes(s.status)) throw conflito('sistema_em_fluxo');
+  if (!s.ativo) throw conflito('registro_inativo');
   return s;
 }
 
@@ -85,9 +81,9 @@ export const inclusaoSistema = {
   },
   comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
     db
-      .prepare(`INSERT INTO sistema (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .prepare(`INSERT INTO sistema (id, ${COLUNAS.join(', ')}, status, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, 'PUBLICADO', ?, ?)`)
       .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
-    auditar(db, autor, 'INCLUSAO', 'SISTEMA', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    auditar(db, autor, 'INCLUSAO', 'SISTEMA', id, null, { id, ...campos, status: 'PUBLICADO' }),
   ],
 };
 
@@ -150,9 +146,9 @@ export function rotasSistemas() {
     const b = await corpo(c.req.raw);
     const campos = await lerCampos(db, b);
     if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    if (!EDITAVEL.includes(antes.status)) throw conflito('sistema_em_fluxo');
     await nomeLivre(db, campos.area_id, campos.nome, antes.id);
-    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    if (!antes.ativo) throw conflito('registro_inativo');
+    const ativo = antes.ativo;
     await db.batch([
       db
         .prepare(

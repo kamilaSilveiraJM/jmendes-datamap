@@ -19,8 +19,6 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  */
 
 export const PERFIS_ESCRITA: readonly Perfil[] = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
-const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 type Indicador = {
   id: string;
@@ -30,14 +28,13 @@ type Indicador = {
   area_id: string;
   criticidade: string | null;
   frequencia: string | null;
-  freq_recertificacao: string | null;
   status: string;
   revisao: number;
   ativo: number;
 };
 
 // Objetivo e Dashboard de origem saíram da tela em 14/12/2026 (as colunas seguem no banco, sem uso).
-const CAMPOS = `i.id, i.nome, i.descricao, i.formula, i.area_id, a.nome AS area_nome, i.categoria, i.classificacao, i.criticidade, i.frequencia, i.freq_recertificacao, i.status, (${grupoStatus('i.status')}) AS status_grupo,
+const CAMPOS = `i.id, i.nome, i.descricao, i.formula, i.area_id, a.nome AS area_nome, i.categoria, i.classificacao, i.criticidade, i.frequencia, i.status, (${grupoStatus('i.status')}) AS status_grupo,
   (SELECT COUNT(*) FROM indicador_dado x JOIN dado d ON d.id = x.dado_id WHERE x.indicador_id = i.id AND d.ativo = 1) AS n_dados,
   (SELECT GROUP_CONCAT(ac.nome, ', ') FROM indicador_consumidor ic JOIN area ac ON ac.id = ic.area_id WHERE ic.indicador_id = i.id) AS consumidores_nomes,
   (SELECT json_group_array(ic.area_id) FROM indicador_consumidor ic WHERE ic.indicador_id = i.id AND ic.area_id IS NOT NULL) AS consumidores_areas,
@@ -53,8 +50,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
   const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
   if (!area?.ativo) throw invalido('area_invalida');
-  const freq = await itemDeLista(db, 'freq_recertificacao', b.freq_recertificacao, 'freq_recertificacao');
-  if (freq && !FREQ_RECERTIFICACAO.includes(freq)) throw invalido('freq_recertificacao_invalido');
   return {
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }) as string,
     area_id: areaId,
@@ -64,7 +59,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     classificacao: await itemDeLista(db, 'classificacao_informacao', b.classificacao, 'classificacao'),
     criticidade: await itemDeLista(db, 'criticidade', b.criticidade, 'criticidade'),
     frequencia: await itemDeLista(db, 'frequencia', b.frequencia, 'frequencia'),
-    freq_recertificacao: freq,
   };
 }
 
@@ -151,10 +145,10 @@ export const inclusaoIndicador = {
   comandos: (db: D1Database, autor: string, id: string, { consumidores_areas = [], ...campos }: Campos) => [
     db
       .prepare(
-        'INSERT INTO indicador (id, nome, area_id, descricao, formula, categoria, classificacao, criticidade, frequencia, freq_recertificacao, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        "INSERT INTO indicador (id, nome, area_id, descricao, formula, categoria, classificacao, criticidade, frequencia, status, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'PUBLICADO', ?, ?)",
       )
-      .bind(id, campos.nome, campos.area_id, campos.descricao, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, campos.freq_recertificacao, autor, autor),
-    auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
+      .bind(id, campos.nome, campos.area_id, campos.descricao, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, autor, autor),
+    auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'PUBLICADO' }),
     ...consumidores_areas.flatMap((a) => [
       db.prepare('INSERT INTO indicador_consumidor (indicador_id, area_id) VALUES (?, ?)').bind(id, a),
       auditar(db, autor, 'INCLUSAO', 'INDICADOR_CONSUMIDOR', id, null, { indicador_id: id, area_id: a }),
@@ -248,16 +242,16 @@ export function rotasIndicadores() {
     const b = await corpo(c.req.raw);
     const campos = await lerCampos(db, b);
     if (!podeEscrever(usuario, campos.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
-    if (!EDITAVEL.includes(antes.status)) throw conflito('indicador_em_fluxo');
     await nomeLivre(db, campos.area_id, campos.nome, antes.id);
     const consumidores = await lerAreasConsumidoras(db, b.consumidores_areas);
-    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    if (!antes.ativo) throw conflito('registro_inativo');
+    const ativo = antes.ativo;
     await db.batch([
       db
         .prepare(
-          "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, formula = ?, categoria = ?, classificacao = ?, criticidade = ?, frequencia = ?, freq_recertificacao = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
+          "UPDATE indicador SET nome = ?, area_id = ?, descricao = ?, formula = ?, categoria = ?, classificacao = ?, criticidade = ?, frequencia = ?, ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?",
         )
-        .bind(campos.nome, campos.area_id, campos.descricao, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, campos.freq_recertificacao, ativo, usuario.id, antes.id),
+        .bind(campos.nome, campos.area_id, campos.descricao, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, ativo, usuario.id, antes.id),
       auditar(db, usuario.id, antes.ativo && !ativo ? 'EXCLUSAO' : 'ALTERACAO', 'INDICADOR', antes.id, antes, { ...antes, ...campos, ativo }),
       ...(await gravarAreasConsumidoras(db, usuario.id, antes.id, consumidores)),
     ]);
@@ -269,7 +263,7 @@ export function rotasIndicadores() {
     const ind = await db.prepare('SELECT * FROM indicador WHERE id = ?').bind(id).first<Indicador>();
     if (!ind) throw naoEncontrado();
     if (!podeEscrever(usuario, ind.area_id)) throw negado();
-    if (!EDITAVEL.includes(ind.status)) throw conflito('indicador_em_fluxo');
+    if (!ind.ativo) throw conflito('registro_inativo');
     return ind;
   }
 

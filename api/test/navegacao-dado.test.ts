@@ -33,7 +33,7 @@ describe('navegação bidirecional dado ↔ indicador (RF-DAD-002)', () => {
     expect(await nomes(`/dados/${ids.headcount}/indicadores`)).toEqual(['Custo por colaborador', 'Turnover']);
     expect(await nomes(`/indicadores?dado_id=${ids.headcount}`)).toEqual(['Custo por colaborador', 'Turnover']);
     const r = (await amb.chamar('GET', `/dados/${ids.faltas}/indicadores`)).json[0];
-    expect(r).toMatchObject({ nome: 'Absenteísmo', area_nome: 'RH', status: 'RASCUNHO' });
+    expect(r).toMatchObject({ nome: 'Absenteísmo', area_nome: 'RH', status: 'PUBLICADO' });
   });
 
   it('indicador → dados que o compõem', async () => {
