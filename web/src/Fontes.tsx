@@ -3,7 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
-import { useParametroRota } from './navegacao';
+import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
 import { ROTULO_GRUPO, SeloStatus } from './Status';
 import { PAPEL_SISTEMA, VinculosDadoSistema } from './VinculosDadoSistema';
@@ -69,27 +69,41 @@ const mensagem = (e: unknown) => {
 
 const FILTRO_VAZIO = { tipo: '', q: '', dado: '', informacao: '', area_id: '', status: '', todos: false };
 
-export function Fontes({ perfis }: { perfis: Perfil[] }) {
+/** Textos da lista quando a tela mostra um tipo só (abas Sistemas, Planilhas e Dashboards). */
+const LISTA_TIPO: Record<Tipo, { titulo: string; singular: string; plural: string; vazio: string; coluna: string | null }> = {
+  SISTEMA: { titulo: 'Sistemas cadastrados', singular: 'sistema encontrado', plural: 'sistemas encontrados', vazio: 'Nenhum sistema encontrado.', coluna: 'Fabricante' },
+  PLANILHA: { titulo: 'Planilhas cadastradas', singular: 'planilha encontrada', plural: 'planilhas encontradas', vazio: 'Nenhuma planilha encontrada.', coluna: null },
+  RELATORIO: { titulo: 'Dashboards cadastrados', singular: 'dashboard encontrado', plural: 'dashboards encontrados', vazio: 'Nenhum dashboard encontrado.', coluna: 'Plataforma' },
+};
+
+export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo }) {
   const [lista, setLista] = useState<Fonte[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
-  const [aviso, setAviso] = useState<Aviso | null>(null);
+  const [aviso, setAviso] = useState<Aviso | null>(() => {
+    // Mensagem deixada pelo formulário de cadastro/edição (Sistemas, Planilhas, Dashboards).
+    const texto = sessionStorage.getItem('fontes_aviso');
+    sessionStorage.removeItem('fontes_aviso');
+    return texto ? { tipo: 'ok', texto } : null;
+  });
   const [novaAberta, setNovaAberta] = useState(false);
   const detalheId = useParametroRota('id');
   const detalheTipo = useParametroRota('tipo');
   const pag = usePaginacao(lista);
+  const abasFontes = MENU.find((p) => p.rota === 'fontes')?.abas ?? [];
 
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
-    for (const k of ['tipo', 'q', 'dado', 'informacao', 'area_id', 'status'] as const) if (filtro[k].trim()) q.set(k, filtro[k].trim());
+    for (const k of ['q', 'dado', 'informacao', 'area_id', 'status'] as const) if (filtro[k].trim()) q.set(k, filtro[k].trim());
+    if (tipoFixo) q.set('tipo', tipoFixo);
     if (filtro.todos) q.set('ativo', 'todos');
     try {
       setLista(await apiAutenticada<Fonte[]>(`/api/v1/fontes?${q}`));
     } catch (e) {
       setAviso({ tipo: 'erro', texto: mensagem(e) });
     }
-  }, [filtro]);
+  }, [filtro, tipoFixo]);
 
   useEffect(() => {
     Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
@@ -117,41 +131,12 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
 
   return (
     <>
-      {podeCadastrar && (
-        <div className="acoes-pagina">
-          <div className="menu-nova">
-            <button type="button" aria-expanded={novaAberta} onClick={() => setNovaAberta(!novaAberta)}>
-              <Icone nome="mais" /> Nova fonte
-            </button>
-            {novaAberta && (
-              <ul className="opcoes-nova">
-                {(Object.keys(TIPOS) as Tipo[]).map((t) => (
-                  <li key={t}>
-                    <a href={`#/fontes?aba=${TIPOS[t].aba}&novo=1`}>{TIPOS[t].novo}</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           {aviso.texto}
         </p>
       )}
       <div className="barra-filtros">
-        <label>
-          Tipo de fonte
-          <select value={filtro.tipo} onChange={(e) => setFiltro({ ...filtro, tipo: e.target.value })}>
-            <option value="">Todos</option>
-            {(Object.keys(TIPOS) as Tipo[]).map((t) => (
-              <option key={t} value={t}>
-                {TIPOS[t].rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           Fonte
           <input type="search" placeholder="Nome da fonte" {...texto('q')} />
@@ -194,13 +179,44 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
         </button>
       </div>
 
-      <BlocoLista icone="banco" titulo="Fontes cadastradas" total={lista.length} singular="fonte encontrada" plural="fontes encontradas">
+      <div className="abas-pagina" role="tablist" aria-label="Seções de Fontes de dados">
+        {abasFontes.map((a) => (
+          <a key={a.id} role="tab" aria-selected={a.id === (tipoFixo ? TIPOS[tipoFixo].aba : 'todas')} href={`#/fontes?aba=${a.id}`}>
+            {a.titulo}
+          </a>
+        ))}
+        {podeCadastrar && tipoFixo && (
+          <div className="menu-nova">
+            <a className="botao" href={`#/fontes?aba=${TIPOS[tipoFixo].aba}&novo=1`}>
+              <Icone nome="mais" /> {TIPOS[tipoFixo].novo}
+            </a>
+          </div>
+        )}
+        {podeCadastrar && !tipoFixo && (
+          <div className="menu-nova">
+            <button type="button" aria-expanded={novaAberta} onClick={() => setNovaAberta(!novaAberta)}>
+              <Icone nome="mais" /> Nova fonte
+            </button>
+            {novaAberta && (
+              <ul className="opcoes-nova">
+                {(Object.keys(TIPOS) as Tipo[]).map((t) => (
+                  <li key={t}>
+                    <a href={`#/fontes?aba=${TIPOS[t].aba}&novo=1`}>{TIPOS[t].novo}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </div>
+
+      <BlocoLista icone="banco" titulo={tipoFixo ? LISTA_TIPO[tipoFixo].titulo : 'Fontes cadastradas'} total={lista.length} singular={tipoFixo ? LISTA_TIPO[tipoFixo].singular : 'fonte encontrada'} plural={tipoFixo ? LISTA_TIPO[tipoFixo].plural : 'fontes encontradas'}>
         <div className="tabela">
           <table>
             <thead>
               <tr>
                 <th>Fonte</th>
-                <th>Tipo</th>
+                {(!tipoFixo || LISTA_TIPO[tipoFixo].coluna) && <th>{tipoFixo ? LISTA_TIPO[tipoFixo].coluna : 'Tipo'}</th>}
                 <th>Área responsável</th>
                 <th>Dados vinculados</th>
                 <th>Informações vinculadas</th>
@@ -211,7 +227,7 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
             <tbody>
               {lista.length === 0 && (
                 <tr>
-                  <td colSpan={7}>Nenhuma fonte encontrada.</td>
+                  <td colSpan={7}>{tipoFixo ? LISTA_TIPO[tipoFixo].vazio : 'Nenhuma fonte encontrada.'}</td>
                 </tr>
               )}
               {pag.itens.map((f) => {
@@ -221,10 +237,13 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
                     <td>
                       <strong>{f.nome}</strong>
                     </td>
-                    <td>
-                      {TIPOS[f.tipo].rotulo}
-                      {f.detalhe && <span className="subtitulo">{f.tipo === 'RELATORIO' ? `Plataforma: ${f.detalhe}` : f.detalhe}</span>}
-                    </td>
+                    {!tipoFixo && (
+                      <td>
+                        {TIPOS[f.tipo].rotulo}
+                        {f.detalhe && <span className="subtitulo">{f.tipo === 'RELATORIO' ? `Plataforma: ${f.detalhe}` : f.detalhe}</span>}
+                      </td>
+                    )}
+                    {tipoFixo && LISTA_TIPO[tipoFixo].coluna && <td>{f.detalhe ?? '—'}</td>}
                     <td>{f.area_nome ?? '—'}</td>
                     <td>
                       <a className="contagem" href={`${link}&secao=vinculos`}>

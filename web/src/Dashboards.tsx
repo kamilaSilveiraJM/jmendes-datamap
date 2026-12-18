@@ -164,8 +164,8 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/dashboards/${id}` : '/api/v1/dashboards', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dashboard cadastrado como rascunho.' });
-      setForm(null);
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Dashboard cadastrado como rascunho.');
+      window.location.hash = '#/fontes?aba=dashboards';
       await carregar();
     } catch (erro) {
       setAviso({ tipo: 'erro', texto: mensagem(erro) });
@@ -291,7 +291,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
           {form.id && <ResponsaveisAtivo tipo="RELATORIO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
-            <button type="button" className="neutro" onClick={() => setForm(null)}>
+            <button type="button" className="neutro" onClick={() => { window.location.hash = '#/fontes?aba=dashboards'; }}>
               Cancelar
             </button>
           </div>
@@ -340,60 +340,62 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
         </div>
       )}
 
-      <div className="tabela">
-        <table>
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Área</th>
-              <th>Plataforma</th>
-              <th>Criticidade</th>
-              <th>Frequência</th>
-              <th>Situação</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {lista.length === 0 && (
+      {!form && (
+        <div className="tabela">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={7}>Nenhum dashboard encontrado.</td>
+                <th>Nome</th>
+                <th>Área</th>
+                <th>Plataforma</th>
+                <th>Criticidade</th>
+                <th>Frequência</th>
+                <th>Situação</th>
+                <th />
               </tr>
-            )}
-            {lista.map((s) => (
-              <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
-                <td title={s.finalidade ?? undefined}>
-                  {s.nome}
-                </td>
-                <td>{s.area_nome ?? '—'}</td>
-                <td>{s.sistema_nome ?? '—'}</td>
-                <td>{rotulo('criticidade', s.criticidade)}</td>
-                <td>{rotulo('frequencia', s.frequencia)}</td>
-                <td>
-                  <SeloStatus status={s.status} inativo={!s.ativo} />
-                </td>
-                <td className="acoes">
-                  <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
-                    Fluxo
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
-                    Responsáveis
-                  </button>
-                  {VIZINHOS.map(([para, rotuloBotao]) => (
-                    <button key={para} type="button" className="neutro" onClick={() => setVinculo({ item: s, para })}>
-                      {rotuloBotao}
+            </thead>
+            <tbody>
+              {lista.length === 0 && (
+                <tr>
+                  <td colSpan={7}>Nenhum dashboard encontrado.</td>
+                </tr>
+              )}
+              {lista.map((s) => (
+                <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
+                  <td title={s.finalidade ?? undefined}>
+                    {s.nome}
+                  </td>
+                  <td>{s.area_nome ?? '—'}</td>
+                  <td>{s.sistema_nome ?? '—'}</td>
+                  <td>{rotulo('criticidade', s.criticidade)}</td>
+                  <td>{rotulo('frequencia', s.frequencia)}</td>
+                  <td>
+                    <SeloStatus status={s.status} inativo={!s.ativo} />
+                  </td>
+                  <td className="acoes">
+                    <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
+                      Fluxo
                     </button>
-                  ))}
-                  {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
-                    <button type="button" className="neutro" onClick={() => editar(s)}>
-                      Editar
+                    <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
+                      Responsáveis
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    {VIZINHOS.map(([para, rotuloBotao]) => (
+                      <button key={para} type="button" className="neutro" onClick={() => setVinculo({ item: s, para })}>
+                        {rotuloBotao}
+                      </button>
+                    ))}
+                    {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
+                      <button type="button" className="neutro" onClick={() => editar(s)}>
+                        Editar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {responsaveisDe && (
         <PainelResponsaveis
           key={responsaveisDe.id}

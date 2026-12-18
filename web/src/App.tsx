@@ -41,6 +41,10 @@ export function App() {
   const [busca, setBusca] = useState('');
   const rota = useRota();
   const abaPedida = useParametroRota('aba');
+  const idPedido = useParametroRota('id');
+  const novoPedido = useParametroRota('novo');
+  const editarPedido = useParametroRota('editar');
+  const emFormulario = Boolean(novoPedido || editarPedido);
   const secaoPedida = useParametroRota('secao');
   const [inicial, setInicial] = useState(INICIAL);
 
@@ -71,6 +75,8 @@ export function App() {
   const pagina = [...itens, ...OCULTAS].find((p) => p.rota === rota);
   const abas = pagina?.abas?.filter((a) => !a.somenteAdmin || admin) ?? [];
   const aba = abas.find((a) => a.id === abaPedida) ?? abas[0];
+  // Em Fontes de dados (lista de qualquer aba), as abas ficam abaixo dos filtros (desenhadas pela própria tela).
+  const abasNoConteudo = pagina?.rota === 'fontes' && !idPedido && !emFormulario;
 
   const pesquisar = (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -102,11 +108,11 @@ export function App() {
       case 'fontes/todas':
         return <Fontes perfis={perfis} />;
       case 'fontes/sistemas':
-        return <Sistemas perfis={perfis} />;
+        return emFormulario ? <Sistemas perfis={perfis} /> : <Fontes perfis={perfis} tipoFixo="SISTEMA" />;
       case 'fontes/planilhas':
-        return <Planilhas perfis={perfis} />;
+        return emFormulario ? <Planilhas perfis={perfis} /> : <Fontes perfis={perfis} tipoFixo="PLANILHA" />;
       case 'fontes/dashboards':
-        return <Dashboards perfis={perfis} />;
+        return emFormulario ? <Dashboards perfis={perfis} /> : <Fontes perfis={perfis} tipoFixo="RELATORIO" />;
       case 'mapa/':
         return <Mapa />;
       case 'configuracoes/geral':
@@ -262,7 +268,7 @@ export function App() {
                 <h1>{pagina.titulo}</h1>
                 <p className="descricao">{pagina.descricao}</p>
               </div>
-              {usuario && abas.length > 1 && (
+              {usuario && abas.length > 1 && !abasNoConteudo && (
                 <div className="abas-pagina" role="tablist" aria-label={`Seções de ${pagina.titulo}`}>
                   {abas.map((a) => (
                     <a key={a.id} role="tab" aria-selected={a.id === aba?.id} href={`#/${pagina.rota}?aba=${a.id}`}>
