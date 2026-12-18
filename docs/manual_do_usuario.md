@@ -62,7 +62,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 
 | Menu | Para quê | Situação |
 |---|---|---|
-| Visão geral | Página inicial: números do catálogo, pontos de atenção | Disponível |
+| Visão geral | Página inicial: números do catálogo | Disponível |
 | Informações | Lista com filtros por área responsável, **Consumidor** e status | Disponível |
 | Dados | Dados que compõem as informações (antes aba de Informações) | Disponível |
 | Mapa de informações | Fluxo de responsável, consumidor, informação, origem e dados em mapa mental (seção 10.3) | Disponível |
@@ -72,11 +72,9 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automaticamente a aba equivalente.
 
 ### 4.1 Visão geral
-- **Filtros:** escolha a **Área responsável** e o **Status da informação** e clique em **Aplicar filtros**.
-- **Cartões:** total de informações (por status), fontes de dados (ativas e inativas), áreas responsáveis e áreas consumidoras.
-- **Status das informações:** gráfico com o total e a quantidade de cada status.
+- **Filtros:** escolha a **Área responsável** e clique em **Aplicar filtros**.
+- **Cartões:** total de informações, fontes de dados (ativas e inativas), áreas responsáveis e áreas consumidoras.
 - **Fontes por tipo:** quantos sistemas, planilhas e dashboards existem; clique no tipo para abrir a lista.
-- **Pontos de atenção:** informações em validação, devolvidas ou em rascunho e fontes inativas, com exemplos.
 - **Informações mapeadas:** as últimas alteradas; clique no nome para ver a ficha.
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
