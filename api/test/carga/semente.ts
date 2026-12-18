@@ -6,7 +6,7 @@
 type Sql = { exec(sql: string): void; prepare(sql: string): { run(...p: unknown[]): unknown } };
 
 const PALAVRAS = ['receita', 'custo', 'folha', 'turnover', 'estoque', 'vendas', 'margem', 'absenteismo', 'headcount', 'prazo', 'contrato', 'frota', 'obra', 'compras', 'caixa'];
-const CRITICIDADE = ['BAIXA', 'MEDIA', 'ALTA', 'CRITICA'];
+const CRITICIDADE = ['BAIXA', 'MEDIA', 'ALTA'];
 const LGPD = ['NAO_PESSOAL', 'PESSOAL', 'PESSOAL_SENSIVEL', 'ANONIMIZADO'];
 const STATUS = ['RASCUNHO', 'SUBMETIDO', 'PUBLICADO', 'PUBLICADO', 'PUBLICADO'];
 
