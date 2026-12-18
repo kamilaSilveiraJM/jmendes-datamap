@@ -160,7 +160,7 @@ export function OrigemInformacao({ id, nome, editavel }: { id: string; nome: str
           </div>
         </form>
       ) : (
-        <p className="ajuda">A origem só muda com a informação em rascunho ou devolvida, por quem pode editá-la.</p>
+        <p className="ajuda">A origem só muda com a informação ativa, por quem pode editá-la.</p>
       )}
     </section>
   );

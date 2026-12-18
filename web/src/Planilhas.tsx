@@ -149,7 +149,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/planilhas/${id}` : '/api/v1/planilhas', { metodo: id ? 'PUT' : 'POST', corpo });
-      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Planilha cadastrada como rascunho.');
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Planilha cadastrada.');
       window.location.hash = '#/fontes?aba=planilhas';
       await carregar();
     } catch (erro) {
@@ -187,10 +187,9 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar planilha' : 'Nova planilha'}</h2>
           <p className="ajuda">
-            Só o nome e a área são obrigatórios agora. Na submissão serão exigidos localização, criticidade e Dono. Registre só onde a planilha
+            Só o nome e a área são obrigatórios. Registre só onde a planilha
             está (link ou caminho): nunca copie o conteúdo nem dados pessoais para cá.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />

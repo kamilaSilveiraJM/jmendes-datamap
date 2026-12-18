@@ -158,7 +158,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/dados/${id}` : '/api/v1/dados', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dado cadastrado como rascunho.' });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dado cadastrado.' });
       setForm(null);
       await carregar();
     } catch (erro) {
@@ -208,10 +208,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar dado' : 'Novo dado'}</h2>
           <p className="ajuda">
-            Só a área e o nome são obrigatórios agora. Na submissão serão exigidos Dono, Curador e LGPD. Registre só metadados: nunca o
+            Só a área e o nome são obrigatórios. Registre só metadados: nunca o
             conteúdo do dado.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />

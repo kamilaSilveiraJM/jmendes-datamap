@@ -162,7 +162,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/dashboards/${id}` : '/api/v1/dashboards', { metodo: id ? 'PUT' : 'POST', corpo });
-      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Dashboard cadastrado como rascunho.');
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Dashboard cadastrado.');
       window.location.hash = '#/fontes?aba=dashboards';
       await carregar();
     } catch (erro) {
@@ -200,10 +200,9 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar dashboard' : 'Novo dashboard'}</h2>
           <p className="ajuda">
-            Só o nome e a área são obrigatórios agora. Na submissão serão exigidos plataforma, criticidade e Dono. Registre só a descrição do
+            Só o nome e a área são obrigatórios. Registre só a descrição do
             dashboard: nunca copie dados nem informações pessoais para cá.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />

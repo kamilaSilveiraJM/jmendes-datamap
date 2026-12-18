@@ -155,7 +155,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada como rascunho.' });
+      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada.' });
       setForm(null);
       await carregar();
     } catch (erro) {
@@ -198,10 +198,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar informação' : 'Nova informação'}</h2>
-          <p className="ajuda">Só a área e o nome são obrigatórios agora. Os demais campos serão exigidos na submissão para aprovação.</p>
-          {form.id && pendencias.length > 0 && (
-            <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>
-          )}
+          <p className="ajuda">Só a área e o nome são obrigatórios.</p>
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
@@ -552,7 +549,7 @@ function DetalheInformacao({
 
 type DadoVinculado = { id: string; nome: string; area_nome: string | null; criticidade: string | null; lgpd: string | null; ativo: number };
 
-/** Dados que compõem o indicador (#15, RF-IND-002); ≥1 dado exigido na submissão (RN-IND-005). */
+/** Dados que compõem o indicador (#15, RF-IND-002). */
 function DadosDoIndicador({
   indicador,
   editavel,
@@ -601,7 +598,7 @@ function DadosDoIndicador({
         <a href={`#/dados?indicador_id=${indicador.id}`}>Abrir na tela de Dados</a>
       </div>
       <ul className="vinculos">
-        {itens.length === 0 && <li>Nenhum dado relacionado. Ao menos um será exigido na submissão.</li>}
+        {itens.length === 0 && <li>Nenhum dado relacionado.</li>}
         {itens.map((d) => (
           <li key={d.id}>
             <span>

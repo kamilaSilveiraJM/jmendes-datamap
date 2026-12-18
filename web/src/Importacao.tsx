@@ -189,8 +189,7 @@ export function Importacao({ podeImportar }: { podeImportar: boolean }) {
       ))}
       {incluidos && (
         <output className="aviso ok">
-          Importação concluída: {Object.entries(incluidos).map(([a, n]) => `${n} em ${tituloAba(a)}`).join(', ')}. Os itens estão Ativos; complete os responsáveis e
-          submeta pela tela de cada um.
+          Importação concluída: {Object.entries(incluidos).map(([a, n]) => `${n} em ${tituloAba(a)}`).join(', ')}. Os itens estão Ativos; complete os responsáveis pela tela de cada um.
         </output>
       )}
       {validacao && (

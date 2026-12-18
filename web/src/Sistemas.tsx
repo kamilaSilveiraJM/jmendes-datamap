@@ -134,7 +134,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/sistemas/${id}` : '/api/v1/sistemas', { metodo: id ? 'PUT' : 'POST', corpo });
-      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Sistema cadastrado como rascunho.');
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Sistema cadastrado.');
       window.location.hash = '#/fontes?aba=sistemas';
       await carregar();
     } catch (erro) {
@@ -178,10 +178,9 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar sistema' : 'Novo sistema'}</h2>
           <p className="ajuda">
-            Só o nome e a área proprietária são obrigatórios agora. Na submissão serão exigidos Responsável Técnico e Dono. Registre só metadados: não
+            Só o nome e a área proprietária são obrigatórios. Registre só metadados: não
             informe senhas, endereços de acesso ou dados pessoais.
           </p>
-          {form.id && pendencias.length > 0 && <p className="ajuda">Falta para submeter: {pendencias.map((p) => PENDENCIA[p] ?? p).join(', ')}.</p>}
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
