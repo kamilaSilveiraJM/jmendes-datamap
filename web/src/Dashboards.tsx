@@ -11,7 +11,6 @@ import { FluxoAtivo } from './Workflow';
 const CLASSIFICACAO = [
   ['criticidade', 'criticidade', 'Criticidade'],
   ['frequencia', 'frequencia', 'Frequência de uso'],
-  ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 

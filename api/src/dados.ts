@@ -18,14 +18,12 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema.
  */
 
-const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 /** Campo do corpo → lista controlada que o valida. */
 export const CLASSIFICACAO = {
   frequencia_atualizacao: 'frequencia',
   criticidade: 'criticidade',
   lgpd: 'lgpd',
-  freq_recertificacao: 'freq_recertificacao',
 } as const;
 type Classificacao = keyof typeof CLASSIFICACAO;
 const COLUNAS = ['nome', 'area_id', 'descricao', 'possui_formula', 'formula_calculo', ...Object.keys(CLASSIFICACAO)] as const;
@@ -68,7 +66,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   } as Record<string, string | number | null>;
   for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
   if (campos.possui_formula !== 1) campos.formula_calculo = null; // sem fórmula, o texto não faz sentido
-  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao as string)) throw invalido('freq_recertificacao_invalido');
   return campos as Record<(typeof COLUNAS)[number], string | number | null> & { nome: string; area_id: string };
 }
 

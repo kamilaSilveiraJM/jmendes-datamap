@@ -18,9 +18,8 @@ import { rotasVinculos } from './vinculos';
  * - Vínculos com Informação e Dado em `vinculos.ts`.
  */
 
-const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
-export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade', freq_recertificacao: 'freq_recertificacao' } as const;
+export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade' } as const;
 const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', 'workspace', 'visoes', 'item_tipo', 'item_nome', 'origem_tipo', 'origem_nome', ...Object.keys(CLASSIFICACAO)] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
@@ -55,7 +54,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     sistema_id: sistemaId,
   };
   for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
-  if (campos.freq_recertificacao && !FREQ_RECERTIFICACAO.includes(campos.freq_recertificacao)) throw invalido('freq_recertificacao_invalido');
   return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
 }
 

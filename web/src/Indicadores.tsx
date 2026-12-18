@@ -21,7 +21,6 @@ type Indicador = {
   classificacao: string | null;
   criticidade: string | null;
   frequencia: string | null;
-  freq_recertificacao: string | null;
   status: string;
   status_grupo: string;
   n_dados: number;
@@ -47,7 +46,6 @@ const MENSAGEM: Record<string, string> = {
   categoria_invalido: 'Categoria da informação inválida.',
   classificacao_invalido: 'Classificação da informação inválida.',
   frequencia_invalido: 'Frequência inválida.',
-  freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
   area_consumidora_invalida: 'Escolha só áreas ativas como consumidoras.',
   consumidores_areas_invalido: 'Lista de áreas consumidoras inválida.',
   dado_invalido: 'Escolha um dado ativo.',
@@ -59,7 +57,7 @@ const mensagem = (e: unknown) =>
 
 const PENDENCIA: Record<string, string> = { dados: 'ao menos um dado', dono_area: 'um Dono (perfil) na área responsável, para aprovar' };
 
-const VAZIO = { nome: '', area_id: '', descricao: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', freq_recertificacao: '', consumidores_areas: [] as string[], ativo: true };
+const VAZIO = { nome: '', area_id: '', descricao: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', consumidores_areas: [] as string[], ativo: true };
 type Form = typeof VAZIO & { id?: string };
 /** Põe o balão da descrição logo abaixo do nome da informação (posição fixa na tela, fora do recorte da tabela). */
 const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
@@ -146,7 +144,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       classificacao: i.classificacao ?? '',
       criticidade: i.criticidade ?? '',
       frequencia: i.frequencia ?? '',
-      freq_recertificacao: i.freq_recertificacao ?? '',
       consumidores_areas: i.consumidores_areas ?? [],
       ativo: Boolean(i.ativo),
     });
@@ -224,7 +221,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           {selecao('categoria_informacao', 'categoria', 'Categoria da informação')}
           {selecao('criticidade', 'criticidade', 'Criticidade')}
           {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
-          {selecao('freq_recertificacao', 'freq_recertificacao', 'Recertificação')}
           <fieldset className="largo marcadores">
             <legend>Áreas consumidoras (que usam ou recebem a informação)</legend>
             {areas.map((a) => (
@@ -478,7 +474,6 @@ function DetalheInformacao({
     ['Fórmula de cálculo', item.formula ?? '—'],
     ['Periodicidade', rotulo('frequencia', item.frequencia), dica('frequencia', item.frequencia)],
     ['Criticidade', rotulo('criticidade', item.criticidade), dica('criticidade', item.criticidade)],
-    ['Recertificação', rotulo('freq_recertificacao', item.freq_recertificacao), dica('freq_recertificacao', item.freq_recertificacao)],
     ['Áreas consumidoras', item.consumidores_nomes ?? '—'],
   ];
 

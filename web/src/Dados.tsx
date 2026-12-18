@@ -14,7 +14,6 @@ const CLASSIFICACAO = [
   ['criticidade', 'criticidade', 'Criticidade'],
   ['lgpd', 'lgpd', 'LGPD'],
   ['frequencia_atualizacao', 'frequencia', 'Frequência de atualização'],
-  ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 

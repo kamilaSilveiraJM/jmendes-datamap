@@ -38,20 +38,15 @@ describe('registro sem fluxo de aprovação (18/12/2026)', () => {
   });
 
   it('ações do fluxo antigo (submeter, iniciar-revisao, devolver, aprovar, nova-revisao) respondem 404', async () => {
-    for (const acao of ['submeter', 'iniciar-revisao', 'devolver', 'aprovar', 'nova-revisao', 'publicar'])
+    for (const acao of ['submeter', 'iniciar-revisao', 'devolver', 'aprovar', 'nova-revisao', 'publicar', 'confirmar-revisao'])
       expect((await agir('dado', dado, acao, 'admin', { comentario: 'x' })).status, acao).toBe(404);
     expect((await agir('indicador', ind, 'aprovar', 'dona')).status).toBe(404);
     expect(linha('dado', dado).status).toBe('PUBLICADO');
   });
 
-  it('fila de aprovação é sempre vazia', async () => {
-    for (const oid of ['dona', 'curadora', 'admin']) expect((await amb.chamar('GET', '/workflow/fila', undefined, oid)).json).toEqual([]);
-  });
-
   it('tipo ou item desconhecido responde 404', async () => {
     expect((await agir('sistema', 'nao', 'inativar', 'admin')).status).toBe(404);
     expect((await agir('dado', 'nao', 'inativar', 'admin')).status).toBe(404);
-    expect((await agir('dado', 'nao', 'confirmar-revisao', 'admin')).status).toBe(404);
     expect((await agir('xpto', dado, 'inativar', 'admin')).status).toBe(404);
   });
 
@@ -107,23 +102,5 @@ describe('inativar e reativar', () => {
     expect((await agir('dado', dado, 'reativar', 'admin')).json.erro).toBe('ja_ativo');
     await agir('dado', dado, 'inativar', 'admin');
     expect((await agir('dado', dado, 'inativar', 'admin')).json.erro).toBe('ja_inativo');
-  });
-});
-
-describe('confirmar revisão periódica', () => {
-  it('só o Dono do item (ou Admin) confirma; recalcula a próxima revisão e registra recertificação', async () => {
-    amb.db.sql.prepare("UPDATE dado SET proxima_revisao = date('now', '-1 day') WHERE id = ?").run(dado);
-    expect((await agir('dado', dado, 'confirmar-revisao', 'curadora')).status).toBe(403);
-    expect((await agir('dado', dado, 'confirmar-revisao', 'outra-dona')).status).toBe(403); // Dono por perfil, não atribuído ao dado
-    const r = await agir('dado', dado, 'confirmar-revisao', 'dona', { comentario: 'Sem mudanças' });
-    expect(r.status, JSON.stringify(r.json)).toBe(200);
-    expect(r.json.status).toBe('PUBLICADO');
-    expect(amb.db.sql.prepare("SELECT resultado FROM recertificacao WHERE tipo_ativo = 'DADO' AND ativo_id = ?").get(dado)).toEqual({ resultado: 'CONFIRMADO' });
-    expect((await agir('indicador', ind, 'confirmar-revisao', 'outra-dona')).status).toBe(200); // informação: Dono do perfil na área
-  });
-
-  it('item inativo não confirma revisão', async () => {
-    await agir('dado', dado, 'inativar', 'admin');
-    expect((await agir('dado', dado, 'confirmar-revisao', 'admin')).status).toBe(409);
   });
 });

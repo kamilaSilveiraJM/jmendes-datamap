@@ -33,7 +33,6 @@ describe('sistemas: cadastro (RF-SIS-001)', () => {
     ['área inativa', { nome: 'X', area_id: 'velha' }],
     ['categoria fora da lista', { nome: 'X', area_id: 'ti', categoria: 'CRM' }],
     ['ciclo de vida fora da lista', { nome: 'X', area_id: 'ti', ciclo_vida: 'ETERNO' }],
-    ['recertificação fora da lista', { nome: 'X', area_id: 'ti', freq_recertificacao: 'MENSAL' }],
   ])('recusa %s', async (_, corpo) => {
     expect((await criar(corpo)).status).toBe(400);
   });

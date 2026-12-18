@@ -12,7 +12,6 @@ import { auditar, conflito, corpo, invalido, naoEncontrado, texto } from './vali
 type Item = { lista: string; codigo: string; rotulo: string; descricao: string | null; ordem: number; ativo: number };
 
 const CODIGO = /^[A-Z0-9_]{1,40}$/;
-const FREQ = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL'];
 /** Telas que podem ser a página inicial (rotas do menu em web/src/navegacao.ts). */
 export const PAGINAS_INICIAIS = ['visao-geral', 'informacoes', 'dados', 'mapa', 'fontes'];
 
@@ -28,15 +27,6 @@ export const PARAMETROS: Record<string, { descricao: string; validar: (v: unknow
     descricao: 'Nome do produto exibido nas telas e documentos.',
     validar: (v) => texto(v, 'valor', { obrigatorio: true, max: 60 }) as string,
   },
-  alertas_dias: {
-    descricao: 'Dias de antecedência dos alertas de recertificação, separados por vírgula (ex.: 30,15,5).',
-    validar: (v) => {
-      const partes = String(texto(v, 'valor', { obrigatorio: true, max: 40 })).split(',').map((p) => p.trim());
-      const dias = partes.map(Number);
-      if (dias.length > 5 || dias.some((d, i) => !/^\d+$/.test(partes[i]) || d < 1 || d > 365)) throw invalido('alertas_dias_invalido');
-      return [...new Set(dias)].sort((a, b) => b - a).join(',');
-    },
-  },
   exigir_lgpd_na_submissao: {
     descricao: 'Exigir a classificação LGPD ao submeter um dado para aprovação (1 = sim, 0 = não).',
     validar: sim,
@@ -49,27 +39,12 @@ export const PARAMETROS: Record<string, { descricao: string; validar: (v: unknow
     descricao: 'Exigir Responsável técnico ao submeter, além do Dono (1 = sim, 0 = não). Sistema sempre exige.',
     validar: sim,
   },
-  revisao_padrao: {
-    descricao: 'Periodicidade de revisão usada quando o item não define a sua (TRIMESTRAL, SEMESTRAL ou ANUAL).',
-    validar: (v) => {
-      if (!FREQ.includes(String(v))) throw invalido('valor_invalido');
-      return String(v);
-    },
-  },
   pagina_inicial: {
     descricao: 'Tela que abre ao entrar no DataMap, para todos os usuários.',
     validar: (v) => {
       if (!PAGINAS_INICIAIS.includes(String(v))) throw invalido('valor_invalido');
       return String(v);
     },
-  },
-  notificar_revisao: {
-    descricao: 'Avisar no sino do Dono e do Curador as revisões a vencer e vencidas (1 = sim, 0 = não).',
-    validar: sim,
-  },
-  notificar_fila: {
-    descricao: 'Avisar no sino os itens aguardando aprovação ou devolvidos para ajuste (1 = sim, 0 = não).',
-    validar: sim,
   },
 };
 
@@ -81,20 +56,12 @@ export async function lerParametros(db: D1Database) {
   const { results } = await db.prepare('SELECT chave, valor FROM config_parametro').all<{ chave: string; valor: string }>();
   const v = new Map(results.map((p) => [p.chave, p.valor]));
   const flag = (k: string, padrao: string) => (v.get(k) ?? padrao) === '1';
-  const dias = String(v.get('alertas_dias') ?? '30')
-    .split(',')
-    .map(Number)
-    .filter((n) => n > 0);
   return {
     produto_nome: v.get('produto_nome') ?? 'J. Mendes DataMap',
     pagina_inicial: v.get('pagina_inicial') ?? 'visao-geral',
     exigir_lgpd: flag('exigir_lgpd_na_submissao', '1'),
     exigir_vinculo: flag('exigir_vinculo_na_submissao', '1'),
     exigir_tecnico: flag('exigir_tecnico_na_submissao', '0'),
-    revisao_padrao: v.get('revisao_padrao') ?? 'ANUAL',
-    lembrete_dias: dias.length ? Math.max(...dias) : 30,
-    notificar_revisao: flag('notificar_revisao', '1'),
-    notificar_fila: flag('notificar_fila', '1'),
   };
 }
 

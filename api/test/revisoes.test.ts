@@ -51,9 +51,8 @@ describe('revisões (sem fluxo de aprovação, 18/12/2026)', () => {
 });
 
 describe('auditoria do item (RNF Auditoria)', () => {
-  it('lista inclusão, alteração, vínculos, revisão confirmada e exclusão (inativação), com mudanças campo a campo', async () => {
+  it('lista inclusão, alteração, vínculos e exclusão (inativação), com mudanças campo a campo', async () => {
     await amb.chamar('PUT', `/dados/${dado}`, { nome: 'Desligamentos', area_id: 'rh', criticidade: 'MEDIA', lgpd: 'PESSOAL' }, 'curadora');
-    expect((await agir('dado', dado, 'confirmar-revisao', 'dona')).status).toBe(200);
     expect((await agir('dado', dado, 'inativar', 'curadora')).status).toBe(200);
 
     const r = await amb.chamar('GET', `/workflow/dado/${dado}/auditoria`, undefined, 'curadora');
@@ -64,8 +63,6 @@ describe('auditoria do item (RNF Auditoria)', () => {
     expect(acoes.at(-1)).toBe('DADO:EXCLUSAO');
     const alteracao = r.json.find((a: { acao: string; mudancas: { campo: string }[] }) => a.acao === 'ALTERACAO' && a.mudancas.some((m) => m.campo === 'criticidade'));
     expect(alteracao).toMatchObject({ pessoa_nome: 'curadora', mudancas: [{ campo: 'criticidade', antes: 'ALTA', depois: 'MEDIA' }] });
-    const confirmada = r.json.find((a: { mudancas: { campo: string }[] }) => a.mudancas.some((m) => m.campo === 'revisao_confirmada'));
-    expect(confirmada.mudancas).toEqual(expect.arrayContaining([{ campo: 'revisao_confirmada', antes: null, depois: true }]));
     expect(r.json[0]).toMatchObject({ objeto: 'DADO', acao: 'EXCLUSAO', mudancas: [{ campo: 'ativo', antes: 1, depois: 0 }] });
   });
 
@@ -85,7 +82,9 @@ describe('auditoria do item (RNF Auditoria)', () => {
 
 describe('registros imutáveis', () => {
   it('auditoria, revisão e eventos do fluxo não se alteram nem se apagam', async () => {
-    expect((await agir('dado', dado, 'confirmar-revisao', 'dona')).status).toBe(200); // grava workflow_evento e auditoria
+    amb.db.sql
+      .prepare("INSERT INTO workflow_evento (id, tipo_ativo, ativo_id, revisao, de_status, para_status, pessoa_id) VALUES ('e1', 'DADO', ?, 1, NULL, 'PUBLICADO', ?)")
+      .run(dado, pessoa('dona'));
     amb.db.sql
       .prepare("INSERT INTO revisao (id, tipo_ativo, ativo_id, numero, snapshot, criado_por) VALUES ('r1', 'DADO', ?, 1, '{}', ?)")
       .run(dado, pessoa('dona'));

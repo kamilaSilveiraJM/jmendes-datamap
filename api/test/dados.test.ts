@@ -27,7 +27,6 @@ describe('dados: cadastro (RF-DAD-001)', () => {
     ['sem área', { nome: 'X' }],
     ['área inativa', { nome: 'X', area_id: 'velha' }],
     ['LGPD fora da lista', { nome: 'X', area_id: 'rh', lgpd: 'TALVEZ' }],
-    ['recertificação fora da lista', { nome: 'X', area_id: 'rh', freq_recertificacao: 'MENSAL' }],
   ])('recusa %s', async (_, corpo) => {
     expect((await criar(corpo)).status).toBe(400);
   });

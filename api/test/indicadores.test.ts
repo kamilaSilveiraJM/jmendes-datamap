@@ -55,7 +55,6 @@ describe('indicadores: cadastro', () => {
     ['área inativa', { nome: 'X', area_id: 'velha' }],
     ['criticidade fora da lista', { nome: 'X', area_id: 'rh', criticidade: 'URGENTE' }],
     ['frequência fora da lista', { nome: 'X', area_id: 'rh', frequencia: 'HORARIA' }],
-    ['recertificação fora da lista', { nome: 'X', area_id: 'rh', freq_recertificacao: 'MENSAL' }],
   ])('recusa %s', async (_, corpo) => {
     expect((await criar(corpo)).status).toBe(400);
   });

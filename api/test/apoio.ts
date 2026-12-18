@@ -33,8 +33,13 @@ export async function criarAmbiente() {
       { DB: db.d1, PRODUCT_NAME: 'x', ENTRA_TENANT_ID: TENANT, ENTRA_CLIENT_ID: CLIENTE, ADMIN_INICIAL_OID: ADMIN },
     );
     const texto = await r.text();
+    // Rotas inexistentes respondem 404 com texto puro (não JSON): json fica null.
+    let json = null;
+    try {
+      json = texto ? JSON.parse(texto) : null;
+    } catch {}
     // biome-ignore lint/suspicious/noExplicitAny: corpo JSON livre nos testes
-    return { status: r.status, json: (texto ? JSON.parse(texto) : null) as any };
+    return { status: r.status, json: json as any };
   }
 
   /** Garante que a pessoa `oid` existe e atribui um perfil (global se areaId for null). */

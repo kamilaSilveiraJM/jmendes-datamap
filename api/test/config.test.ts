@@ -105,19 +105,13 @@ describe('listas controladas', () => {
 describe('parâmetros', () => {
   it('lista as chaves conhecidas com descrição e valor', async () => {
     const r = await chamar('GET', '/admin/parametros');
-    expect(r.json).toEqual(
-      expect.arrayContaining([expect.objectContaining({ chave: 'alertas_dias', valor: '30,15,5' })]),
-    );
-    expect(r.json).toHaveLength(9); // Etapa 11: + vínculo, técnico, revisão padrão, página inicial e 2 avisos
+    const chaves = r.json.map((p: { chave: string }) => p.chave);
+    for (const removida of ['alertas_dias', 'revisao_padrao', 'notificar_revisao', 'notificar_fila']) expect(chaves).not.toContain(removida);
+    expect(chaves).toEqual(expect.arrayContaining(['produto_nome', 'exigir_lgpd_na_submissao', 'pagina_inicial']));
   });
 
-  it('normaliza alertas_dias (sem repetição, do maior para o menor) e audita', async () => {
-    const r = await chamar('PUT', '/admin/parametros/alertas_dias', { valor: '5, 60,15,5' });
-    expect(r.json.valor).toBe('60,15,5');
-    expect(db.sql.prepare("SELECT valor FROM config_parametro WHERE chave = 'alertas_dias'").get()).toEqual({ valor: '60,15,5' });
-    const aud = db.sql.prepare("SELECT acao, antes, depois FROM auditoria WHERE tipo_ativo = 'CONFIG_PARAMETRO'").get() as Record<string, string>;
-    expect(aud.acao).toBe('ALTERACAO');
-    expect(JSON.parse(aud.antes).valor).toBe('30,15,5');
+  it('alertas_dias foi removido: 404', async () => {
+    expect((await chamar('PUT', '/admin/parametros/alertas_dias', { valor: '30' })).status).toBe(404);
   });
 
   it('liga e desliga a exigência de LGPD na submissão', async () => {
@@ -126,10 +120,6 @@ describe('parâmetros', () => {
   });
 
   it.each([
-    ['alertas_dias', 'trinta'],
-    ['alertas_dias', '0'],
-    ['alertas_dias', '400'],
-    ['alertas_dias', '1,2,3,4,5,6'],
     ['exigir_lgpd_na_submissao', 'sim'],
     ['produto_nome', ''],
   ])('recusa %s = %j', async (chave, valor) => {

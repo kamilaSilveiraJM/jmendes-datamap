@@ -96,57 +96,13 @@ const PAGINAS: [string, string][] = [
   ['mapa', 'Mapa de informações'],
   ['fontes', 'Fontes de dados'],
 ];
-const PERIODICIDADE: [string, string][] = [
-  ['TRIMESTRAL', 'Trimestral'],
-  ['SEMESTRAL', 'Semestral'],
-  ['ANUAL', 'Anual'],
-];
 
 export function ConfigGeral() {
   return (
     <>
       <FormParametros titulo="Identificação do catálogo" campos={[{ chave: 'produto_nome', rotulo: 'Nome do produto', tipo: 'texto', max: 60, padrao: 'J. Mendes DataMap' }]} />
-      <FormParametros
-        titulo="Padrões de cadastro"
-        antes={
-          <p className="ajuda largo">
-            Status inicial: <strong>Rascunho</strong> (fixo). As exigências abaixo são conferidas quando o Curador submete o item para aprovação, não no rascunho.
-          </p>
-        }
-        campos={[
-          { chave: 'exigir_lgpd_na_submissao', rotulo: 'Exigir classificação LGPD (dados)', tipo: 'sim' },
-          { chave: 'exigir_vinculo_na_submissao', rotulo: 'Exigir ao menos 1 vínculo (informação com dado; dado com fonte)', tipo: 'sim' },
-          { chave: 'exigir_tecnico_na_submissao', rotulo: 'Exigir Responsável técnico', tipo: 'sim', ajuda: 'Sistemas sempre exigem.' },
-        ]}
-      />
-      <FormParametros
-        titulo="Revisão e validação"
-        campos={[
-          {
-            chave: 'revisao_padrao',
-            rotulo: 'Periodicidade padrão de revisão',
-            tipo: 'opcoes',
-            opcoes: PERIODICIDADE,
-            ajuda: 'Usada quando o item não define a sua. A próxima revisão é calculada a cada publicação ou confirmação.',
-          },
-          { chave: 'alertas_dias', rotulo: 'Lembrete (dias antes do vencimento)', tipo: 'texto', max: 40, padrao: '30,15,5', ajuda: 'Separados por vírgula. O sino avisa a partir do maior valor.' },
-        ]}
-      />
       <FormParametros titulo="Preferências de visualização" campos={[{ chave: 'pagina_inicial', rotulo: 'Página inicial (para todos os usuários)', tipo: 'opcoes', opcoes: PAGINAS }]} />
     </>
-  );
-}
-
-export function ConfigNotificacoes() {
-  return (
-    <FormParametros
-      titulo="Avisos no sino do topo"
-      antes={<p className="ajuda largo">Os avisos aparecem só dentro do DataMap. Envio por e-mail ou Teams depende de definição com TI e LGPD (AV-14).</p>}
-      campos={[
-        { chave: 'notificar_revisao', rotulo: 'Revisões a vencer e vencidas (para o Dono e o Curador do item)', tipo: 'sim' },
-        { chave: 'notificar_fila', rotulo: 'Itens aguardando aprovação (Dono) e devolvidos para ajuste (Curador)', tipo: 'sim' },
-      ]}
-    />
   );
 }
 

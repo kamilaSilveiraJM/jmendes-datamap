@@ -13,7 +13,6 @@ const CLASSIFICACAO = [
   ['categoria', 'categoria_sistema', 'Categoria'],
   ['criticidade', 'criticidade', 'Criticidade'],
   ['ciclo_vida', 'ciclo_vida', 'Ciclo de vida'],
-  ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 

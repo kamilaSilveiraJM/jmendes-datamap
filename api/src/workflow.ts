@@ -1,19 +1,13 @@
 import { Hono } from 'hono';
-import { lerParametros } from './config';
-import { pendenciasDado } from './dados';
-import { pendenciasIndicador } from './indicadores';
-import { pendenciasPlanilha } from './planilhas';
-import { pendenciasDashboard } from './dashboards';
-import { pendenciasSistema } from './sistemas';
 import { temPerfil } from './auth';
 import { PERFIS_ESCRITA } from './indicadores';
 import type { AppEnv, Usuario } from './tipos';
-import { filtroAuditoria, vizinhosParaSnapshot } from './vinculos';
-import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, tratarErro } from './validacao';
+import { filtroAuditoria } from './vinculos';
+import { auditar, conflito, naoEncontrado, negado, tratarErro } from './validacao';
 
 /**
- * ATENÇÃO (18/12/2026): o fluxo de aprovação (rascunho → submetido → aprovado) foi retirado. Todo registro nasce Ativo e
- * quem edita pode Inativar/Reativar (rotas `inativar` e `reativar`). Restam a revisão periódica, o histórico e a auditoria.
+ * ATENÇÃO (18/12/2026): o fluxo de aprovação (rascunho → submetido → aprovado) e a revisão periódica foram retirados. Todo registro nasce Ativo e
+ * quem edita pode Inativar/Reativar (rotas `inativar` e `reativar`). Restam o histórico e a auditoria; a recertificação passou a ser um relatório em Configurações (recertificacao.ts).
  * Histórico da regra anterior (#26, RF-WKF-001; ADR 008), mantido abaixo só como referência dos eventos já gravados:
  * Regras decididas pela responsável pelo produto (04/12/2026):
  * - Curador e Dono são os responsáveis atribuídos ao próprio item (#25); Admin também pode agir.
@@ -32,87 +26,12 @@ import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, 
 
 const TIPOS = { indicador: 'INDICADOR', dado: 'DADO', sistema: 'SISTEMA', planilha: 'PLANILHA', dashboard: 'RELATORIO' } as const;
 type Tipo = (typeof TIPOS)[keyof typeof TIPOS];
-type Item = { id: string; nome: string; status: string; revisao: number; ativo: number } & Record<string, unknown>;
-
-const PENDENCIAS: Record<Tipo, (db: D1Database, id: string) => Promise<string[]>> = {
-  INDICADOR: pendenciasIndicador,
-  DADO: pendenciasDado,
-  SISTEMA: pendenciasSistema,
-  PLANILHA: pendenciasPlanilha,
-  RELATORIO: pendenciasDashboard,
-};
-
-/** Ações do item. A aprovação por etapas foi retirada em 18/12/2026: todo registro nasce Ativo (stored PUBLICADO); só resta a revisão periódica. */
-const ACOES = {
-  // Revisão periódica sem mudança (Etapa 11): o Dono confirma que o item segue válido e a próxima revisão é recalculada.
-  'confirmar-revisao': { de: ['PUBLICADO'], papeis: ['DONO'], para: 'PUBLICADO', auditoria: 'ALTERACAO' },
-} as const;
-
-/** Próxima revisão: hoje + periodicidade do item (ou a padrão de Configurações). */
-const PROXIMA_REVISAO =
-  "date('now', CASE COALESCE(freq_recertificacao, ?) WHEN 'TRIMESTRAL' THEN '+3 months' WHEN 'SEMESTRAL' THEN '+6 months' ELSE '+12 months' END)";
-type Acao = keyof typeof ACOES;
-
-/** Fila do usuário: itens aguardando sua aprovação (Dono) ou devolvidos para ajuste (Curador). Admin vê todos. */
-export async function filaDoUsuario(db: D1Database, u: Usuario, limite = 500) {
-  const admin = eAdmin(u);
-  const responsavel = (tipo: Tipo, papel: string) =>
-    admin ? '1' : tipo === 'INDICADOR' ? perfilNaAreaSql(`'${papel}'`) : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel = '${papel}')`;
-  const partes = Object.values(TIPOS).map(
-    (tipo) => `
-    SELECT '${tipo}' AS tipo_ativo, t.id, t.nome, a.nome AS area_nome, t.status, t.atualizado_em
-    FROM ${tipo.toLowerCase()} t LEFT JOIN area a ON a.id = t.area_id
-    WHERE t.ativo = 1 AND (
-      (t.status IN ('SUBMETIDO','EM_REVISAO') AND ${responsavel(tipo, 'DONO')})
-      OR (t.status = 'DEVOLVIDO' AND ${responsavel(tipo, 'CURADOR')})
-    )`,
-  );
-  const st = db.prepare(`${partes.join(' UNION ALL ')} ORDER BY atualizado_em LIMIT ${limite}`);
-  const { results } = await (admin ? st : st.bind(u.id)).all<{ tipo_ativo: string; id: string; nome: string; area_nome: string | null; status: string }>();
-  return results;
-}
-
-/**
- * Avisos do sino (Etapa 11), conforme Configurações > Notificações:
- * fila de aprovação/devolução e revisões periódicas vencidas ou a vencer em até N dias (só para o Dono e o Curador do item).
- */
-export async function notificacoesDoUsuario(db: D1Database, u: Usuario) {
-  const cfg = await lerParametros(db);
-  const fila = cfg.notificar_fila ? (await filaDoUsuario(db, u, 50)).map((f) => ({ motivo: f.status === 'DEVOLVIDO' ? 'DEVOLVIDO' : 'APROVACAO', ...f })) : [];
-  let revisoes: { motivo: string; tipo_ativo: string; id: string; nome: string; proxima_revisao: string }[] = [];
-  if (cfg.notificar_revisao) {
-    const partes = Object.values(TIPOS).map(
-      (tipo) => `
-      SELECT CASE WHEN t.proxima_revisao < date('now') THEN 'REVISAO_VENCIDA' ELSE 'REVISAO_A_VENCER' END AS motivo,
-             '${tipo}' AS tipo_ativo, t.id, t.nome, t.proxima_revisao
-      FROM ${tipo.toLowerCase()} t
-      WHERE t.ativo = 1 AND t.status = 'PUBLICADO' AND t.proxima_revisao IS NOT NULL AND t.proxima_revisao <= date('now', ?2)
-        AND ${tipo === 'INDICADOR' ? perfilNaAreaSql("'DONO','CURADOR'") : `EXISTS (SELECT 1 FROM ativo_responsavel r WHERE r.tipo_ativo = '${tipo}' AND r.ativo_id = t.id AND r.pessoa_id = ?1 AND r.papel IN ('DONO','CURADOR'))`}`,
-    );
-    revisoes = (
-      await db
-        .prepare(`${partes.join(' UNION ALL ')} ORDER BY proxima_revisao LIMIT 50`)
-        .bind(u.id, `+${cfg.lembrete_dias} days`)
-        .all<(typeof revisoes)[number]>()
-    ).results;
-  }
-  return { total: fila.length + revisoes.length, lembrete_dias: cfg.lembrete_dias, itens: [...revisoes, ...fila] };
-}
-
-const eAdmin = (u: Usuario) => u.perfis.some((p) => p.perfil === 'ADMIN');
 
 function lerTipo(v: string): Tipo {
   const t = TIPOS[v as keyof typeof TIPOS];
   if (!t) throw naoEncontrado();
   return t;
 }
-
-/**
- * Informação (desde 14/12/2026) não tem responsáveis próprios: o papel vem do perfil da pessoa na área da informação
- * (Dono aprova, Curador submete e recebe devolvidas). Perfil sem área vale para todas. `t` é a informação; ?1 a pessoa.
- */
-const perfilNaAreaSql = (perfis: string) =>
-  `EXISTS (SELECT 1 FROM pessoa_perfil pp WHERE pp.pessoa_id = ?1 AND pp.perfil IN (${perfis}) AND (pp.area_id IS NULL OR pp.area_id = t.area_id))`;
 
 /** A pessoa tem algum dos papéis no item (sem lista: qualquer papel). Na informação, pelo perfil na área. */
 async function temPapel(db: D1Database, tipo: Tipo, id: string, pessoaId: string, papeis: readonly string[] = []) {
@@ -153,40 +72,9 @@ export function mudancas(antes: unknown, depois: unknown) {
     .map((campo) => ({ campo, antes: a[campo] ?? null, depois: d[campo] ?? null }));
 }
 
-/** Snapshot do item publicado com seus vínculos (RN-WKF-003). */
-async function snapshot(db: D1Database, tipo: Tipo, item: Item) {
-  const todos = (sql: string) => db.prepare(sql).bind(item.id).all().then((r) => r.results);
-  const responsaveis = await db
-    .prepare('SELECT pessoa_id, equipe_id, papel FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? ORDER BY papel, pessoa_id, equipe_id')
-    .bind(tipo, item.id)
-    .all()
-    .then((r) => r.results);
-  const extra =
-    tipo === 'INDICADOR'
-      ? {
-          dados: await todos('SELECT dado_id FROM indicador_dado WHERE indicador_id = ? ORDER BY dado_id'),
-          consumidores: await todos('SELECT area_id, equipe_id, tipo_consumo, frequencia, finalidade, forma_consumo FROM indicador_consumidor WHERE indicador_id = ? ORDER BY area_id, equipe_id'),
-        }
-      : tipo === 'DADO'
-        ? {
-            indicadores: await todos('SELECT indicador_id FROM indicador_dado WHERE dado_id = ? ORDER BY indicador_id'),
-            sistemas: await todos('SELECT sistema_id, papel, fonte_oficial FROM dado_sistema WHERE dado_id = ? ORDER BY sistema_id, papel'),
-          }
-        : tipo === 'SISTEMA'
-          ? { dados: await todos('SELECT dado_id, papel, fonte_oficial FROM dado_sistema WHERE sistema_id = ? ORDER BY dado_id, papel') }
-          : {};
-  // Vínculos simples com planilhas (#23): na planilha, dados/indicadores/sistemas; nos demais, planilhas.
-  const simples = await vizinhosParaSnapshot(db, tipo, item.id);
-  return { item: { ...item, status: 'PUBLICADO' }, responsaveis, ...extra, ...simples };
-}
-
 export function rotasWorkflow() {
   const r = new Hono<AppEnv>();
   r.onError(tratarErro);
-
-  // Fila do usuário: itens aguardando sua aprovação (Dono) ou devolvidos para ajuste (Curador). Admin vê todos.
-  r.get('/fila', async (c) => c.json(await filaDoUsuario(c.env.DB, c.get('usuario'))));
-  r.get('/notificacoes', async (c) => c.json(await notificacoesDoUsuario(c.env.DB, c.get('usuario'))));
 
   r.get('/:tipo/:id/historico', async (c) => {
     const db = c.env.DB;
@@ -281,50 +169,6 @@ export function rotasWorkflow() {
       return c.json({ id: item.id, tipo_ativo: tipo, ativo });
     });
   }
-
-  r.post('/:tipo/:id/:acao', async (c) => {
-    const db = c.env.DB;
-    const u = c.get('usuario');
-    const tipo = lerTipo(c.req.param('tipo'));
-    const acao = c.req.param('acao') as Acao;
-    const regra = Object.hasOwn(ACOES, acao) ? ACOES[acao] : undefined;
-    if (!regra) throw naoEncontrado();
-    const tabela = tipo.toLowerCase();
-    const item = await db.prepare(`SELECT * FROM ${tabela} WHERE id = ?`).bind(c.req.param('id')).first<Item>();
-    if (!item) throw naoEncontrado();
-    if (!item.ativo) throw conflito('ativo_inativo');
-    if (!eAdmin(u) && !(await temPapel(db, tipo, item.id, u.id, regra.papeis))) throw negado();
-    if (!(regra.de as readonly string[]).includes(item.status)) throw conflito('transicao_invalida');
-
-    const b = c.req.header('content-type')?.includes('json') ? await corpo(c.req.raw).catch(() => ({})) : {};
-    const comentario = texto((b as Record<string, unknown>).comentario, 'comentario', { max: 2000 });
-
-    const evento = (de: string, para: string, coment: string | null) =>
-      db
-        .prepare('INSERT INTO workflow_evento (id, tipo_ativo, ativo_id, revisao, de_status, para_status, pessoa_id, comentario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-        .bind(crypto.randomUUID(), tipo, item.id, item.revisao, de, para, u.id, coment);
-    const padrao = (await lerParametros(db)).revisao_padrao;
-    if (acao === 'confirmar-revisao') {
-      await db.batch([
-        evento('PUBLICADO', 'PUBLICADO', comentario ?? 'Revisão periódica confirmada sem alterações.'),
-        db
-          .prepare(
-            `UPDATE ${tabela} SET ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), proxima_revisao = ${PROXIMA_REVISAO}, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
-          )
-          .bind(padrao, u.id, item.id),
-        db
-          .prepare(
-            `INSERT INTO recertificacao (id, tipo_ativo, ativo_id, realizada_em, proxima_em, responsavel_id, resultado)
-             SELECT ?, ?, id, strftime('%Y-%m-%dT%H:%M:%fZ','now'), ${PROXIMA_REVISAO}, ?, 'CONFIRMADO' FROM ${tabela} WHERE id = ?`,
-          )
-          .bind(crypto.randomUUID(), tipo, padrao, u.id, item.id),
-        auditar(db, u.id, 'ALTERACAO', tipo, item.id, { proxima_revisao: item.proxima_revisao ?? null }, { revisao_confirmada: true, comentario }),
-      ]);
-      const novo = await db.prepare(`SELECT proxima_revisao FROM ${tabela} WHERE id = ?`).bind(item.id).first<{ proxima_revisao: string }>();
-      return c.json({ id: item.id, tipo_ativo: tipo, status: 'PUBLICADO', revisao: item.revisao, proxima_revisao: novo?.proxima_revisao ?? null });
-    }
-    throw naoEncontrado();
-  });
 
   return r;
 }
