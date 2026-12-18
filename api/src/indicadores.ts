@@ -19,7 +19,6 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  */
 
 export const PERFIS_ESCRITA: readonly Perfil[] = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 type Indicador = {
@@ -151,10 +150,10 @@ export const inclusaoIndicador = {
   comandos: (db: D1Database, autor: string, id: string, { consumidores_areas = [], ...campos }: Campos) => [
     db
       .prepare(
-        'INSERT INTO indicador (id, nome, area_id, descricao, formula, categoria, classificacao, criticidade, frequencia, freq_recertificacao, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        "INSERT INTO indicador (id, nome, area_id, descricao, formula, categoria, classificacao, criticidade, frequencia, freq_recertificacao, status, criado_por, atualizado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PUBLICADO', ?, ?)",
       )
       .bind(id, campos.nome, campos.area_id, campos.descricao, campos.formula, campos.categoria, campos.classificacao, campos.criticidade, campos.frequencia, campos.freq_recertificacao, autor, autor),
-    auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    auditar(db, autor, 'INCLUSAO', 'INDICADOR', id, null, { id, ...campos, status: 'PUBLICADO' }),
     ...consumidores_areas.flatMap((a) => [
       db.prepare('INSERT INTO indicador_consumidor (indicador_id, area_id) VALUES (?, ?)').bind(id, a),
       auditar(db, autor, 'INCLUSAO', 'INDICADOR_CONSUMIDOR', id, null, { indicador_id: id, area_id: a }),
@@ -248,10 +247,10 @@ export function rotasIndicadores() {
     const b = await corpo(c.req.raw);
     const campos = await lerCampos(db, b);
     if (!podeEscrever(usuario, campos.area_id)) return c.json({ erro: 'acesso_negado' }, 403);
-    if (!EDITAVEL.includes(antes.status)) throw conflito('indicador_em_fluxo');
     await nomeLivre(db, campos.area_id, campos.nome, antes.id);
     const consumidores = await lerAreasConsumidoras(db, b.consumidores_areas);
-    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    if (!antes.ativo) throw conflito('registro_inativo');
+    const ativo = antes.ativo;
     await db.batch([
       db
         .prepare(
@@ -269,7 +268,7 @@ export function rotasIndicadores() {
     const ind = await db.prepare('SELECT * FROM indicador WHERE id = ?').bind(id).first<Indicador>();
     if (!ind) throw naoEncontrado();
     if (!podeEscrever(usuario, ind.area_id)) throw negado();
-    if (!EDITAVEL.includes(ind.status)) throw conflito('indicador_em_fluxo');
+    if (!ind.ativo) throw conflito('registro_inativo');
     return ind;
   }
 

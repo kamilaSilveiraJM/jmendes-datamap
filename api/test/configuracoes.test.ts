@@ -12,10 +12,6 @@ const atribuir = async (tipo: string, id: string, oid: string, papel: string) =>
 const agir = (tipo: string, id: string, acao: string, oid: string, corpo?: unknown) => amb.chamar('POST', `/workflow/${tipo}/${id}/${acao}`, corpo, oid);
 const param = (chave: string, valor: unknown) => amb.chamar('PUT', `/admin/parametros/${chave}`, { valor });
 const linha = (sql: string, ...p: unknown[]) => amb.db.sql.prepare(sql).get(...p) as Record<string, unknown>;
-const publicarDado = async () => {
-  expect((await agir('dado', dado, 'submeter', 'curadora')).status).toBe(200);
-  expect((await agir('dado', dado, 'aprovar', 'dona')).status).toBe(200);
-};
 
 beforeEach(async () => {
   amb = await criarAmbiente();
@@ -45,31 +41,10 @@ describe('Configurações (Etapa 11)', () => {
     expect((await amb.chamar('PUT', '/admin/parametros/pagina_inicial', { valor: 'fontes' }, 'dona')).status).toBe(403);
   });
 
-  it('exigências na submissão seguem os parâmetros (vínculo e Responsável técnico)', async () => {
-    let r = await agir('indicador', ind, 'submeter', 'curadora');
-    expect(r.status).toBe(409);
-    expect(r.json.pendencias).toContain('dados');
-    await param('exigir_vinculo_na_submissao', '0');
-    await param('exigir_tecnico_na_submissao', '1');
-    // Responsável técnico vale para itens com responsáveis (o dado); a informação não tem mais (14/12/2026).
-    r = await agir('dado', dado, 'submeter', 'curadora');
-    expect(r.json.pendencias).toEqual(['tecnico']);
-    await atribuir('DADO', dado, 'outra-dona', 'TECNICO');
-    expect((await agir('dado', dado, 'submeter', 'curadora')).status).toBe(200);
-    expect((await agir('indicador', ind, 'submeter', 'curadora')).status).toBe(200);
-  });
-
-  it('dado sem fonte não é submetido enquanto o vínculo for exigido', async () => {
-    amb.db.sql.prepare('DELETE FROM dado_sistema WHERE dado_id = ?').run(dado);
-    const r = await agir('dado', dado, 'submeter', 'curadora');
-    expect(r.json.pendencias).toContain('fonte');
-  });
-
-  it('publicação calcula a próxima revisão pela periodicidade padrão; confirmação recalcula', async () => {
+  it('confirmação de revisão recalcula a próxima pela periodicidade padrão; a do item prevalece', async () => {
     await param('revisao_padrao', 'SEMESTRAL');
-    await publicarDado();
-    const esperado = linha("SELECT date('now', '+6 months') AS d").d;
-    expect(linha('SELECT proxima_revisao FROM dado WHERE id = ?', dado).proxima_revisao).toBe(esperado);
+    amb.db.sql.prepare("UPDATE dado SET proxima_revisao = date('now', '-1 day') WHERE id = ?").run(dado);
+    expect((await agir('dado', dado, 'confirmar-revisao', 'dona')).json.proxima_revisao).toBe(linha("SELECT date('now', '+6 months') AS d").d);
 
     // Item com periodicidade própria prevalece sobre a padrão.
     amb.db.sql.prepare("UPDATE dado SET freq_recertificacao = 'TRIMESTRAL', proxima_revisao = date('now', '-1 day') WHERE id = ?").run(dado);
@@ -78,14 +53,15 @@ describe('Configurações (Etapa 11)', () => {
     expect(r.status, JSON.stringify(r.json)).toBe(200);
     expect(r.json).toMatchObject({ status: 'PUBLICADO', proxima_revisao: linha("SELECT date('now', '+3 months') AS d").d });
     expect(linha("SELECT resultado FROM recertificacao WHERE ativo_id = ? AND tipo_ativo = 'DADO'", dado).resultado).toBe('CONFIRMADO');
-    expect((await agir('indicador', ind, 'confirmar-revisao', 'dona')).status).toBe(409); // só publicado
+    // Inativo não confirma revisão.
+    expect((await agir('dado', dado, 'inativar', 'curadora')).status).toBe(200);
+    expect((await agir('dado', dado, 'confirmar-revisao', 'dona')).status).toBe(409);
   });
 
-  it('sino: fila para o Dono e revisões vencidas só para Dono e Curador do item', async () => {
-    await agir('dado', dado, 'submeter', 'curadora');
+  it('sino: sem fila de aprovação; revisões vencidas só para Dono e Curador do item', async () => {
     let n = (await amb.chamar('GET', '/workflow/notificacoes', undefined, 'dona')).json;
-    expect(n.itens).toEqual([expect.objectContaining({ motivo: 'APROVACAO', id: dado })]);
-    await agir('dado', dado, 'aprovar', 'dona');
+    expect(n.itens).toEqual([]);
+    expect((await amb.chamar('GET', '/workflow/fila', undefined, 'dona')).json).toEqual([]);
     amb.db.sql.prepare("UPDATE dado SET proxima_revisao = date('now', '-2 days') WHERE id = ?").run(dado);
     for (const oid of ['dona', 'curadora']) {
       n = (await amb.chamar('GET', '/workflow/notificacoes', undefined, oid)).json;
@@ -106,7 +82,6 @@ describe('Configurações (Etapa 11)', () => {
   });
 
   it('Visão geral aponta revisões vencidas', async () => {
-    await publicarDado();
     amb.db.sql.prepare("UPDATE dado SET proxima_revisao = date('now', '-1 day') WHERE id = ?").run(dado);
     const v = (await amb.chamar('GET', '/visao-geral', undefined, 'leitor')).json;
     expect(v.atencao.revisoes_vencidas).toEqual({ total: 1, nomes: ['Desligamentos'] });

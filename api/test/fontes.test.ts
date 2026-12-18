@@ -87,8 +87,9 @@ describe('vínculos da fonte e módulos do sistema (Etapa 8)', () => {
     expect((await amb.chamar('DELETE', `/sistemas/s2/modulos/${m.json.id}`)).status).toBe(204);
   });
 
-  it('não altera módulos de sistema em fluxo e responde 404 para fonte inexistente', async () => {
-    expect((await amb.chamar('POST', '/sistemas/s1/modulos', { nome: 'Cálculo' })).status).toBe(409);
+  it('módulos de sistema se alteram sem trava de status; negado a quem não edita; 404 para fonte inexistente', async () => {
+    expect((await amb.chamar('POST', '/sistemas/s1/modulos', { nome: 'Cálculo' })).status).toBe(201);
+    expect((await amb.chamar('POST', '/sistemas/s1/modulos', { nome: 'Outro' }, 'leitor')).status).toBe(403);
     expect((await amb.chamar('GET', '/fontes/PLANILHA/nao-existe/vinculos')).status).toBe(404);
     expect((await amb.chamar('GET', '/fontes/PLANILHA/pl1/vinculos')).json).toMatchObject({ dados: [], informacoes: [{ nome: 'Férias vencidas' }] });
   });

@@ -13,12 +13,12 @@ const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Data de admissã
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/dados', corpo, oid);
 
 describe('dados: cadastro (RF-DAD-001)', () => {
-  it('cria como RASCUNHO com classificação e auditoria', async () => {
+  it('cria como PUBLICADO (Ativo) com classificação e auditoria', async () => {
     const r = await criar(
       novo({ criticidade: 'ALTA', lgpd: 'PESSOAL', frequencia_atualizacao: 'DIARIA' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'RASCUNHO', lgpd: 'PESSOAL', ativo: 1 });
+    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'PUBLICADO', lgpd: 'PESSOAL', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'DADO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -56,20 +56,28 @@ describe('dados: permissões', () => {
 });
 
 describe('dados: edição, consulta e pendências', () => {
-  it('edita, inativa e audita antes/depois (inativar conta como exclusão, #27)', async () => {
+  it('edita, inativa (rota inativar) e audita antes/depois (inativar conta como exclusão, #27)', async () => {
     const { json } = await criar();
-    const r = await amb.chamar('PUT', `/dados/${json.id}`, novo({ nome: 'Admissão', lgpd: 'PESSOAL', ativo: false }));
-    expect(r.json).toMatchObject({ nome: 'Admissão', lgpd: 'PESSOAL', ativo: 0 });
-    const aud = amb.db.sql.prepare("SELECT antes FROM auditoria WHERE acao = 'EXCLUSAO'").get() as Record<string, string>;
-    expect(JSON.parse(aud.antes).nome).toBe('Data de admissão');
+    const r = await amb.chamar('PUT', `/dados/${json.id}`, novo({ nome: 'Admissão', lgpd: 'PESSOAL' }));
+    expect(r.json).toMatchObject({ nome: 'Admissão', lgpd: 'PESSOAL', ativo: 1 });
+    const alt = amb.db.sql.prepare("SELECT antes FROM auditoria WHERE tipo_ativo = 'DADO' AND acao = 'ALTERACAO'").get() as Record<string, string>;
+    expect(JSON.parse(alt.antes).nome).toBe('Data de admissão');
+    expect((await amb.chamar('POST', `/workflow/dado/${json.id}/inativar`)).status).toBe(200);
+    const aud = amb.db.sql.prepare("SELECT antes, depois FROM auditoria WHERE acao = 'EXCLUSAO'").get() as Record<string, string>;
+    expect([JSON.parse(aud.antes), JSON.parse(aud.depois)]).toEqual([{ ativo: 1 }, { ativo: 0 }]);
     expect((await amb.chamar('GET', '/dados')).json).toHaveLength(0);
     expect((await amb.chamar('GET', '/dados?ativo=todos')).json).toHaveLength(1);
   });
 
-  it('não edita dado em fluxo ou publicado', async () => {
+  it('não edita dado inativo (409 registro_inativo) e o PUT ignora o campo ativo', async () => {
     const { json } = await criar();
-    amb.db.sql.exec(`UPDATE dado SET status = 'SUBMETIDO' WHERE id = '${json.id}'`);
-    expect((await amb.chamar('PUT', `/dados/${json.id}`, novo())).status).toBe(409);
+    expect((await amb.chamar('PUT', `/dados/${json.id}`, novo({ ativo: false }))).json.ativo).toBe(1);
+    await amb.chamar('POST', `/workflow/dado/${json.id}/inativar`);
+    const r = await amb.chamar('PUT', `/dados/${json.id}`, novo());
+    expect(r.status).toBe(409);
+    expect(r.json.erro).toBe('registro_inativo');
+    await amb.chamar('POST', `/workflow/dado/${json.id}/reativar`);
+    expect((await amb.chamar('PUT', `/dados/${json.id}`, novo())).status).toBe(200);
   });
 
   it('busca por texto e filtra por área, criticidade e LGPD', async () => {

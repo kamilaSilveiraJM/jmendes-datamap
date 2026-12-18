@@ -4,8 +4,8 @@ import { STATUS_FLUXO, SeloStatus } from './Status';
 import { CAMPOS } from './Pesquisa';
 
 /**
- * Workflow de aprovação (#26) e revisões/auditoria (#27): a API decide quem pode cada ação;
- * a tela mostra as ações cabíveis pela situação.
+ * Histórico, revisão periódica e auditoria (#27). A aprovação por etapas foi retirada em 18/12/2026:
+ * todo registro nasce Ativo. A API decide quem pode cada ação.
  */
 
 type Tipo = 'INDICADOR' | 'DADO' | 'SISTEMA' | 'PLANILHA' | 'RELATORIO';
@@ -73,16 +73,10 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
     }
   };
 
-  const emAnalise = status === 'SUBMETIDO' || status === 'EM_REVISAO';
-  const editavel = status === 'RASCUNHO' || status === 'DEVOLVIDO';
-  const publicado = status === 'PUBLICADO';
-
   return (
-    <section className="painel gerenciar" aria-label={`Fluxo de aprovação de ${nome}`}>
+    <section className="painel gerenciar" aria-label={`Histórico de ${nome}`}>
       <div className="titulo-painel">
-        <h2>
-          Fluxo de aprovação: {nome} ({STATUS_FLUXO[status] ?? status})
-        </h2>
+        <h2>Histórico e auditoria: {nome}</h2>
         {fechar && (
           <button type="button" className="neutro" onClick={fechar}>
             Fechar
@@ -94,56 +88,28 @@ export function FluxoAtivo({ tipo, id, nome, status, aoMudar, fechar }: { tipo: 
           {aviso.texto}
         </p>
       )}
-      <ul className="vinculos">
-        {historico.length === 0 && <li>Ainda não entrou no fluxo.</li>}
-        {historico.map((h) => (
-          <li key={`${h.em}-${h.para_status}`}>
-            <span>
-              Rev. {h.revisao}: <strong>{STATUS_FLUXO[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
-              {h.comentario ? `: ${h.comentario}` : ''}
-            </span>
-          </li>
-        ))}
-      </ul>
-      {(editavel || emAnalise || publicado) && (
+      {historico.length > 0 && (
+        <ul className="vinculos">
+          {historico.map((h) => (
+            <li key={`${h.em}-${h.para_status}`}>
+              <span>
+                Rev. {h.revisao}: <strong>{STATUS_FLUXO[h.para_status] ?? h.para_status}</strong> — {h.pessoa_nome}, {new Date(h.em).toLocaleString('pt-BR')}
+                {h.comentario ? `: ${h.comentario}` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {status === 'PUBLICADO' && (
         <div className="formulario">
-          {(emAnalise || publicado) && (
-            <label className="largo">
-              Comentário {emAnalise ? '(obrigatório para devolver)' : '(opcional: motivo da nova revisão ou observação da confirmação)'}
-              <textarea maxLength={2000} rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
-            </label>
-          )}
+          <label className="largo">
+            Comentário (opcional)
+            <textarea maxLength={2000} rows={2} value={comentario} onChange={(e) => setComentario(e.target.value)} />
+          </label>
           <div className="acoes">
-            {editavel && (
-              <button type="button" onClick={() => agir('submeter', 'Submetido para aprovação do Dono.')}>
-                Submeter
-              </button>
-            )}
-            {status === 'SUBMETIDO' && (
-              <button type="button" className="neutro" onClick={() => agir('iniciar-revisao', 'Revisão iniciada.')}>
-                Iniciar revisão
-              </button>
-            )}
-            {emAnalise && (
-              <>
-                <button type="button" onClick={() => agir('aprovar', 'Aprovado e publicado.')}>
-                  Aprovar e publicar
-                </button>
-                <button type="button" className="neutro" onClick={() => agir('devolver', 'Devolvido ao Curador.')}>
-                  Devolver
-                </button>
-              </>
-            )}
-            {publicado && (
-              <>
-                <button type="button" onClick={() => agir('confirmar-revisao', 'Revisão periódica confirmada; próxima revisão recalculada.')}>
-                  Confirmar revisão sem alterações
-                </button>
-                <button type="button" className="neutro" onClick={() => agir('nova-revisao', 'Nova revisão aberta: o item voltou a Rascunho para edição.')}>
-                  Abrir nova revisão
-                </button>
-              </>
-            )}
+            <button type="button" onClick={() => agir('confirmar-revisao', 'Revisão periódica confirmada; próxima revisão recalculada.')}>
+              Confirmar revisão sem alterações
+            </button>
           </div>
         </div>
       )}

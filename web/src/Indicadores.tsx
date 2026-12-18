@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
-import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
+import { BotaoStatus, GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
@@ -34,7 +34,6 @@ type Indicador = {
 const ESCRITA = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
 export const podeEscrever = (perfis: Perfil[], areaId?: string) =>
   perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
-export const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 
 /** Rótulos de status como a tela mostra (agrupados, ver Status.tsx). O fluxo usa STATUS_FLUXO. */
 export const STATUS: Record<string, string> = Object.fromEntries(Object.entries(GRUPO).map(([k, g]) => [k, ROTULO_GRUPO[g]]));
@@ -49,7 +48,6 @@ const MENSAGEM: Record<string, string> = {
   classificacao_invalido: 'Classificação da informação inválida.',
   frequencia_invalido: 'Frequência inválida.',
   freq_recertificacao_invalido: 'Frequência de recertificação inválida.',
-  indicador_em_fluxo: 'Informação em aprovação ou publicada não pode ser editada diretamente.',
   area_consumidora_invalida: 'Escolha só áreas ativas como consumidoras.',
   consumidores_areas_invalido: 'Lista de áreas consumidoras inválida.',
   dado_invalido: 'Escolha um dado ativo.',
@@ -253,12 +251,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             Fórmula de cálculo
             <textarea maxLength={2000} rows={2} {...campo('formula')} />
           </label>
-          {form.id && (
-            <label className="marcar">
-              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-              Ativo
-            </label>
-          )}
+          {form.id && <BotaoStatus tipo="INDICADOR" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
@@ -314,18 +307,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 ))}
               </select>
             </label>
-            <label>
-              Status
-              <select value={filtro.status} onChange={(e) => setFiltro({ ...filtro, status: e.target.value })}>
-                <option value="">Todos</option>
-                {Object.entries(ROTULO_GRUPO).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="marcar">
+                <label className="marcar">
               <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
               Incluir inativas
             </label>
@@ -413,7 +395,7 @@ const SECOES = [
   ['geral', 'Dados gerais'],
   ['dados', 'Dados vinculados'],
   ['origem', 'Origem'],
-  ['fluxo', 'Fluxo e histórico'],
+  ['fluxo', 'Histórico e auditoria'],
 ] as const;
 
 /**
@@ -484,7 +466,7 @@ function DetalheInformacao({
     );
   }
   if (!item) return <p>Carregando…</p>;
-  const editavel = podeEscrever(perfis, item.area_id) && EDITAVEL.includes(item.status) && Boolean(item.ativo);
+  const editavel = podeEscrever(perfis, item.area_id) && Boolean(item.ativo);
   /** Descrição do item da lista, mostrada ao passar o mouse sobre o valor. */
   const dica = (l: string, codigo: string | null) => (codigo ? opcoes(l).find((o) => o.codigo === codigo)?.descricao ?? undefined : undefined);
   const campos: [string, string, string?][] = [
@@ -520,6 +502,7 @@ function DetalheInformacao({
               Editar informação
             </button>
           )}
+          {podeEscrever(perfis, item.area_id) && <BotaoStatus tipo="INDICADOR" id={item.id} ativo={Boolean(item.ativo)} aoMudar={carregar} />}
         </div>
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da informação">

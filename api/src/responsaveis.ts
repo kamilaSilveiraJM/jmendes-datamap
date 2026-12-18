@@ -52,7 +52,7 @@ async function buscarAtivo(db: D1Database, tipo: string, id: string): Promise<At
 const podeAtribuir = (u: Usuario, a: Ativo) => temPerfil(u, PERFIS_ESCRITA, a.area_id);
 
 /** Pessoa ativa e, para Dono/Curador, com o perfil na área do ativo ou global. */
-async function elegivel(db: D1Database, pessoaId: string, papel: Papel, areaId: string | null): Promise<boolean> {
+export async function elegivel(db: D1Database, pessoaId: string, papel: Papel, areaId: string | null): Promise<boolean> {
   const perfil = PERFIL_DO_PAPEL[papel];
   const sql = perfil
     ? 'SELECT 1 FROM pessoa p JOIN pessoa_perfil pp ON pp.pessoa_id = p.id WHERE p.id = ? AND p.ativo = 1 AND pp.perfil = ? AND (pp.area_id IS NULL OR pp.area_id = ?)'

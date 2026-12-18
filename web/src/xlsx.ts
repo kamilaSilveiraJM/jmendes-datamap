@@ -5,7 +5,8 @@ import { strToU8, unzipSync, zipSync } from 'fflate';
  * Sem biblioteca de planilha (menos dependências; fflate com versão fixa). O arquivo é lido no navegador e não é enviado.
  */
 
-export type Aba = { nome: string; linhas: string[][]; larguras?: number[] };
+/** `listas`: colunas (0, 1, ...) com lista suspensa, cada uma apontando para um intervalo (ex.: Listas!$B$2:$B$14), nas linhas 2 a 501. */
+export type Aba = { nome: string; linhas: string[][]; larguras?: number[]; listas?: { coluna: number; ref: string }[] };
 
 export const LIMITE_BYTES = 5 * 1024 * 1024;
 const LIMITE_DESCOMPACTADO = 40 * 1024 * 1024;
@@ -23,7 +24,7 @@ const esc = (s: string) =>
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
 
-const letra = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : letra(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26)));
+export const letra = (i: number): string => (i < 26 ? String.fromCharCode(65 + i) : letra(Math.floor(i / 26) - 1) + String.fromCharCode(65 + (i % 26)));
 const indice = (ref: string) => [...ref.replace(/\d+$/, '')].reduce((n, c) => n * 26 + c.charCodeAt(0) - 64, 0) - 1;
 
 /** Gera um .xlsx; a primeira linha de cada aba sai em negrito e fixa. */
@@ -64,8 +65,13 @@ export function gerarXlsx(abas: Aba[]): Blob {
             .join('')}</row>`,
       )
       .join('');
+    const validacoes = a.listas?.length
+      ? `<dataValidations count="${a.listas.length}">${a.listas
+          .map((v) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${letra(v.coluna)}2:${letra(v.coluna)}501"><formula1>${esc(v.ref)}</formula1></dataValidation>`)
+          .join('')}</dataValidations>`
+      : '';
     arquivos[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(
-      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${linhas}</sheetData></worksheet>`,
+      `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${linhas}</sheetData>${validacoes}</worksheet>`,
     );
   });
   return new Blob([zipSync(arquivos) as Uint8Array<ArrayBuffer>], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });

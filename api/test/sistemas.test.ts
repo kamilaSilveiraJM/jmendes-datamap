@@ -18,12 +18,12 @@ const atribuir = async (tipo: string, id: string, oid: string, papel: string) =>
 };
 
 describe('sistemas: cadastro (RF-SIS-001)', () => {
-  it('cria como RASCUNHO com todos os campos e auditoria', async () => {
+  it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
     const r = await criar(
       novo({ fabricante: 'Fornecedor X', finalidade: 'Folha de pagamento', categoria: 'HCM', criticidade: 'ALTA', ciclo_vida: 'EM_USO', freq_recertificacao: 'ANUAL' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'TI', status: 'RASCUNHO', categoria: 'HCM', ciclo_vida: 'EM_USO', fabricante: 'Fornecedor X', ativo: 1 });
+    expect(r.json).toMatchObject({ area_nome: 'TI', status: 'PUBLICADO', categoria: 'HCM', ciclo_vida: 'EM_USO', fabricante: 'Fornecedor X', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'SISTEMA'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -65,29 +65,27 @@ describe('sistemas: permissões, edição e pendências', () => {
     expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'Folha', categoria: 'ERP' }))).json.nome).toBe('Folha');
     expect((await amb.chamar('GET', '/sistemas?categoria=ERP')).json).toHaveLength(1);
     expect((await amb.chamar('GET', '/sistemas?q=fol')).json).toHaveLength(1);
-    await amb.chamar('PUT', `/sistemas/${id}`, { ...novo({ nome: 'Folha' }), ativo: false });
+    expect((await amb.chamar('POST', `/workflow/sistema/${id}/inativar`)).status).toBe(200);
+    expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'Folha' }))).json.erro).toBe('registro_inativo');
+    // módulos e vínculos também ficam bloqueados enquanto o registro está inativo
+    const mod = await amb.chamar('POST', `/sistemas/${id}/modulos`, { nome: 'Ponto' });
+    expect([mod.status, mod.json.erro]).toEqual([409, 'registro_inativo']);
     expect((await amb.chamar('GET', '/sistemas')).json).toHaveLength(0);
     expect((await amb.chamar('GET', '/sistemas?ativo=todos')).json).toHaveLength(1);
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'SISTEMA' ORDER BY rowid DESC LIMIT 1").get()).toEqual({ acao: 'EXCLUSAO' });
   });
 
-  it('exige Responsável Técnico para submeter (RN-SIS-001) e segue o workflow até publicar', async () => {
+  it('pendências indicam o Responsável Técnico (RN-SIS-001), mas não bloqueiam edição nem inativação', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'ti');
-    await amb.darPerfil('dona', 'DONO', 'ti');
     await amb.chamar('GET', '/me', undefined, 'tecnico');
     const id = (await criar()).json.id;
     expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual(['tecnico']);
-    await atribuir('SISTEMA', id, 'curadora', 'CURADOR');
-    await atribuir('SISTEMA', id, 'dona', 'DONO');
-    const r = await amb.chamar('POST', `/workflow/sistema/${id}/submeter`, undefined, 'curadora');
-    expect(r.status).toBe(409);
-    expect(r.json.pendencias).toEqual(['tecnico']);
     await atribuir('SISTEMA', id, 'tecnico', 'TECNICO');
-    expect((await amb.chamar('POST', `/workflow/sistema/${id}/submeter`, undefined, 'curadora')).json.status).toBe('SUBMETIDO');
-    expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'X' }))).status).toBe(409);
-    expect((await amb.chamar('POST', `/workflow/sistema/${id}/aprovar`, undefined, 'dona')).json.status).toBe('PUBLICADO');
-    const snap = amb.db.sql.prepare("SELECT snapshot FROM revisao WHERE tipo_ativo = 'SISTEMA'").get() as { snapshot: string };
-    expect(JSON.parse(snap.snapshot)).toMatchObject({ item: { nome: 'Sistema de folha', status: 'PUBLICADO' }, dados: [] });
+    expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual([]);
+    expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'X' }), 'curadora')).status).toBe(200);
+    expect((await amb.chamar('POST', `/workflow/sistema/${id}/submeter`, undefined, 'curadora')).status).toBe(404);
+    expect((await amb.chamar('POST', `/workflow/sistema/${id}/inativar`, undefined, 'leitor')).status).toBe(403);
+    expect((await amb.chamar('POST', `/workflow/sistema/${id}/inativar`, undefined, 'curadora')).status).toBe(200);
   });
 });
 
@@ -121,7 +119,7 @@ describe('dado ↔ sistema (RF-SIS-002)', () => {
     expect((await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'COPIA' })).status).toBe(400);
     await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'ORIGEM' });
     expect((await amb.chamar('POST', `/sistemas/${sis}/dados`, { dado_id: dado, papel: 'ORIGEM' })).status).toBe(409);
-    await amb.chamar('PUT', `/sistemas/${sis2}`, { ...novo({ nome: 'Planejamento' }), ativo: false });
+    await amb.chamar('POST', `/workflow/sistema/${sis2}/inativar`);
     expect((await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis2, papel: 'ORIGEM' })).status).toBe(400);
     expect((await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'DESTINO' }, 'leitor')).status).toBe(403);
   });
@@ -137,7 +135,7 @@ describe('dado ↔ sistema (RF-SIS-002)', () => {
     expect((await amb.chamar('GET', `/sistemas/${sis}/dados`)).json[0].conflito_fonte_oficial).toBe(1);
   });
 
-  it('remove, audita nos dois lados e trava vínculo de item em fluxo', async () => {
+  it('remove e audita nos dois lados', async () => {
     await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'ORIGEM' });
     expect((await amb.chamar('DELETE', `/sistemas/${sis}/dados/${dado}/ORIGEM`)).status).toBe(204);
     expect((await amb.chamar('DELETE', `/sistemas/${sis}/dados/${dado}/ORIGEM`)).status).toBe(404);
@@ -147,8 +145,7 @@ describe('dado ↔ sistema (RF-SIS-002)', () => {
       );
     expect(await acoes('dado', dado)).toEqual(['EXCLUSAO', 'INCLUSAO']);
     expect(await acoes('sistema', sis)).toEqual(['EXCLUSAO', 'INCLUSAO']);
-    amb.db.sql.exec(`UPDATE dado SET status = 'SUBMETIDO' WHERE id = '${dado}'`);
-    expect((await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'ORIGEM' })).status).toBe(409);
-    expect((await amb.chamar('POST', `/sistemas/${sis}/dados`, { dado_id: dado, papel: 'ORIGEM' })).status).toBe(201);
+    // Sem fluxo de aprovação, o vínculo pode ser refeito a qualquer momento.
+    expect((await amb.chamar('POST', `/dados/${dado}/sistemas`, { sistema_id: sis, papel: 'ORIGEM' })).status).toBe(201);
   });
 });

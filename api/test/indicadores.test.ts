@@ -41,10 +41,10 @@ describe('indicadores: permissões', () => {
 });
 
 describe('indicadores: cadastro', () => {
-  it('cria como RASCUNHO com auditoria e dados da área', async () => {
+  it('cria como PUBLICADO (Ativo) com auditoria e dados da área', async () => {
     const r = await criar(novo({ criticidade: 'ALTA', frequencia: 'MENSAL', formula: 'desligamentos / headcount médio' }));
     expect(r.status).toBe(201);
-    expect(r.json).toMatchObject({ nome: 'Turnover', area_nome: 'RH', status: 'RASCUNHO', criticidade: 'ALTA', ativo: 1 });
+    expect(r.json).toMatchObject({ nome: 'Turnover', area_nome: 'RH', status: 'PUBLICADO', criticidade: 'ALTA', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'INDICADOR'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -73,13 +73,15 @@ describe('indicadores: cadastro', () => {
 });
 
 describe('indicadores: edição, inativação e consulta', () => {
-  it('edita, inativa e audita antes/depois (inativar conta como exclusão, #27)', async () => {
+  it('edita, inativa (rota inativar) e audita antes/depois (inativar conta como exclusão, #27)', async () => {
     const { json } = await criar();
     const r = await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'Rotatividade', ativo: false }));
-    expect(r.json).toMatchObject({ nome: 'Rotatividade', ativo: 0 });
+    expect(r.json).toMatchObject({ nome: 'Rotatividade', ativo: 1 }); // o PUT ignora o campo ativo
+    const alt = amb.db.sql.prepare("SELECT antes FROM auditoria WHERE tipo_ativo = 'INDICADOR' AND acao = 'ALTERACAO'").get() as Record<string, string>;
+    expect(JSON.parse(alt.antes).nome).toBe('Turnover');
+    expect((await amb.chamar('POST', `/workflow/indicador/${json.id}/inativar`)).status).toBe(200);
     const aud = amb.db.sql.prepare("SELECT antes, depois FROM auditoria WHERE acao = 'EXCLUSAO'").get() as Record<string, string>;
-    expect(JSON.parse(aud.antes).nome).toBe('Turnover');
-    expect(JSON.parse(aud.depois).ativo).toBe(0);
+    expect([JSON.parse(aud.antes), JSON.parse(aud.depois)]).toEqual([{ ativo: 1 }, { ativo: 0 }]);
     // Inativo some da lista padrão, mas aparece com ?ativo=todos.
     expect((await amb.chamar('GET', '/indicadores')).json).toHaveLength(0);
     expect((await amb.chamar('GET', '/indicadores?ativo=todos')).json).toHaveLength(1);
@@ -91,10 +93,14 @@ describe('indicadores: edição, inativação e consulta', () => {
     expect((await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'a' }))).status).toBe(409);
   });
 
-  it('não edita indicador em fluxo ou publicado', async () => {
+  it('não edita indicador inativo (409 registro_inativo); reativar libera a edição', async () => {
     const { json } = await criar();
-    amb.db.sql.exec(`UPDATE indicador SET status = 'PUBLICADO' WHERE id = '${json.id}'`);
-    expect((await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'X' }))).status).toBe(409);
+    await amb.chamar('POST', `/workflow/indicador/${json.id}/inativar`);
+    const r = await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'X' }));
+    expect(r.status).toBe(409);
+    expect(r.json.erro).toBe('registro_inativo');
+    await amb.chamar('POST', `/workflow/indicador/${json.id}/reativar`);
+    expect((await amb.chamar('PUT', `/indicadores/${json.id}`, novo({ nome: 'X' }))).status).toBe(200);
   });
 
   it('filtra por área e busca por texto (com % tratado como literal)', async () => {

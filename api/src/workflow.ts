@@ -5,12 +5,16 @@ import { pendenciasIndicador } from './indicadores';
 import { pendenciasPlanilha } from './planilhas';
 import { pendenciasDashboard } from './dashboards';
 import { pendenciasSistema } from './sistemas';
+import { temPerfil } from './auth';
+import { PERFIS_ESCRITA } from './indicadores';
 import type { AppEnv, Usuario } from './tipos';
 import { filtroAuditoria, vizinhosParaSnapshot } from './vinculos';
 import { ErroValidacao, auditar, conflito, corpo, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
 /**
- * Workflow de aprovação (#26, RF-WKF-001; AV-07 Devolvido; ADR 008). Indicador, Dado e Sistema (#19).
+ * ATENÇÃO (18/12/2026): o fluxo de aprovação (rascunho → submetido → aprovado) foi retirado. Todo registro nasce Ativo e
+ * quem edita pode Inativar/Reativar (rotas `inativar` e `reativar`). Restam a revisão periódica, o histórico e a auditoria.
+ * Histórico da regra anterior (#26, RF-WKF-001; ADR 008), mantido abaixo só como referência dos eventos já gravados:
  * Regras decididas pela responsável pelo produto (04/12/2026):
  * - Curador e Dono são os responsáveis atribuídos ao próprio item (#25); Admin também pode agir.
  * - Rascunho/Devolvido → Submetido: só o Curador do item, sem pendências (AV-08).
@@ -38,13 +42,8 @@ const PENDENCIAS: Record<Tipo, (db: D1Database, id: string) => Promise<string[]>
   RELATORIO: pendenciasDashboard,
 };
 
-/** Transições: ação → status de origem aceitos, papel exigido e status final. */
+/** Ações do item. A aprovação por etapas foi retirada em 18/12/2026: todo registro nasce Ativo (stored PUBLICADO); só resta a revisão periódica. */
 const ACOES = {
-  submeter: { de: ['RASCUNHO', 'DEVOLVIDO'], papeis: ['CURADOR'], para: 'SUBMETIDO', auditoria: 'SUBMISSAO' },
-  'iniciar-revisao': { de: ['SUBMETIDO'], papeis: ['DONO'], para: 'EM_REVISAO', auditoria: 'ALTERACAO' },
-  devolver: { de: ['SUBMETIDO', 'EM_REVISAO'], papeis: ['DONO'], para: 'DEVOLVIDO', auditoria: 'DEVOLUCAO' },
-  aprovar: { de: ['SUBMETIDO', 'EM_REVISAO'], papeis: ['DONO'], para: 'PUBLICADO', auditoria: 'APROVACAO' },
-  'nova-revisao': { de: ['PUBLICADO'], papeis: ['CURADOR', 'DONO'], para: 'RASCUNHO', auditoria: 'ALTERACAO' },
   // Revisão periódica sem mudança (Etapa 11): o Dono confirma que o item segue válido e a próxima revisão é recalculada.
   'confirmar-revisao': { de: ['PUBLICADO'], papeis: ['DONO'], para: 'PUBLICADO', auditoria: 'ALTERACAO' },
 } as const;
@@ -264,6 +263,25 @@ export function rotasWorkflow() {
     return c.json(results.map(({ antes, depois, ...a }) => ({ ...a, mudancas: mudancas(ler(antes), ler(depois)) })));
   });
 
+  // Status do registro: Ativo ou Inativo. Quem pode editar o registro (perfil de escrita na área, ou Admin) inativa e reativa.
+  for (const [rota, ativo] of [['inativar', 0], ['reativar', 1]] as const) {
+    r.post(`/:tipo/:id/${rota}`, async (c) => {
+      const db = c.env.DB;
+      const u = c.get('usuario');
+      const tipo = lerTipo(c.req.param('tipo'));
+      const tabela = tipo.toLowerCase();
+      const item = await db.prepare(`SELECT id, area_id, ativo FROM ${tabela} WHERE id = ?`).bind(c.req.param('id')).first<{ id: string; area_id: string; ativo: number }>();
+      if (!item) throw naoEncontrado();
+      if (!temPerfil(u, PERFIS_ESCRITA, item.area_id)) throw negado();
+      if (item.ativo === ativo) throw conflito(ativo ? 'ja_ativo' : 'ja_inativo');
+      await db.batch([
+        db.prepare(`UPDATE ${tabela} SET ativo = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`).bind(ativo, u.id, item.id),
+        auditar(db, u.id, ativo ? 'ALTERACAO' : 'EXCLUSAO', tipo, item.id, { ativo: item.ativo }, { ativo }),
+      ]);
+      return c.json({ id: item.id, tipo_ativo: tipo, ativo });
+    });
+  }
+
   r.post('/:tipo/:id/:acao', async (c) => {
     const db = c.env.DB;
     const u = c.get('usuario');
@@ -279,44 +297,12 @@ export function rotasWorkflow() {
     if (!(regra.de as readonly string[]).includes(item.status)) throw conflito('transicao_invalida');
 
     const b = c.req.header('content-type')?.includes('json') ? await corpo(c.req.raw).catch(() => ({})) : {};
-    const comentario = texto((b as Record<string, unknown>).comentario, 'comentario', { obrigatorio: acao === 'devolver', max: 2000 });
-
-    if (acao === 'submeter') {
-      const pendencias = await PENDENCIAS[tipo](db, item.id);
-      // Quem aprova é o Dono do item: sem Dono, ninguém aprova. Na informação, o Dono da área (pendência dono_area).
-      if (tipo !== 'INDICADOR' && !pendencias.includes('dono') && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = ? AND ativo_id = ? AND papel = 'DONO'").bind(tipo, item.id).first()))
-        pendencias.push('dono');
-      if (pendencias.length) return c.json({ erro: 'pendencias_na_submissao', pendencias }, 409);
-    }
-    if (acao === 'aprovar') {
-      const sub = await db
-        .prepare("SELECT pessoa_id FROM workflow_evento WHERE tipo_ativo = ? AND ativo_id = ? AND para_status = 'SUBMETIDO' ORDER BY em DESC, rowid DESC LIMIT 1")
-        .bind(tipo, item.id)
-        .first<{ pessoa_id: string }>();
-      if (sub?.pessoa_id === u.id) throw new ErroValidacao(403, 'quem_submeteu_nao_aprova');
-    }
+    const comentario = texto((b as Record<string, unknown>).comentario, 'comentario', { max: 2000 });
 
     const evento = (de: string, para: string, coment: string | null) =>
       db
         .prepare('INSERT INTO workflow_evento (id, tipo_ativo, ativo_id, revisao, de_status, para_status, pessoa_id, comentario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
         .bind(crypto.randomUUID(), tipo, item.id, item.revisao, de, para, u.id, coment);
-    const ops: D1PreparedStatement[] = [];
-    if (acao === 'nova-revisao') {
-      // Versão N fica no snapshot; o item passa a ser o rascunho da revisão N+1.
-      const nova = item.revisao + 1;
-      await db.batch([
-        db
-          .prepare('INSERT INTO workflow_evento (id, tipo_ativo, ativo_id, revisao, de_status, para_status, pessoa_id, comentario) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
-          .bind(crypto.randomUUID(), tipo, item.id, nova, 'PUBLICADO', 'RASCUNHO', u.id, comentario),
-        db
-          .prepare(
-            `UPDATE ${tabela} SET status = 'RASCUNHO', revisao = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND status = 'PUBLICADO'`,
-          )
-          .bind(nova, u.id, item.id),
-        auditar(db, u.id, 'ALTERACAO', tipo, item.id, { status: 'PUBLICADO', revisao: item.revisao }, { status: 'RASCUNHO', revisao: nova, comentario }),
-      ]);
-      return c.json({ id: item.id, tipo_ativo: tipo, status: 'RASCUNHO', revisao: nova });
-    }
     const padrao = (await lerParametros(db)).revisao_padrao;
     if (acao === 'confirmar-revisao') {
       await db.batch([
@@ -337,32 +323,7 @@ export function rotasWorkflow() {
       const novo = await db.prepare(`SELECT proxima_revisao FROM ${tabela} WHERE id = ?`).bind(item.id).first<{ proxima_revisao: string }>();
       return c.json({ id: item.id, tipo_ativo: tipo, status: 'PUBLICADO', revisao: item.revisao, proxima_revisao: novo?.proxima_revisao ?? null });
     }
-    if (acao === 'aprovar') {
-      ops.push(
-        evento(item.status, 'APROVADO', comentario),
-        evento('APROVADO', 'PUBLICADO', null),
-        db
-          .prepare('INSERT INTO revisao (id, tipo_ativo, ativo_id, numero, snapshot, criado_por) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(crypto.randomUUID(), tipo, item.id, item.revisao, JSON.stringify(await snapshot(db, tipo, item)), u.id),
-        db
-          .prepare(
-            `UPDATE ${tabela} SET status = 'PUBLICADO', ultima_revisao = strftime('%Y-%m-%dT%H:%M:%fZ','now'), proxima_revisao = ${PROXIMA_REVISAO}, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`,
-          )
-          .bind(padrao, u.id, item.id),
-        auditar(db, u.id, 'APROVACAO', tipo, item.id, { status: item.status }, { status: 'APROVADO', comentario }),
-        auditar(db, u.id, 'PUBLICACAO', tipo, item.id, { status: 'APROVADO' }, { status: 'PUBLICADO', revisao: item.revisao }),
-      );
-    } else {
-      ops.push(
-        evento(item.status, regra.para, comentario),
-        db
-          .prepare(`UPDATE ${tabela} SET status = ?, atualizado_por = ?, atualizado_em = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ?`)
-          .bind(regra.para, u.id, item.id),
-        auditar(db, u.id, regra.auditoria, tipo, item.id, { status: item.status }, { status: regra.para, comentario }),
-      );
-    }
-    await db.batch(ops);
-    return c.json({ id: item.id, tipo_ativo: tipo, status: regra.para, revisao: item.revisao });
+    throw naoEncontrado();
   });
 
   return r;

@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
-import { CLASSIFICACAO as CLASS_DADO, inclusaoDado } from './dados';
-import { CLASSIFICACAO as CLASS_DASHBOARD, inclusaoDashboard } from './dashboards';
+import { inclusaoDado } from './dados';
+import { inclusaoDashboard } from './dashboards';
 import { PERFIS_ESCRITA, inclusaoIndicador } from './indicadores';
-import { CLASSIFICACAO as CLASS_PLANILHA, inclusaoPlanilha } from './planilhas';
-import { CLASSIFICACAO as CLASS_SISTEMA, inclusaoSistema } from './sistemas';
+import { inclusaoPlanilha } from './planilhas';
+import { inclusaoSistema } from './sistemas';
 import type { AppEnv, Usuario } from './tipos';
 import { type TipoAtivo, VINCULOS } from './vinculos';
 import { ErroValidacao, auditar, chaveNome, corpo, invalido, negado, tratarErro } from './validacao';
@@ -13,111 +13,114 @@ import { ErroValidacao, auditar, chaveNome, corpo, invalido, negado, tratarErro 
  * Importação Excel (Etapa 12, #28, AV-20 em validação). O navegador lê o arquivo e envia só as linhas em JSON;
  * o arquivo não é guardado. Duas etapas: /validar (pré-validação e duplicidades, nada é gravado) e /confirmar
  * (valida de novo e grava tudo num único batch: ou entra tudo, ou nada).
- * - Tudo entra como RASCUNHO e segue o fluxo normal (submissão, revisão, aprovação).
+ * Layout do modelo (18/12/2026, "Template relatorio importacao"): três abas — Informações, Dados e Fonte de Dados —,
+ * com os vínculos na própria linha (campos de várias opções separam os nomes por ponto e vírgula).
+ * - Tudo entra como Ativo, sem validação de rascunho; a coluna Status só aceita vazio ou Ativo.
  * - As regras de cada cadastro são as mesmas do POST do módulo (inclusaoX.validar): área, listas, permissão e nome livre.
- * - Referências por nome (área, plataforma, dashboard de origem, vínculos) valem para o catálogo e para o próprio arquivo.
+ * - Referências por nome (dados, fontes, áreas, pessoas) valem para o catálogo e para o próprio arquivo.
  * - Consultas de validação ficam em cache por requisição (limite de consultas do D1 por invocação).
  */
 
 export const MAX_LINHAS = 500;
 
-type Col = { chave: string; titulo: string; obrigatorio?: boolean; lista?: string; ajuda?: string };
-type Aba = { id: string; titulo: string; tipo: TipoAtivo; colunas: Col[] };
+/** `lista`: lista controlada (grava o código); `opcoes`: só sugestão de preenchimento; `multi`: vários valores separados por ';'. */
+type Col = { chave: string; titulo: string; obrigatorio?: boolean; lista?: string; opcoes?: string; multi?: boolean; ajuda?: string };
+type Aba = { id: string; titulo: string; colunas: Col[] };
 
-const BASE: Col[] = [
-  { chave: 'nome', titulo: 'Nome', obrigatorio: true },
-  { chave: 'area', titulo: 'Área', obrigatorio: true, ajuda: 'Nome da área como está no catálogo' },
-];
-const ROTULO: Record<string, string> = {
-  frequencia: 'Frequência de atualização',
-  frequencia_atualizacao: 'Frequência de atualização',
-  criticidade: 'Criticidade',
-  lgpd: 'LGPD',
-  freq_recertificacao: 'Frequência de revisão',
-  categoria: 'Categoria',
-  ciclo_vida: 'Ciclo de vida',
-};
-const listas = (c: Record<string, string>): Col[] => Object.entries(c).map(([chave, lista]) => ({ chave, titulo: ROTULO[chave] ?? chave, lista }));
+const AREA: Col = { chave: 'area', titulo: 'Área Responsável', obrigatorio: true, opcoes: 'area', ajuda: 'Nome da área como está no catálogo' };
+const STATUS: Col = { chave: 'status', titulo: 'Status', opcoes: 'status_importacao', ajuda: 'Tudo entra como Ativo; deixe vazio ou use Ativo' };
 
 export const ABAS: Aba[] = [
   {
-    id: 'sistemas',
-    titulo: 'Sistemas',
-    tipo: 'SISTEMA',
-    colunas: [...BASE, { chave: 'fabricante', titulo: 'Fabricante' }, { chave: 'finalidade', titulo: 'Finalidade' }, ...listas(CLASS_SISTEMA)],
-  },
-  {
-    id: 'planilhas',
-    titulo: 'Planilhas',
-    tipo: 'PLANILHA',
+    id: 'informacoes',
+    titulo: 'Informações',
     colunas: [
-      ...BASE,
-      { chave: 'finalidade', titulo: 'Finalidade' },
-      { chave: 'localizacao', titulo: 'Localização', ajuda: 'Link (https://...) ou caminho de rede; só a referência, nunca o conteúdo' },
-      { chave: 'risco', titulo: 'Risco' },
-      ...listas(CLASS_PLANILHA),
+      { chave: 'nome', titulo: 'Nome da Informação', obrigatorio: true },
+      { chave: 'descricao', titulo: 'Descrição da Informação' },
+      { chave: 'classificacao', titulo: 'Classificação da Informação', lista: 'classificacao_informacao' },
+      { chave: 'categoria', titulo: 'Categoria da Informação', lista: 'categoria_informacao' },
+      AREA,
+      { chave: 'formula', titulo: 'Fórmula de Cálculo' },
+      { chave: 'frequencia', titulo: 'Periodicidade', lista: 'frequencia' },
+      { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
+      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
+      { chave: 'consumidores', titulo: 'Áreas Consumidoras', multi: true, opcoes: 'area', ajuda: 'Nomes de áreas, separados por ;' },
+      { chave: 'dados', titulo: 'Dados vinculados', multi: true, ajuda: 'Nomes de dados do catálogo ou da aba Dados, separados por ;' },
+      { chave: 'origem', titulo: 'Origem da Informação', multi: true, ajuda: 'Nomes de fontes (catálogo ou aba Fonte de Dados), separados por ;. Se o nome se repetir entre tipos, use Tipo: Nome (ex.: Planilha: Folha)' },
+      STATUS,
     ],
   },
   {
     id: 'dados',
     titulo: 'Dados',
-    tipo: 'DADO',
-    colunas: [...BASE, { chave: 'descricao', titulo: 'Descrição' }, ...listas(CLASS_DADO)],
-  },
-  {
-    id: 'dashboards',
-    titulo: 'Dashboards',
-    tipo: 'RELATORIO',
     colunas: [
-      ...BASE,
-      { chave: 'finalidade', titulo: 'Finalidade' },
-      { chave: 'audiencia', titulo: 'Audiência' },
-      { chave: 'plataforma', titulo: 'Plataforma (sistema)', ajuda: 'Nome de um sistema do catálogo ou da aba Sistemas' },
-      ...listas(CLASS_DASHBOARD),
+      { chave: 'nome', titulo: 'Nome do Dado', obrigatorio: true },
+      { chave: 'descricao', titulo: 'Descrição do Dado' },
+      AREA,
+      { chave: 'lgpd', titulo: 'LGPD', lista: 'lgpd' },
+      { chave: 'dono_nome', titulo: 'Dono do Dado - Nome', opcoes: 'dono', ajuda: 'Pessoa com perfil Dono na área do dado (um só)' },
+      { chave: 'dono_cargo', titulo: 'Dono do Dado - Cargo', ajuda: 'Só conferência: deve ser o cargo da pessoa no cadastro' },
+      { chave: 'curador_nome', titulo: 'Curador do Dado - Nome', opcoes: 'curador', ajuda: 'Pessoa com perfil Curador na área do dado' },
+      { chave: 'curador_cargo', titulo: 'Curador do Dado - Cargo', ajuda: 'Só conferência: deve ser o cargo da pessoa no cadastro' },
+      { chave: 'origem', titulo: 'Origem do dado', multi: true, ajuda: 'Nomes de fontes (catálogo ou aba Fonte de Dados), separados por ;. Sistema entra como Origem' },
+      { chave: 'possui_formula', titulo: 'O dado possui alguma fórmula ou cálculo?', opcoes: 'sim_nao', ajuda: 'Sim ou Não' },
+      { chave: 'formula_calculo', titulo: 'Descreva a fórmula, cálculo ou ajuste realizado' },
+      { chave: 'frequencia', titulo: 'Periodicidade (atualização)', lista: 'frequencia' },
+      { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
+      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
+      STATUS,
     ],
   },
   {
-    id: 'informacoes',
-    titulo: 'Informações',
-    tipo: 'INDICADOR',
+    id: 'fontes',
+    titulo: 'Fonte de Dados',
     colunas: [
-      ...BASE,
-      { chave: 'classificacao', titulo: 'Classificação da informação', lista: 'classificacao_informacao' },
-      { chave: 'categoria', titulo: 'Categoria da informação', lista: 'categoria_informacao' },
+      { chave: 'nome', titulo: 'Nome da Fonte', obrigatorio: true },
       { chave: 'descricao', titulo: 'Descrição' },
-      { chave: 'formula', titulo: 'Fórmula' },
-      ...listas({ criticidade: 'criticidade', frequencia: 'frequencia', freq_recertificacao: 'freq_recertificacao' }),
-      // Origem (planilha, sistema ou dashboard) e consumidores entram pela aba Vínculos / pela tela (14/12/2026).
+      { chave: 'tipo', titulo: 'Tipo', obrigatorio: true, opcoes: 'tipo_fonte', ajuda: 'Sistema, Planilha ou Dashboard' },
+      AREA,
+      { chave: 'localizacao', titulo: 'Localização (link ou caminho)', ajuda: 'Só Planilha: link (https://...) ou caminho de rede; só a referência, nunca o conteúdo' },
+      { chave: 'origem_bruta', titulo: 'Origem dos dados brutos', ajuda: 'Só Planilha e Dashboard: texto livre' },
+      { chave: 'dados', titulo: 'Dados vinculados', multi: true, ajuda: 'Nomes de dados do catálogo ou da aba Dados, separados por ;' },
+      { chave: 'informacoes', titulo: 'Informações vinculadas', multi: true, ajuda: 'Nomes de informações do catálogo ou da aba Informações, separados por ;' },
+      { chave: 'consumidores', titulo: 'Consumidores', multi: true, ajuda: 'Não é importado: os consumidores vêm das informações vinculadas' },
+      { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
+      { chave: 'frequencia', titulo: 'Periodicidade (atualização)', lista: 'frequencia', ajuda: 'Só Planilha e Dashboard' },
+      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
+      { chave: 'fabricante', titulo: 'Fabricante', ajuda: 'Só Sistema' },
+      { chave: 'categoria', titulo: 'Categoria do sistema', lista: 'categoria_sistema', ajuda: 'Só Sistema' },
+      { chave: 'ciclo_vida', titulo: 'Ciclo de vida', lista: 'ciclo_vida', ajuda: 'Só Sistema' },
+      { chave: 'rotulo', titulo: 'Rótulo', ajuda: 'Só Planilha' },
+      { chave: 'risco', titulo: 'Risco', ajuda: 'Só Planilha' },
+      { chave: 'plataforma', titulo: 'Plataforma (sistema)', ajuda: 'Só Dashboard: nome de um sistema do catálogo ou da própria aba' },
+      { chave: 'audiencia', titulo: 'Audiência', ajuda: 'Só Dashboard' },
+      { chave: 'workspace', titulo: 'Workspace', ajuda: 'Só Dashboard' },
+      { chave: 'visoes', titulo: 'Visões', ajuda: 'Só Dashboard' },
+      { chave: 'item_tipo', titulo: 'Tipo do item', ajuda: 'Só Dashboard (ex.: Relatório, Painel)' },
+      { chave: 'item_nome', titulo: 'Nome do item', ajuda: 'Só Dashboard' },
+      STATUS,
     ],
   },
 ];
 
+/** Colunas da Fonte de Dados que só valem para certos tipos. */
+const SO_TIPO: Record<string, TipoAtivo[]> = {
+  fabricante: ['SISTEMA'], categoria: ['SISTEMA'], ciclo_vida: ['SISTEMA'],
+  rotulo: ['PLANILHA'], risco: ['PLANILHA'],
+  plataforma: ['RELATORIO'], audiencia: ['RELATORIO'], workspace: ['RELATORIO'], visoes: ['RELATORIO'], item_tipo: ['RELATORIO'], item_nome: ['RELATORIO'],
+};
 const NOME_TIPO: Record<TipoAtivo, string> = { INDICADOR: 'Informação', DADO: 'Dado', SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
 const TABELA: Record<TipoAtivo, string> = { INDICADOR: 'indicador', DADO: 'dado', SISTEMA: 'sistema', PLANILHA: 'planilha', RELATORIO: 'relatorio' };
+const FONTES: TipoAtivo[] = ['SISTEMA', 'PLANILHA', 'RELATORIO'];
+const TIPO_FONTE: Record<string, TipoAtivo> = { sistema: 'SISTEMA', planilha: 'PLANILHA', dashboard: 'RELATORIO', 'relatório': 'RELATORIO', relatorio: 'RELATORIO' };
 
-export const ABA_VINCULOS = {
-  id: 'vinculos',
-  titulo: 'Vínculos',
-  colunas: [
-    { chave: 'tipo_a', titulo: 'Tipo A', obrigatorio: true, ajuda: Object.values(NOME_TIPO).join(', ') },
-    { chave: 'nome_a', titulo: 'Nome A', obrigatorio: true },
-    { chave: 'area_a', titulo: 'Área A', obrigatorio: true },
-    { chave: 'tipo_b', titulo: 'Tipo B', obrigatorio: true, ajuda: Object.values(NOME_TIPO).join(', ') },
-    { chave: 'nome_b', titulo: 'Nome B', obrigatorio: true },
-    { chave: 'area_b', titulo: 'Área B', obrigatorio: true },
-    { chave: 'papel', titulo: 'Papel do sistema', ajuda: 'Só Dado–Sistema: Origem, Destino ou Consumo' },
-    { chave: 'fonte_oficial', titulo: 'Fonte oficial', ajuda: 'Só Dado–Sistema: Sim ou Não' },
-  ] as Col[],
-};
-
-/** Pares aceitos na aba Vínculos: os simples (vinculos.ts) mais Informação–Dado e Dado–Sistema. */
+/** Pares aceitos: os simples (vinculos.ts) mais Informação–Dado e Dado–Sistema (com papel). */
 type Par = { tabela: string; auditoria: string; a: { tipo: TipoAtivo; coluna: string }; b: { tipo: TipoAtivo; coluna: string }; papel?: boolean };
 const PARES: Par[] = [
   { tabela: 'indicador_dado', auditoria: 'INDICADOR_DADO', a: { tipo: 'INDICADOR', coluna: 'indicador_id' }, b: { tipo: 'DADO', coluna: 'dado_id' } },
   { tabela: 'dado_sistema', auditoria: 'DADO_SISTEMA', a: { tipo: 'DADO', coluna: 'dado_id' }, b: { tipo: 'SISTEMA', coluna: 'sistema_id' }, papel: true },
   ...VINCULOS,
 ];
-const PAPEIS: Record<string, string> = { origem: 'ORIGEM', destino: 'DESTINO', consumo: 'CONSUMO' };
 
 const INCLUSAO = {
   SISTEMA: inclusaoSistema,
@@ -146,13 +149,17 @@ function comCache(db: D1Database): D1Database {
 export type Linha = Record<string, unknown> & { _linha?: unknown };
 export type Resultado = { aba: string; linha: number; nome: string; situacao: 'OK' | 'ERRO'; erro?: string };
 type Item = { id: string; tipo: TipoAtivo; nome: string; area_id: string; status: string; ativo: number; novo?: boolean };
+type Pessoa = { id: string; nome: string; cargo: string | null; perfil: string | null; area_id: string | null };
 
 const valor = (v: unknown) => (v === undefined || v === null ? '' : String(v).trim());
+const vazioNulo = (v: unknown) => valor(v) || null;
+/** Várias opções na mesma célula: separadas por ponto e vírgula ou quebra de linha, sem repetir. */
+const varios = (v: unknown) => [...new Set(valor(v).split(/[;\n]/).map((s) => s.trim()).filter(Boolean))];
 
 /** Valida todas as abas; devolve o resultado por linha e os comandos de gravação (vazios se houver erro). */
 async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Linha[]>) {
   const db = comCache(dbReal);
-  const total = [...ABAS.map((a) => a.id), ABA_VINCULOS.id].reduce((n, id) => n + (Array.isArray(abas[id]) ? abas[id].length : 0), 0);
+  const total = ABAS.reduce((n, a) => n + (Array.isArray(abas[a.id]) ? abas[a.id].length : 0), 0);
   if (total === 0) throw invalido('importacao_vazia');
   if (total > MAX_LINHAS) throw invalido('importacao_muito_grande');
 
@@ -160,6 +167,11 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
   const areas = (await dbReal.prepare('SELECT id, nome, ativo FROM area').all<{ id: string; nome: string; ativo: number }>()).results;
   const areaPorNome = new Map(areas.filter((a) => a.ativo).map((a) => [chaveNome(a.nome), a.id]));
   const itensLista = (await dbReal.prepare('SELECT lista, codigo, rotulo FROM config_lista WHERE ativo = 1').all<{ lista: string; codigo: string; rotulo: string }>()).results;
+  const pessoas = (
+    await dbReal
+      .prepare('SELECT p.id, p.nome, p.cargo, pp.perfil, pp.area_id FROM pessoa p LEFT JOIN pessoa_perfil pp ON pp.pessoa_id = p.id WHERE p.ativo = 1')
+      .all<Pessoa>()
+  ).results;
   const itens: Item[] = [];
   for (const t of Object.keys(TABELA) as TipoAtivo[]) {
     const { results } = await dbReal.prepare(`SELECT id, nome, area_id, status, ativo FROM ${TABELA[t]}`).all<Omit<Item, 'tipo'>>();
@@ -167,57 +179,193 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
   }
   const chaveItem = (t: TipoAtivo, areaId: string, nome: string) => `${t}|${areaId}|${chaveNome(nome)}`;
   const porChave = new Map(itens.map((i) => [chaveItem(i.tipo, i.area_id, i.nome), i]));
-  /** Busca por nome em todas as áreas (para a Plataforma do dashboard); ambíguo se houver mais de um. */
-  const porNome = (t: TipoAtivo, nome: string) => [...porChave.values()].filter((i) => i.tipo === t && i.ativo && chaveNome(i.nome) === chaveNome(nome));
+
+  /** Item ativo (catálogo ou arquivo) pelo nome; com mais de um, vale o da mesma área; ainda ambíguo, é erro. */
+  const achar = (campo: string, nomeRef: string, tipos: TipoAtivo[], areaPref: string): Item => {
+    let tiposBusca = tipos;
+    let nome = nomeRef;
+    const prefixo = /^([^:]+):\s*(.+)$/.exec(nomeRef);
+    if (prefixo && TIPO_FONTE[chaveNome(prefixo[1])] && tipos.includes(TIPO_FONTE[chaveNome(prefixo[1])])) {
+      tiposBusca = [TIPO_FONTE[chaveNome(prefixo[1])]];
+      nome = prefixo[2];
+    }
+    let achados = [...porChave.values()].filter((i) => i.ativo && tiposBusca.includes(i.tipo) && chaveNome(i.nome) === chaveNome(nome));
+    if (achados.length > 1) achados = achados.filter((i) => i.area_id === areaPref).length === 1 ? achados.filter((i) => i.area_id === areaPref) : achados;
+    if (!achados.length) throw invalido(`${campo}_nao_encontrado`);
+    if (achados.length > 1) throw invalido(`${campo}_ambiguo`);
+    return achados[0];
+  };
 
   /** Código da lista a partir do código ou do rótulo (sem diferenciar maiúsculas); desconhecido segue cru e falha na validação. */
-  const codigo = (lista: string, v: string) => {
-    const k = chaveNome(v);
-    return itensLista.find((i) => i.lista === lista && (chaveNome(i.codigo) === k || chaveNome(i.rotulo) === k))?.codigo ?? v;
+  const codigo = (lista: string, v: unknown) => {
+    const t = valor(v);
+    if (!t) return null;
+    const k = chaveNome(t);
+    return itensLista.find((i) => i.lista === lista && (chaveNome(i.codigo) === k || chaveNome(i.rotulo) === k))?.codigo ?? t;
+  };
+
+  /** Pessoa pelo nome, com o perfil exigido na área do dado (a mesma regra da atribuição de responsáveis). */
+  const pessoaPor = (campo: 'dono' | 'curador', nome: string, cargo: string, areaId: string) => {
+    const perfil = campo === 'dono' ? 'DONO' : 'CURADOR';
+    const doNome = pessoas.filter((p) => chaveNome(p.nome) === chaveNome(nome));
+    if (!doNome.length) throw invalido(`${campo}_nao_encontrado`);
+    const elegiveis = doNome.filter((p) => p.perfil === perfil && (p.area_id === null || p.area_id === areaId));
+    const ids = [...new Set(elegiveis.map((p) => p.id))];
+    if (!ids.length) throw invalido(`${campo}_inelegivel`);
+    if (ids.length > 1) throw invalido(`${campo}_ambiguo`);
+    const p = elegiveis[0];
+    if (cargo && chaveNome(p.cargo ?? '') !== chaveNome(cargo)) throw invalido(`${campo}_cargo_divergente`);
+    return p.id;
   };
 
   const resultados: Resultado[] = [];
   const comandos: D1PreparedStatement[] = [];
   const contagem: Record<string, number> = {};
+  const vistos = new Set<string>();
+  /** Vínculos adiados: só dá para resolvê-los depois que todos os itens do arquivo foram registrados. */
+  const adiados: { res: Resultado; f: () => void }[] = [];
+
+  // Mesma regra das rotas (#43): Informação–Dado exige a informação editável; Dado–Sistema, o dado;
+  // os vínculos simples, ao menos um dos lados. Assim a importação não altera item em fluxo/publicado de outra área.
+  const editavel = (it: Item) => it.novo || (Boolean(it.ativo) && temPerfil(u, PERFIS_ESCRITA, it.area_id));
+  const vincular = (a: Item, b: Item) => {
+    let [x, y] = [a, b];
+    let par = PARES.find((p) => p.a.tipo === x.tipo && p.b.tipo === y.tipo);
+    if (!par) {
+      par = PARES.find((p) => p.a.tipo === y.tipo && p.b.tipo === x.tipo);
+      [x, y] = [y, x];
+    }
+    if (!par) throw invalido('vinculo_nao_permitido');
+    const dono = par.tabela === 'indicador_dado' || par.tabela === 'dado_sistema' ? [x] : [x, y];
+    if (!dono.some(editavel)) throw negado();
+    const papel = par.papel ? 'ORIGEM' : null; // Sistema ↔ Dado pela planilha entra como Origem, sem fonte oficial
+    const chave = `${par.tabela}|${x.id}|${y.id}|${papel ?? ''}`;
+    if (vistos.has(chave)) return; // o mesmo vínculo pode aparecer nas duas abas
+    vistos.add(chave);
+    const reg: Record<string, unknown> = { [par.a.coluna]: x.id, [par.b.coluna]: y.id };
+    if (papel) {
+      Object.assign(reg, { papel, fonte_oficial: 0, modulo_id: null, responsavel_atualizacao_id: null, responsavel_atualizacao_equipe_id: null });
+      comandos.push(dbReal.prepare('INSERT INTO dado_sistema (dado_id, sistema_id, papel, fonte_oficial) VALUES (?, ?, ?, 0)').bind(x.id, y.id, papel));
+    } else {
+      comandos.push(dbReal.prepare(`INSERT INTO ${par.tabela} (${par.a.coluna}, ${par.b.coluna}) VALUES (?, ?)`).bind(x.id, y.id));
+    }
+    comandos.push(auditar(dbReal, u.id, 'INCLUSAO', par.auditoria, x.id, null, reg));
+    contagem.vinculos = (contagem.vinculos ?? 0) + 1;
+  };
 
   for (const aba of ABAS) {
     const linhas = Array.isArray(abas[aba.id]) ? abas[aba.id] : [];
-    for (const [i, l] of linhas.entries()) {
+    // Na Fonte de Dados, os sistemas entram primeiro: o dashboard pode apontar para um sistema do próprio arquivo.
+    const ordem = [...linhas.keys()].sort((x, y) => Number(chaveNome(valor(linhas[x]?.tipo)) !== 'sistema') - Number(chaveNome(valor(linhas[y]?.tipo)) !== 'sistema') || x - y);
+    for (const [i, l] of ordem.map((k) => [k, linhas[k]] as const)) {
       const nome = valor(l && typeof l === 'object' ? l.nome : '');
       const res: Resultado = { aba: aba.id, linha: Number(l?._linha) || i + 2, nome, situacao: 'OK' };
       resultados.push(res);
       try {
         if (!l || typeof l !== 'object') throw invalido('linha_invalida');
-        const areaId = areaPorNome.get(chaveNome(valor(l.area)));
+        if (valor(l.status) && chaveNome(valor(l.status)) !== 'ativo') throw invalido('status_nao_ativo');
         if (!valor(l.area)) throw invalido('area_obrigatorio');
+        const areaId = areaPorNome.get(chaveNome(valor(l.area)));
         if (!areaId) throw invalido('area_invalida');
-        const b: Record<string, unknown> = { area_id: areaId };
-        for (const c of aba.colunas) {
-          if (c.chave === 'area' || c.chave === 'plataforma') continue;
-          const v = valor(l[c.chave]);
-          b[c.chave] = v ? (c.lista ? codigo(c.lista, v) : v) : null;
+
+        let tipo: TipoAtivo = aba.id === 'informacoes' ? 'INDICADOR' : 'DADO';
+        const b: Record<string, unknown> = { area_id: areaId, nome: valor(l.nome) };
+        const responsaveis: { papel: string; pessoa: string }[] = [];
+        let refDados: string[] = [];
+        let refInfos: string[] = [];
+        let refFontes: string[] = [];
+        let plataforma: Item | null = null;
+
+        if (aba.id === 'informacoes') {
+          const consumidoras = varios(l.consumidores).map((n) => areaPorNome.get(chaveNome(n)) ?? '');
+          if (consumidoras.includes('')) throw invalido('area_consumidora_invalida');
+          Object.assign(b, {
+            descricao: vazioNulo(l.descricao),
+            formula: vazioNulo(l.formula),
+            classificacao: codigo('classificacao_informacao', l.classificacao),
+            categoria: codigo('categoria_informacao', l.categoria),
+            criticidade: codigo('criticidade', l.criticidade),
+            frequencia: codigo('frequencia', l.frequencia),
+            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
+            consumidores_areas: consumidoras,
+          });
+          refDados = varios(l.dados);
+          refFontes = varios(l.origem);
+        } else if (aba.id === 'dados') {
+          const formula = vazioNulo(l.formula_calculo);
+          const sn = chaveNome(valor(l.possui_formula));
+          Object.assign(b, {
+            descricao: vazioNulo(l.descricao),
+            lgpd: codigo('lgpd', l.lgpd),
+            possui_formula: ['sim', 's'].includes(sn) ? 'sim' : ['não', 'nao', 'n'].includes(sn) ? 'nao' : sn ? 'x' : formula ? 'sim' : null,
+            formula_calculo: formula,
+            frequencia_atualizacao: codigo('frequencia', l.frequencia),
+            criticidade: codigo('criticidade', l.criticidade),
+            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
+          });
+          const donos = varios(l.dono_nome);
+          if (donos.length > 1) throw invalido('dono_unico');
+          const curadores = varios(l.curador_nome);
+          if (curadores.length > 1) throw invalido('curador_unico');
+          if (donos.length) responsaveis.push({ papel: 'DONO', pessoa: pessoaPor('dono', donos[0], valor(l.dono_cargo), areaId) });
+          if (curadores.length) responsaveis.push({ papel: 'CURADOR', pessoa: pessoaPor('curador', curadores[0], valor(l.curador_cargo), areaId) });
+          refFontes = varios(l.origem);
+        } else {
+          const t = TIPO_FONTE[chaveNome(valor(l.tipo))];
+          if (!valor(l.tipo)) throw invalido('tipo_obrigatorio');
+          if (!t) throw invalido('tipo_invalido');
+          tipo = t;
+          if (valor(l.localizacao) && t !== 'PLANILHA') throw invalido('localizacao_so_planilha');
+          if (valor(l.origem_bruta) && t === 'SISTEMA') throw invalido('origem_bruta_so_planilha_dashboard');
+          for (const [k, tipos] of Object.entries(SO_TIPO)) if (valor(l[k]) && !tipos.includes(t)) throw invalido('campo_nao_se_aplica');
+          if (valor(l.frequencia) && t === 'SISTEMA') throw invalido('campo_nao_se_aplica');
+          Object.assign(b, {
+            finalidade: vazioNulo(l.descricao),
+            criticidade: codigo('criticidade', l.criticidade),
+            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
+          });
+          if (t === 'SISTEMA') Object.assign(b, { fabricante: vazioNulo(l.fabricante), categoria: codigo('categoria_sistema', l.categoria), ciclo_vida: codigo('ciclo_vida', l.ciclo_vida) });
+          else Object.assign(b, { frequencia: codigo('frequencia', l.frequencia) });
+          if (t === 'PLANILHA') Object.assign(b, { rotulo: vazioNulo(l.rotulo), risco: vazioNulo(l.risco) });
+          if (t === 'RELATORIO') {
+            Object.assign(b, { audiencia: vazioNulo(l.audiencia), workspace: vazioNulo(l.workspace), visoes: vazioNulo(l.visoes), item_tipo: vazioNulo(l.item_tipo), item_nome: vazioNulo(l.item_nome) });
+            if (valor(l.plataforma)) {
+              plataforma = achar('plataforma', valor(l.plataforma), ['SISTEMA'], areaId);
+              if (!plataforma.novo) b.sistema_id = plataforma.id;
+            }
+          }
+          if (t === 'PLANILHA') Object.assign(b, { localizacao: vazioNulo(l.localizacao) });
+          if (t !== 'SISTEMA') Object.assign(b, { origem_nome: vazioNulo(l.origem_bruta) });
+          refDados = varios(l.dados);
+          refInfos = varios(l.informacoes);
         }
-        // Referência a item ainda não gravado (do próprio arquivo) é resolvida depois da validação.
-        let ref: { campo: string; id: string } | null = null;
-        const refNome = valor(aba.tipo === 'RELATORIO' ? l.plataforma : '');
-        if (refNome) {
-          const campo = 'sistema_id';
-          const achados = porNome('SISTEMA', refNome);
-          if (achados.length > 1) throw invalido('plataforma_ambiguo');
-          if (!achados.length) throw invalido('plataforma_invalido');
-          if (achados[0].novo) ref = { campo, id: achados[0].id };
-          else b[campo] = achados[0].id;
-        }
+
         // Duplicidade dentro do arquivo (o catálogo é conferido por validar → nomeLivre).
-        if (nome && porChave.get(chaveItem(aba.tipo, areaId, nome))?.novo) throw invalido('duplicado_no_arquivo');
-        const inc = INCLUSAO[aba.tipo];
+        if (nome && porChave.get(chaveItem(tipo, areaId, nome))?.novo) throw invalido('duplicado_no_arquivo');
+        const inc = INCLUSAO[tipo];
         const campos = (await inc.validar(db, u, b)) as Record<string, unknown>;
-        if (ref) campos[ref.campo] = ref.id;
         const id = crypto.randomUUID();
-        porChave.set(chaveItem(aba.tipo, areaId, campos.nome as string), { id, tipo: aba.tipo, nome: campos.nome as string, area_id: areaId, status: 'RASCUNHO', ativo: 1, novo: true });
+        if (plataforma?.novo) campos.sistema_id = plataforma.id; // sistema do próprio arquivo: ainda não existia na validação
+        const novo: Item = { id, tipo, nome: campos.nome as string, area_id: areaId, status: 'PUBLICADO', ativo: 1, novo: true };
+        porChave.set(chaveItem(tipo, areaId, novo.nome), novo);
         // biome-ignore lint/suspicious/noExplicitAny: cada módulo tipa os próprios campos
         comandos.push(...inc.comandos(dbReal, u.id, id, campos as any));
+        for (const r of responsaveis) {
+          comandos.push(
+            dbReal.prepare('INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, equipe_id, papel) VALUES (?, ?, ?, NULL, ?)').bind(tipo, id, r.pessoa, r.papel),
+            auditar(dbReal, u.id, 'INCLUSAO', tipo, id, { responsaveis: [] }, { responsavel: { pessoa_id: r.pessoa, papel: r.papel } }),
+          );
+        }
         contagem[aba.id] = (contagem[aba.id] ?? 0) + 1;
+
+        // Vínculos: resolvidos depois, quando todos os itens do arquivo já estão registrados.
+        for (const [campo, nomes, tipos] of [
+          ['dado', refDados, ['DADO']],
+          ['informacao', refInfos, ['INDICADOR']],
+          ['fonte', refFontes, FONTES],
+        ] as [string, string[], TipoAtivo[]][]) {
+          for (const n of nomes) adiados.push({ res, f: () => vincular(novo, achar(campo, n, tipos, areaId)) });
+        }
       } catch (e) {
         if (!(e instanceof ErroValidacao)) throw e;
         res.situacao = 'ERRO';
@@ -226,63 +374,10 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
     }
   }
 
-  // Vínculos: os dois lados existem (catálogo ou arquivo) e ativos; ao menos um lado editável pelo usuário.
-  const tipoPorNome = new Map(Object.entries(NOME_TIPO).map(([t, n]) => [chaveNome(n), t as TipoAtivo]));
-  tipoPorNome.set('indicador', 'INDICADOR');
-  const vistos = new Set<string>();
-  const linhasV = Array.isArray(abas[ABA_VINCULOS.id]) ? abas[ABA_VINCULOS.id] : [];
-  for (const [i, l] of linhasV.entries()) {
-    const res: Resultado = { aba: ABA_VINCULOS.id, linha: Number(l?._linha) || i + 2, nome: `${valor(l?.nome_a)} → ${valor(l?.nome_b)}`, situacao: 'OK' };
-    resultados.push(res);
+  for (const { res, f } of adiados) {
+    if (res.situacao === 'ERRO') continue; // mantém o primeiro erro da linha
     try {
-      if (!l || typeof l !== 'object') throw invalido('linha_invalida');
-      const lado = (s: 'a' | 'b') => {
-        const tipo = tipoPorNome.get(chaveNome(valor(l[`tipo_${s}`])));
-        if (!tipo) throw invalido(`tipo_${s}_invalido`);
-        const areaId = areaPorNome.get(chaveNome(valor(l[`area_${s}`])));
-        if (!areaId) throw invalido(`area_${s}_invalida`);
-        const item = porChave.get(chaveItem(tipo, areaId, valor(l[`nome_${s}`])));
-        if (!item?.ativo) throw invalido(`item_${s}_nao_encontrado`);
-        return item;
-      };
-      let [x, y] = [lado('a'), lado('b')];
-      let par = PARES.find((p) => p.a.tipo === x.tipo && p.b.tipo === y.tipo);
-      if (!par) {
-        par = PARES.find((p) => p.a.tipo === y.tipo && p.b.tipo === x.tipo);
-        [x, y] = [y, x];
-      }
-      if (!par) throw invalido('vinculo_nao_permitido');
-      // Mesma regra das rotas (#43): Informação–Dado exige a informação editável; Dado–Sistema, o dado;
-      // os vínculos simples, ao menos um dos lados. Assim a importação não altera item em fluxo/publicado de outra área.
-      const editavel = (it: Item) => it.novo || (['RASCUNHO', 'DEVOLVIDO'].includes(it.status) && temPerfil(u, PERFIS_ESCRITA, it.area_id));
-      const dono = par.tabela === 'indicador_dado' || par.tabela === 'dado_sistema' ? [x] : [x, y];
-      if (!dono.some(editavel)) throw negado();
-      let papel: string | null = null;
-      let fonte = 0;
-      if (par.papel) {
-        papel = PAPEIS[chaveNome(valor(l.papel))] ?? null;
-        if (!papel) throw invalido(valor(l.papel) ? 'papel_invalido' : 'papel_obrigatorio');
-        fonte = ['sim', 's', 'x', '1'].includes(chaveNome(valor(l.fonte_oficial))) ? 1 : 0;
-      }
-      const chave = `${par.tabela}|${x.id}|${y.id}|${papel ?? ''}`;
-      if (vistos.has(chave)) throw invalido('duplicado_no_arquivo');
-      if (!x.novo && !y.novo) {
-        const ja = await db
-          .prepare(`SELECT 1 FROM ${par.tabela} WHERE ${par.a.coluna} = ? AND ${par.b.coluna} = ?${papel ? ' AND papel = ?' : ''}`)
-          .bind(...[x.id, y.id, ...(papel ? [papel] : [])])
-          .first();
-        if (ja) throw invalido('vinculo_ja_existe');
-      }
-      vistos.add(chave);
-      const reg: Record<string, unknown> = { [par.a.coluna]: x.id, [par.b.coluna]: y.id };
-      if (par.papel) {
-        Object.assign(reg, { papel, fonte_oficial: fonte, modulo_id: null, responsavel_atualizacao_id: null, responsavel_atualizacao_equipe_id: null });
-        comandos.push(dbReal.prepare('INSERT INTO dado_sistema (dado_id, sistema_id, papel, fonte_oficial) VALUES (?, ?, ?, ?)').bind(x.id, y.id, papel, fonte));
-      } else {
-        comandos.push(dbReal.prepare(`INSERT INTO ${par.tabela} (${par.a.coluna}, ${par.b.coluna}) VALUES (?, ?)`).bind(x.id, y.id));
-      }
-      comandos.push(auditar(dbReal, u.id, 'INCLUSAO', par.auditoria, x.id, null, reg));
-      contagem.vinculos = (contagem.vinculos ?? 0) + 1;
+      f();
     } catch (e) {
       if (!(e instanceof ErroValidacao)) throw e;
       res.situacao = 'ERRO';
@@ -290,6 +385,7 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
     }
   }
 
+  resultados.sort((x, y) => ABAS.findIndex((a) => a.id === x.aba) - ABAS.findIndex((a) => a.id === y.aba) || x.linha - y.linha);
   const erros = resultados.filter((r) => r.situacao === 'ERRO').length;
   return { resultados, comandos, contagem, erros };
 }
@@ -311,23 +407,30 @@ export function rotasImportacao() {
     await next();
   });
 
-  /** Colunas de cada aba, listas controladas e áreas ativas: o navegador monta o modelo Excel a partir daqui. */
+  /** Colunas de cada aba, listas controladas, áreas e pessoas elegíveis: o navegador monta o modelo Excel a partir daqui. */
   r.get('/modelo', async (c) => {
     const db = c.env.DB;
     const { results: itens } = await db.prepare('SELECT lista, codigo, rotulo FROM config_lista WHERE ativo = 1 ORDER BY lista, ordem, rotulo').all<{ lista: string; codigo: string; rotulo: string }>();
     const usadas = new Set(ABAS.flatMap((a) => a.colunas.map((col) => col.lista).filter(Boolean)));
-    const listasModelo: Record<string, { codigo: string; rotulo: string }[]> = {};
+    const listas: Record<string, { codigo: string; rotulo: string }[]> = {};
     for (const i of itens) {
       if (!usadas.has(i.lista)) continue;
-      listasModelo[i.lista] = [...(listasModelo[i.lista] ?? []), { codigo: i.codigo, rotulo: i.rotulo }];
+      listas[i.lista] = [...(listas[i.lista] ?? []), { codigo: i.codigo, rotulo: i.rotulo }];
     }
     const { results: areas } = await db.prepare('SELECT nome FROM area WHERE ativo = 1 ORDER BY nome COLLATE NOCASE').all<{ nome: string }>();
-    return c.json({
-      abas: [...ABAS.map(({ id, titulo, colunas }) => ({ id, titulo, colunas })), ABA_VINCULOS],
-      listas: listasModelo,
-      areas: areas.map((a) => a.nome),
-      max_linhas: MAX_LINHAS,
-    });
+    listas.area = areas.map((a) => ({ codigo: a.nome, rotulo: a.nome }));
+    listas.tipo_fonte = Object.values(NOME_TIPO).filter((n) => n !== 'Informação' && n !== 'Dado').map((n) => ({ codigo: n, rotulo: n }));
+    listas.sim_nao = ['Sim', 'Não'].map((n) => ({ codigo: n, rotulo: n }));
+    listas.status_importacao = [{ codigo: 'Ativo', rotulo: 'Ativo' }];
+    // Só nome e cargo de quem pode ser Dono ou Curador (a validação confere o perfil na área de cada dado).
+    for (const [chave, perfil] of [['dono', 'DONO'], ['curador', 'CURADOR']] as const) {
+      const { results } = await db
+        .prepare('SELECT DISTINCT p.nome, p.cargo FROM pessoa p JOIN pessoa_perfil pp ON pp.pessoa_id = p.id WHERE p.ativo = 1 AND pp.perfil = ? ORDER BY p.nome COLLATE NOCASE')
+        .bind(perfil)
+        .all<{ nome: string; cargo: string | null }>();
+      listas[chave] = results.map((p) => ({ codigo: p.cargo ?? '', rotulo: p.nome }));
+    }
+    return c.json({ abas: ABAS, listas, max_linhas: MAX_LINHAS });
   });
 
   /** 1ª etapa: pré-validação e duplicidades. Nada é gravado. */

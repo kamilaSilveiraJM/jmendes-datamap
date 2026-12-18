@@ -18,7 +18,6 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
  * - Sistemas do dado (origem/destino/consumo, fonte oficial) em dado_sistema (#20, AV-06), mantidos aqui e no sistema.
  */
 
-const EDITAVEL = ['RASCUNHO', 'DEVOLVIDO'];
 const FREQ_RECERTIFICACAO = ['TRIMESTRAL', 'SEMESTRAL', 'ANUAL']; // CHECK da tabela
 
 /** Campo do corpo → lista controlada que o valida. */
@@ -117,9 +116,9 @@ export const inclusaoDado = {
   },
   comandos: (db: D1Database, autor: string, id: string, campos: Awaited<ReturnType<typeof lerCampos>>) => [
     db
-      .prepare(`INSERT INTO dado (id, ${COLUNAS.join(', ')}, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, ?, ?)`)
+      .prepare(`INSERT INTO dado (id, ${COLUNAS.join(', ')}, status, criado_por, atualizado_por) VALUES (?, ${COLUNAS.map(() => '?').join(', ')}, 'PUBLICADO', ?, ?)`)
       .bind(id, ...COLUNAS.map((k) => campos[k]), autor, autor),
-    auditar(db, autor, 'INCLUSAO', 'DADO', id, null, { id, ...campos, status: 'RASCUNHO' }),
+    auditar(db, autor, 'INCLUSAO', 'DADO', id, null, { id, ...campos, status: 'PUBLICADO' }),
   ],
 };
 
@@ -185,7 +184,7 @@ export function rotasDados() {
     const d = await db.prepare('SELECT * FROM dado WHERE id = ?').bind(id).first<Dado>();
     if (!d) throw naoEncontrado();
     if (!podeEscrever(usuario, d.area_id)) throw negado();
-    if (!EDITAVEL.includes(d.status)) throw conflito('dado_em_fluxo');
+    if (!d.ativo) throw conflito('registro_inativo');
     return d;
   }
 
@@ -241,9 +240,9 @@ export function rotasDados() {
     const b = await corpo(c.req.raw);
     const campos = await lerCampos(db, b);
     if (!podeEscrever(usuario, campos.area_id)) throw negado();
-    if (!EDITAVEL.includes(antes.status)) throw conflito('dado_em_fluxo');
     await nomeLivre(db, campos.area_id, campos.nome, antes.id);
-    const ativo = b.ativo === undefined ? antes.ativo : b.ativo ? 1 : 0;
+    if (!antes.ativo) throw conflito('registro_inativo');
+    const ativo = antes.ativo;
     await db.batch([
       db
         .prepare(

@@ -1,11 +1,11 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import { type Area, EDITAVEL, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
-import { ROTULO_GRUPO, SeloStatus } from './Status';
+import { BotaoStatus, SeloStatus } from './Status';
 import { PAPEL_SISTEMA, VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
@@ -160,17 +160,6 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
             ))}
           </select>
         </label>
-        <label>
-          Status
-          <select value={filtro.status} onChange={(e) => setFiltro({ ...filtro, status: e.target.value })}>
-            <option value="">Todos</option>
-            {Object.entries(ROTULO_GRUPO).map(([k, v]) => (
-              <option key={k} value={k}>
-                {v}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className="marcacao">
           <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} /> Incluir inativas
         </label>
@@ -317,7 +306,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
     );
   }
   if (!item || !vinculos) return <p>Carregando…</p>;
-  const editavel = podeEscrever(perfis, item.area_id) && EDITAVEL.includes(item.status) && Boolean(item.ativo);
+  const editavel = podeEscrever(perfis, item.area_id) && Boolean(item.ativo);
   const quem = (papel: string) =>
     responsaveis
       .filter((r) => r.papel === papel)
@@ -344,7 +333,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
             ['Workspace', txt('workspace')],
             ['Visões disponíveis no dashboard', txt('visoes')],
           ]) as [string, string][]),
-    ['Status', STATUS[item.status] ?? item.status],
+    ['Status', item.ativo ? 'Ativo' : 'Inativo'],
   ];
 
   return (
@@ -361,6 +350,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
             Editar {t.rotulo.toLowerCase()}
           </a>
         )}
+        {podeEscrever(perfis, item.area_id) && <BotaoStatus tipo={tipo} id={item.id} ativo={Boolean(item.ativo)} aoMudar={carregar} />}
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da fonte">
         {SECOES.map(([k, titulo]) => (

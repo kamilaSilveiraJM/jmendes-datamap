@@ -6,7 +6,7 @@
 
 ## 1. O que é o DataMap
 O DataMap é o catálogo corporativo das informações da J. Mendes. Ele registra **informações** (indicadores), **dados**, **sistemas**, **planilhas** e **dashboards**. Também registra quem responde por cada um e como eles se ligam.
-Cada item passa por um **fluxo de aprovação**: só o que foi aprovado pelo Dono vira informação oficial (Publicado).
+Todo registro nasce **Ativo**, sem etapa de aprovação; quem pode editar o registro pode **Inativá-lo** (seção 5).
 
 > 🔒 **Proteção de dados (LGPD):** o DataMap guarda **descrições** das informações, nunca o conteúdo delas.
 > Não escreva nomes de pessoas, CPF, salários ou qualquer dado pessoal em nomes, descrições ou comentários.
@@ -33,11 +33,10 @@ Se perceber um dado pessoal cadastrado por engano, edite o item (ou peça ao Cur
 Para quem vai cadastrar pela primeira vez (Curador, Dono ou Entrevistador). Não é preciso conhecimento técnico.
 1. **Confira o seu perfil:** se você não vê botões como **Nova informação**, o seu perfil é só *Consulta*: peça ao Administrador o perfil da sua área.
 2. **Pesquise antes de cadastrar:** use a caixa de pesquisa do topo. Se o item já existe, complete-o em vez de criar outro.
-3. **Cadastre o mínimo:** nome e área bastam para criar o Rascunho. Os demais campos podem ser completados depois.
+3. **Cadastre o mínimo:** nome e área bastam para criar o registro. Os demais campos podem ser completados depois.
 4. **Ligue as peças:** a informação usa dados; o dado vem de um sistema ou de uma planilha (a fonte).
-5. **Defina os responsáveis:** Dono (aprova) e Curador (mantém e submete).
-6. **Submeta:** no painel **Fluxo**, o aviso *"Falta para submeter: …"* diz o que ainda falta. Com tudo preenchido, o Curador clica em **Submeter**.
-7. **Acompanhe:** o **sino** no topo mostra o que espera por você (aprovações, devoluções e revisões a vencer).
+5. **Defina os responsáveis:** Dono e Curador.
+7. **Acompanhe:** o **sino** no topo mostra o que espera por você (revisões a vencer).
 8. **Muitos itens de uma vez?** Use a **Importação Excel** (seção 13.1).
 
 | Para… | Vá em |
@@ -46,14 +45,13 @@ Para quem vai cadastrar pela primeira vez (Curador, Dono ou Entrevistador). Não
 | Cadastrar um dado usado no cálculo | Informações › Dados (seção 7) |
 | Cadastrar sistema, planilha ou dashboard | Fontes de dados (seções 7.1 a 7.3) |
 | Ver de onde vem uma informação | Mapa de informações (seção 10.3) |
-| Aprovar ou devolver | Visão geral › Minha fila de aprovação, ou o sino (seção 9) |
 
 ## 3. Perfis: o que cada um pode fazer
 | Perfil | Vale para | Pode |
 |---|---|---|
 | **Consulta** | Todas as áreas | Ver, pesquisar, abrir fichas e exportar para Excel |
-| **Curador** | Sua(s) área(s) | Cadastrar e editar informações, dados e sistemas; submeter para aprovação os itens em que é Curador |
-| **Dono** | Sua(s) área(s) | Cadastrar e editar; aprovar ou devolver os itens em que é Dono |
+| **Curador** | Sua(s) área(s) | Cadastrar e editar informações, dados e sistemas |
+| **Dono** | Sua(s) área(s) | Cadastrar e editar; confirmar a revisão periódica dos itens em que é Dono |
 | **Entrevistador** | Sua(s) área(s) | Cadastrar e editar durante a coleta |
 | **Segurança/Privacidade** | Todas as áreas | Consultar a auditoria detalhada dos itens |
 | **Administrador** | Todas as áreas | Cadastrar áreas, pessoas, perfis e listas de opções |
@@ -65,7 +63,7 @@ O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes 
 
 | Menu | Para quê | Situação |
 |---|---|---|
-| Visão geral | Página inicial: números do catálogo, pontos de atenção e sua fila de aprovação (seção 4.1) | Disponível |
+| Visão geral | Página inicial: números do catálogo, pontos de atenção | Disponível |
 | Informações | Lista com filtros por área responsável, **Consumidor** e status | Disponível |
 | Dados | Dados que compõem as informações (antes aba de Informações) | Disponível |
 | Mapa de informações | Fluxo de responsável, consumidor, informação, origem e dados em mapa mental (seção 10.3) | Disponível |
@@ -81,22 +79,14 @@ Endereços e favoritos antigos (ex.: o antigo menu Dado ou Sistema) abrem automa
 - **Fontes por tipo:** quantos sistemas, planilhas e dashboards existem; clique no tipo para abrir a lista.
 - **Pontos de atenção:** informações em validação, devolvidas ou em rascunho e fontes inativas, com exemplos.
 - **Informações mapeadas:** as últimas alteradas; clique no nome para ver a ficha.
-- **Minha fila de aprovação:** o que espera por você (seção 9).
 
 A **caixa de pesquisa** fica no topo de todas as telas (seção 11).
 
-## 5. Situações de um item
-As listas mostram a situação de forma resumida. A etapa exata do fluxo aparece ao passar o mouse sobre o selo e no painel **Fluxo**.
+## 5. Status de um item
+Todo registro é **Ativo** assim que é cadastrado ou importado: não há etapa de rascunho nem validação. O status que aparece nas listas e nas fichas é **Ativo** ou **Inativo**.
 
-| Na tela | Etapa do fluxo | Significado | Quem age |
-|---|---|---|---|
-| **Rascunho** | Rascunho | Em preenchimento; pode ser editado | Curador submete |
-| **Em validação** | Submetido | Enviado ao Dono para aprovação | Dono |
-| **Em validação** | Em revisão | O Dono está analisando | Dono aprova ou devolve |
-| **Devolvido** | Devolvido | O Dono pediu ajustes (veja o comentário) | Curador ajusta e submete de novo |
-| **Validada** | Publicado | Aprovado; é a versão oficial | Curador ou Dono pode abrir nova revisão |
-
-Itens **Submetidos**, **Em revisão** ou **Publicados** não podem ser editados diretamente.
+- Quem pode editar o registro (perfil de escrita na área, ou Administrador) vê o botão **Inativar**. Ao acioná-lo, o registro passa a **Inativo**.
+- Registro inativo não pode ser editado; quem pode editar vê **Reativar** para voltar a **Ativo**.
 
 ## 6. Cadastrar uma informação
 No DataMap, **informação** é o que antes chamávamos de indicador: um número ou resultado acompanhado pela área (por exemplo, turnover).
@@ -105,33 +95,31 @@ No DataMap, **informação** é o que antes chamávamos de indicador: um número
 3. Se tiver as informações, preencha também: Classificação da informação, Categoria da informação, Descrição, Fórmula, Criticidade, Frequência de apuração, Recertificação e **Áreas consumidoras** (as áreas que usam ou recebem a informação; marque quantas precisar). As opções de Classificação e Categoria ficam em **Configurações > Cadastros auxiliares > Listas controladas**.
 
 Na lista de Informações, as colunas **Classificação** e **Categoria** mostram esses campos; a **descrição** aparece em um balão ao passar o mouse sobre o registro (ou ao navegar pelo teclado).
-4. Clique em **Cadastrar**. A informação nasce como **Rascunho**.
+4. Clique em **Cadastrar**. A informação nasce **Ativa**.
 
 **[Imagem: formulário Nova informação]**
 
 ### Encontrar uma informação
-A lista mostra nome e descrição curta, área responsável, quantidade de dados vinculados, consumidores e status. Filtre por **Nome da informação**, **Área responsável**, **Consumidor** e **Status** (Rascunho, Em validação, Validada, Devolvida, Inativa). **Limpar filtros** volta à lista completa. A lista mostra 10 itens por página.
+A lista mostra nome e descrição curta, área responsável, quantidade de dados vinculados, consumidores e status. Filtre por **Nome da informação**, **Área responsável**, **Consumidor** e **Incluir inativas**. **Limpar filtros** volta à lista completa. A lista mostra 10 itens por página.
 
 ### Completar a informação
 Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O detalhe tem as seções:
-- **Dados gerais:** ficha da informação (inclusive as **Áreas consumidoras**) e resumo dos relacionamentos. O botão **Editar informação** altera os campos e mostra o aviso *"Falta para submeter: …"*.
+- **Dados gerais:** ficha da informação (inclusive as **Áreas consumidoras**) e resumo dos relacionamentos. O botão **Editar informação** altera os campos; **Inativar** desativa a informação.
 - **Dados vinculados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
 - **Origem:** de onde a informação vem. Escolha o **Tipo** (Planilha, Sistema ou Dashboard) e, em **Nome**, um dos registros já cadastrados daquele tipo; clique em **Incluir**. **Remover** desfaz a ligação.
-- **Fluxo e histórico:** submissão, aprovação, histórico e versões (seção 9).
- informação não tem responsáveis próprios: Dono, Curador e Técnico ficam nos **dados** que a compõem. Quem aprova a informação é qualquer pessoa com perfil **Dono na área responsável** (seção 9). Ser área consumidora não dá permissão de edição nem responsabilidade.
+- **Histórico e auditoria:** histórico, versões e auditoria (seção 9).
+ informação não tem responsáveis próprios: Dono, Curador e Técnico ficam nos **dados** que a compõem. Quem confirma a revisão periódica da informação é qualquer pessoa com perfil **Dono na área responsável** (seção 9). Ser área consumidora não dá permissão de edição nem responsabilidade.
 
 **‹ Voltar para informações** retorna à lista.
 
-**Para submeter uma informação é preciso:** um responsável, um **Dono** atribuído e ao menos um dado relacionado. Conforme a configuração do Administrador, também um **Responsável técnico**.
 
 ## 7. Cadastrar um dado
 1. Menu **Dados** → **Novo dado**. A lista de dados tem filtros por nome, área, criticidade e LGPD e mostra 10 itens por página.
-2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce como **Rascunho**.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dado nasce **Ativo**.
 3. Com **Editar**, complete a classificação: Criticidade, LGPD, Confidencialidade, Qualidade percebida, Confiabilidade, Frequência de atualização e Recertificação.
 4. O botão **Informações** mostra as informações que usam o dado.
 5. O botão **Sistemas** mostra e mantém os sistemas do dado (veja a seção 7.1).
 
-**Para submeter um dado é preciso:** **Dono**, **Curador**, **Criticidade** e ao menos uma **fonte** (sistema ou planilha). Conforme a configuração do Administrador, também a **classificação LGPD** e um **Responsável técnico**.
 
 > O nome de uma informação, dado, sistema ou planilha não pode se repetir na mesma área. Maiúsculas e acentos de caixa não fazem diferença.
 
@@ -141,49 +129,46 @@ Menu **Fontes de dados**, aba **Todas as fontes**: sistemas, planilhas e dashboa
 - **Ver mais detalhes ›** abre o detalhe da fonte, com as seções:
   - **Dados gerais:** ficha da fonte (inclui Dono e Responsável técnico), relacionamentos e, para sistema, os **Módulos**.
   - **Vínculos:** cada dado ligado à fonte com o papel do sistema, o **módulo de origem**, o **responsável pela atualização** e as informações que usam o dado; abaixo, as informações vinculadas e os consumidores delas. **Incluir ou remover vínculos** abre a manutenção dos vínculos.
-  - **Histórico:** fluxo de aprovação e auditoria (seção 9).
+  - **Histórico:** histórico e auditoria (seção 9).
 - **Editar** (no detalhe) abre o formulário do item na aba do tipo.
 
 ### Módulos do sistema
-No detalhe do sistema, seção **Dados gerais**, bloco **Módulos**: digite o nome e clique em **Incluir módulo**. O nome não se repete no mesmo sistema. Um módulo em uso em algum vínculo não pode ser removido: troque antes o módulo desses dados. Como os demais campos, os módulos só mudam com o sistema em Rascunho ou Devolvido.
+No detalhe do sistema, seção **Dados gerais**, bloco **Módulos**: digite o nome e clique em **Incluir módulo**. O nome não se repete no mesmo sistema. Um módulo em uso em algum vínculo não pode ser removido: troque antes o módulo desses dados. Os módulos só mudam com o sistema ativo.
 
 ### Módulo de origem e responsável pela atualização
 Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem** (um dos módulos do sistema) e o **Responsável pela atualização** (uma pessoa ativa). Os dois são opcionais e ficam gravados no vínculo dado ↔ sistema.
 
 ## 7.1 Cadastrar um sistema
 1. Menu **Fontes de dados**, aba **Sistemas** → **Novo sistema**.
-2. Preencha **Nome** e **Área proprietária** e clique em **Cadastrar**. O sistema nasce como **Rascunho**.
+2. Preencha **Nome** e **Área proprietária** e clique em **Cadastrar**. O sistema nasce **Ativo**.
 3. Com **Editar**, complete: Fabricante, Categoria (ERP, ALFRESCO, HCM), Criticidade, Ciclo de vida, Recertificação e Finalidade.
 4. Registre só metadados: não informe senhas, endereços de acesso ou dados pessoais.
 
-**Para submeter um sistema é preciso:** **Responsável Técnico** e **Dono** (quem aprova). Quem submete é o Curador do sistema.
 
 ### Dados do sistema (origem, destino, consumo e fonte oficial)
 - Na tela **Sistema**, botão **Dados**; ou na tela **Dado**, botão **Sistemas**. Os dois mostram o mesmo vínculo.
 - Escolha o item, o **papel do sistema** (Origem, Destino ou Consumo) e, se for o caso, marque **Fonte oficial**. Um mesmo sistema pode ter mais de um papel para o mesmo dado.
 - Se mais de um sistema for **fonte oficial** do mesmo dado, aparece o aviso **Conflito de fonte oficial**: combine com o Dono qual é a fonte e desmarque as demais. O aviso não impede o fluxo.
-- Os vínculos só mudam com o item do lado em que você está em Rascunho ou Devolvido.
+- Os vínculos só mudam com o item do lado em que você está ativo.
 
 ## 7.2 Cadastrar uma planilha crítica
 1. Menu **Fontes de dados**, aba **Planilhas** → **Nova planilha**.
-2. Preencha **Nome** e **Área** e clique em **Cadastrar**. A planilha nasce como **Rascunho**.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. A planilha nasce **Ativa**.
 3. Em **Localização**, informe **só onde a planilha está**: um link (`https://…`, por exemplo do SharePoint) ou um caminho de rede ou de unidade (`G:\RH\Controle.xlsx`). O DataMap **nunca guarda o conteúdo** da planilha e não aceita anexos.
 4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Risco** (ex.: cálculo manual, sem cópia de segurança).
 
-**Para submeter uma planilha é preciso:** **Localização**, **Criticidade** e **Dono**.
 
 ### Ligações da planilha
 - Na linha da planilha, os botões **Dados**, **Informações** e **Sistemas** mostram e mantêm as ligações.
 - O botão **Planilhas** nas telas Dado, Informação e Sistema mostra a mesma ligação pelo outro lado.
-- As ligações só mudam com o item do lado em que você está em Rascunho ou Devolvido.
+- As ligações só mudam com o item do lado em que você está ativo.
 
 ## 7.3 Cadastrar um dashboard
 1. Menu **Fontes de dados**, aba **Dashboards** → **Novo dashboard**.
-2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dashboard nasce como **Rascunho**. O nome não pode se repetir na mesma área.
+2. Preencha **Nome** e **Área** e clique em **Cadastrar**. O dashboard nasce **Ativo**. O nome não pode se repetir na mesma área.
 3. Em **Plataforma**, escolha o sistema onde o dashboard roda (ex.: Power BI). Cadastre a plataforma antes no menu **Sistema**, se ela não aparecer na lista.
 4. Complete Criticidade, Frequência de uso, Recertificação, Finalidade e **Audiência** (quem usa o dashboard).
 
-**Para submeter um dashboard é preciso:** **Plataforma**, **Criticidade** e **Dono**.
 
 ### Ligações do dashboard
 - Na linha do dashboard, os botões **Informações** e **Dados** mostram e mantêm as ligações.
@@ -199,66 +184,36 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, o Administrador usa a seção **Cadastro de áreas e gerências**.
 
 ## 8. Responsáveis
-Na lista de Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona em qualquer situação, inclusive com o item em aprovação ou publicado; os demais campos continuam bloqueados. A mesma seção também aparece em **Editar**.
+Na lista de Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona com o item ativo ou inativo. A mesma seção também aparece em **Editar**.
 1. Escolha o papel (**Dono**, **Curador**, **Responsável técnico** ou, nos dados, **Atualização do dado**) e quem o assume, e clique em **Atribuir**.
    - Responsável técnico e Atualização do dado podem ser uma **pessoa** ou uma **equipe/grupo** (campo **Responsável é**).
-   - Dono e Curador são sempre pessoas: o Dono aprova e o Curador submete.
+   - Dono e Curador são sempre pessoas: o Dono responde pelo item e o Curador o mantém.
 2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
 3. Para tirar alguém, clique em **Remover**.
 
 Só quem pode cadastrar na área do item vê os botões de alteração; os demais veem apenas a lista. Toda troca fica registrada na auditoria.
 A pessoa precisa ter o perfil correspondente na área do item. Por exemplo, para ser Dono, precisa do perfil Dono naquela área. Se a lista vier vazia, peça o perfil a um Administrador.
 
-## 9. Fluxo de aprovação
-Abra o item e clique em **Fluxo**.
-
-> **Informação:** como ela não tem responsáveis próprios, o papel vem do perfil na área responsável: quem tem perfil **Curador** na área submete; quem tem perfil **Dono** na área (ou global) aprova, devolve e confirma revisões. Para submeter, a área precisa ter ao menos um Dono.
-
-| Você é | Situação do item | Ação |
-|---|---|---|
-| Curador do item | Rascunho ou Devolvido | **Submeter** |
-| Dono do item | Submetido | **Iniciar revisão** (opcional), **Aprovar e publicar** ou **Devolver** |
-| Dono do item | Em revisão | **Aprovar e publicar** ou **Devolver** |
-| Curador ou Dono do item | Publicado | **Abrir nova revisão** |
-
-- **Devolver** exige um comentário explicando o que ajustar.
-- **Quem submeteu não pode aprovar** o mesmo item, nem sendo Administrador.
-- Se faltar algo, a submissão é recusada com a mensagem *"Ainda falta preencher antes de submeter"*. Veja o aviso no formulário de edição.
-
-**[Imagem: painel Fluxo de aprovação]**
-
-### Minha fila de aprovação
-Na **Visão geral** e em **Responsáveis**, a **Minha fila de aprovação** mostra o que espera por você:
-- como **Dono**, os itens Submetidos ou Em revisão;
-- como **Curador**, os itens Devolvidos.
-
-Clique em **Abrir** para agir.
-
-### Alterar um item publicado (nova revisão)
-1. No **Fluxo** do item publicado, escreva o motivo (opcional) e clique em **Abrir nova revisão**.
-2. O item volta a **Rascunho** com o número de revisão seguinte (por exemplo, Rev. 2) e pode ser editado.
-3. Ele segue o fluxo normal: submeter e aprovar.
-4. A versão anterior continua guardada em **Versões publicadas**. Clique em **Ver versão** para consultá-la.
-
-> Nesta versão não é possível cancelar uma revisão aberta: ela precisa seguir o fluxo até ser publicada de novo.
+## 9. Histórico e auditoria
+Abra o item e clique em **Histórico** (ou na aba **Histórico e auditoria**). Ali ficam o histórico do fluxo de aprovação anterior (registros antigos), as versões publicadas e a auditoria de alterações. A aprovação por etapas (submeter, aprovar, devolver) deixou de existir: os registros que estavam em Rascunho, em validação ou Devolvidos passaram a **Ativos**.
 
 ### Revisão periódica
 - Ao publicar, o DataMap calcula a **próxima revisão**: data da publicação + periodicidade do item (trimestral, semestral ou anual) ou, se o item não tiver uma, a periodicidade padrão de Configurações.
 - O **sino** do topo avisa o Dono e o Curador quando a revisão está perto de vencer ou vencida. Revisões vencidas também aparecem nos **Pontos de atenção** da Visão geral.
-- Se nada mudou, o **Dono** clica em **Confirmar revisão sem alterações** no Fluxo: o item continua publicado e a próxima revisão é recalculada. Se algo mudou, use **Abrir nova revisão**.
+- Se nada mudou, o **Dono** clica em **Confirmar revisão sem alterações** em **Histórico**: o item continua ativo e a próxima revisão é recalculada. Se algo mudou, basta editar o registro.
 
 ### Sino de avisos
-O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em que é Dono ou Curador, itens aguardando sua aprovação (Dono) e itens devolvidos para ajuste (Curador). Clique no aviso para abrir o item. Os avisos ficam só dentro do DataMap; não há envio por e-mail nesta versão.
+O sino no topo mostra, para você: revisões vencidas ou a vencer dos itens em que é Dono ou Curador. Clique no aviso para abrir o item. Os avisos ficam só dentro do DataMap; não há envio por e-mail nesta versão.
 
 ### Histórico e auditoria
-- **Histórico do fluxo:** mostra quem submeteu, devolveu ou aprovou, e quando. Todos veem.
+- **Histórico do fluxo:** registros antigos de submissão, devolução e aprovação (feitos antes de 18/12/2026). Todos veem.
 - **Auditoria de alterações:** mostra cada inclusão, alteração ou exclusão, com o valor antes e depois. Só os **responsáveis do item**, o **Administrador** e **Segurança/Privacidade** veem.
 - O histórico e a auditoria **não podem ser alterados nem apagados** por ninguém.
 
 ## 10. Responsáveis e consumidores
 Desde 14/12/2026 não há mais menus próprios de Responsáveis e Consumidores.
 - **Por área ou consumidor:** na lista de **Informações**, use os filtros **Área responsável** e **Consumidor** (área). Para alterar as áreas consumidoras, edite a informação (seção 6). Os responsáveis ficam nos dados (seção 8).
-- **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área. Sem Dono, o item não pode ser aprovado.
+- **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área.
 - **Visão por pessoa** (na **Visão geral**): escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
 
 ## 10.1 Consumidores
@@ -287,36 +242,32 @@ O mapa mostra apenas itens ativos e somente metadados; nenhum dado de negócio �
 > A planilha exportada é de uso interno: não a compartilhe fora da empresa.
 
 ## 12. Inativar um item
-Em **Editar**, desmarque **Ativo** e clique em **Salvar**. Só é possível enquanto o item estiver em Rascunho ou Devolvido.
-O item some das listas, mas continua no histórico; a inativação fica registrada na auditoria como **exclusão**. Para vê-lo de novo, marque **Incluir inativos** na lista.
+Na lista ou na ficha do item, clique em **Inativar** e confirme. Só vê o botão quem pode editar o registro.
+O item some das listas, mas continua no histórico; a inativação fica registrada na auditoria como **exclusão**. Para vê-lo de novo, marque **Incluir inativos** na lista; para voltar a usá-lo, clique em **Reativar**.
 
 ## 13. Configurações (Administrador)
-- **Geral:** nome do produto; padrões de cadastro (o status inicial é sempre Rascunho; exigências na submissão: classificação LGPD, ao menos 1 vínculo e Responsável técnico); periodicidade padrão de revisão e dias do lembrete; página inicial que abre para todos.
+- **Geral:** nome do produto; padrões de cadastro (todo registro nasce Ativo); periodicidade padrão de revisão e dias do lembrete; página inicial que abre para todos.
 - **Cadastros auxiliares:** Áreas (consulta, para todos), Equipes e grupos, **Cadastro de áreas e gerências** (dois níveis; uma Área pode ficar abaixo de uma Gerência ativa) e **Listas controladas** (criticidade, LGPD, frequências e demais listas).
 - **Perfis e permissões:** use **Pré-cadastrar** com nome e e-mail corporativo; o vínculo com a conta acontece no primeiro login. Para dar acesso, use **Atribuir perfil** (por área ou para todas as áreas). As permissões do catálogo não alteram o acesso aos sistemas, planilhas e dashboards de origem.
-- **Notificações:** liga ou desliga os avisos do sino (revisões; fila de aprovação e devoluções).
+- **Notificações:** liga ou desliga os avisos do sino (revisões).
 - **Auditoria:** consulta de todas as inclusões, alterações e etapas do fluxo, com filtros por ação, objeto e período. Somente leitura.
 
 ### 13.1 Importação Excel (Curador, Dono, Entrevistador e Administrador)
-1. Em **Configurações > Importação Excel**, clique em **Baixar modelo Excel**. O modelo tem uma aba por tipo (Sistemas, Planilhas, Dados, Dashboards, Informações), a aba **Vínculos**, a aba **Listas** (áreas e valores aceitos) e as **Instruções**.
-2. Preencha uma linha por item. Colunas com * são obrigatórias. Use o nome exato da área e os valores da aba Listas (rótulo ou código). Na aba Informações, as colunas **Classificação da informação** e **Categoria da informação** são opcionais e seguem as listas de mesmo nome. Registre só metadados: nunca dados pessoais nem o conteúdo das planilhas.
+1. Em **Configurações > Importação Excel**, clique em **Baixar modelo Excel**. O modelo tem as abas **Informações**, **Dados** e **Fonte de Dados** (Sistema, Planilha ou Dashboard), a aba **Listas** (áreas, pessoas e valores aceitos, com lista suspensa nas colunas de escolha única) e as **Instruções**.
+2. Preencha uma linha por item. Colunas com * são obrigatórias. Use o nome exato da área e os valores da aba Listas (rótulo ou código). Os vínculos vão na própria linha: nas colunas de várias opções (Áreas Consumidoras, Dados vinculados, Origem da Informação, Origem do dado, Informações vinculadas) separe os nomes por ponto e vírgula (;). Registre só metadados: nunca dados pessoais nem o conteúdo das planilhas.
 3. Clique em **Enviar arquivo preenchido** (.xlsx, até 5 MB e 500 linhas). O arquivo é lido no navegador e não fica guardado.
 4. **Pré-validação:** o sistema mostra, por aba, quantas linhas estão prontas e lista cada problema com aba e linha: campo obrigatório, área ou valor de lista inválido, falta de permissão na área, **duplicidade** (já existe no catálogo ou repetido no arquivo), vínculo inválido ou já existente. Nada é gravado nesta etapa.
-5. Com o arquivo sem erros, clique em **Confirmar importação**. Tudo entra de uma vez, como **Rascunho** (se algo falhar, nada entra). Depois, complete os responsáveis e submeta cada item pela tela, no fluxo normal.
-- A aba Informações não tem mais as colunas Objetivo e Dashboard de origem: a origem entra pela aba **Vínculos** (Informação–Planilha, Informação–Sistema ou Informação–Dashboard).
-- Plataforma do dashboard e os dois lados de cada vínculo podem ser itens do catálogo ou do próprio arquivo.
-- Vínculos aceitos: Informação–Dado, Dado–Sistema (com papel Origem, Destino ou Consumo e fonte oficial Sim/Não), Dado–Planilha, Informação–Planilha, Informação–Sistema, Informação–Dashboard, Dashboard–Dado e Planilha–Sistema.
+5. Com o arquivo sem erros, clique em **Confirmar importação**. Tudo entra de uma vez, como **Ativo** (se algo falhar, nada entra). Depois, complete os responsáveis pela tela.
+- Dados vinculados, origens e informações vinculadas podem ser itens do catálogo ou de outra aba do próprio arquivo. Se uma fonte tiver o mesmo nome de outro tipo, escreva **Tipo: Nome** (ex.: Planilha: Folha).
+- A coluna **Status** só aceita vazio ou Ativo. Dono e Curador do dado precisam ter o perfil na área do dado (um só de cada); o cargo é só conferência. Localização vale só para Planilha; Origem dos dados brutos, só para Planilha e Dashboard. **Consumidores** da Fonte de Dados não é importado (vem das informações vinculadas). Fonte do tipo Sistema ligada a dados entra como Origem, sem fonte oficial; ajuste papel e fonte oficial pela tela.
 - Cada inclusão fica na auditoria, além de um registro **Importação** com o total por aba.
 
 ## 14. Mensagens comuns
 | Mensagem | O que fazer |
 |---|---|
 | *Você não tem permissão para alterar … dessa área* | Peça o perfil Curador, Dono ou Entrevistador da área a um Administrador |
-| *… em aprovação ou publicado não pode ser editado diretamente* | Espere o Dono decidir ou, se o item estiver publicado, abra uma nova revisão |
 | *Já existe … com esse nome nessa área* | Use outro nome ou procure o item existente na Pesquisa |
 | *Essa pessoa não tem o perfil exigido para o papel nessa área* | Peça ao Administrador o perfil para a pessoa |
-| *Quem submeteu não pode aprovar o mesmo item* | Outro Dono do item deve aprovar |
-| *Falta para submeter: …* | Complete os itens listados (campos, responsáveis ou vínculos) e submeta de novo |
 | *Você não tem permissão de cadastro nesta área* (importação) | Corrija a área na linha ou peça o perfil da área ao Administrador |
 | *Já existe no catálogo com este nome nesta área* (importação) | Remova a linha do arquivo ou complete o item existente pela tela |
 | *Não foi possível falar com a API* | Verifique a conexão e tente de novo; se continuar, avise o suporte do projeto |
@@ -333,11 +284,11 @@ O MVP termina aqui. Previstos para as versões seguintes (sujeitos às decisões
 | **Dado** | Elemento usado para calcular a informação (ex.: data de desligamento) |
 | **Fonte** | Onde o dado nasce ou fica: sistema, planilha ou dashboard |
 | **Fonte oficial** | O sistema reconhecido como origem confiável de um dado |
-| **Dono** | Quem responde pelo item e aprova as versões |
-| **Curador** | Quem mantém o cadastro e submete para aprovação |
+| **Dono** | Quem responde pelo item e confirma a revisão periódica |
+| **Curador** | Quem mantém o cadastro |
 | **Responsável técnico** | Quem conhece a fonte e ajuda na parte técnica |
 | **Consumidor** | Área que usa ou recebe a informação |
-| **Rascunho / Publicado** | Em preenchimento / versão oficial aprovada |
+| **Ativo / Inativo** | Registro em uso / registro desativado (sem edição) |
 | **Revisão periódica** | Confirmação, de tempos em tempos, de que o cadastro publicado continua correto |
 | **Metadado** | Descrição de uma informação (nome, finalidade, onde está), nunca o conteúdo dela |
 

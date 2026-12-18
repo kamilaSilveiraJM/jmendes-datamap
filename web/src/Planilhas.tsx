@@ -1,10 +1,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { type Area, EDITAVEL, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
-import { SeloStatus } from './Status';
+import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Planilhas críticas (#23). Campo → lista controlada (mesma tabela de api/src/planilhas.ts). */
@@ -36,7 +36,6 @@ const MENSAGEM: Record<string, string> = {
   localizacao_invalida: 'Informe só a referência, em uma linha: um link (https://…) ou um caminho de rede ou de unidade (ex.: G:\\RH\\Controle.xlsx).',
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe uma planilha com esse nome nessa área.',
-  planilha_em_fluxo: 'Planilha em aprovação ou publicada não pode ser editada diretamente.',
   acesso_negado: 'Você não tem permissão para alterar planilhas dessa área.',
 };
 const mensagem = (e: unknown) =>
@@ -80,7 +79,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
-  const editavel = (s: Planilha) => podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && Boolean(s.ativo);
+  const editavel = (s: Planilha) => podeEscrever(perfis, s.area_id) && Boolean(s.ativo);
 
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
@@ -250,12 +249,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
             Risco (ex.: cálculo manual, sem cópia de segurança)
             <input maxLength={500} {...campo('risco')} />
           </label>
-          {form.id && (
-            <label className="marcar">
-              <input type="checkbox" checked={form.ativo} onChange={(e) => setForm({ ...form, ativo: e.target.checked })} />
-              Ativo
-            </label>
-          )}
+          {form.id && <BotaoStatus tipo="PLANILHA" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="PLANILHA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -339,7 +333,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                   </td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
-                      Fluxo
+                      Histórico
                     </button>
                     <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
                       Responsáveis
@@ -349,11 +343,12 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                         {rotuloBotao}
                       </button>
                     ))}
-                    {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
+                    {podeEscrever(perfis, s.area_id) && (
                       <button type="button" className="neutro" onClick={() => editar(s)}>
                         Editar
                       </button>
                     )}
+                    {podeEscrever(perfis, s.area_id) && <BotaoStatus tipo="PLANILHA" id={s.id} ativo={Boolean(s.ativo)} aoMudar={carregar} />}
                   </td>
                 </tr>
               ))}
