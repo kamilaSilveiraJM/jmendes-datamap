@@ -1,11 +1,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import { type Area, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
-import { BotaoStatus, SeloStatus } from './Status';
 import { PAPEL_SISTEMA, VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
@@ -67,7 +66,7 @@ const mensagem = (e: unknown) => {
   return textos[e.codigo ?? ''] ?? e.message;
 };
 
-const FILTRO_VAZIO = { tipo: '', q: '', dado: '', informacao: '', area_id: '', status: '', todos: false };
+const FILTRO_VAZIO = { tipo: '', q: '', dado: '', informacao: '', area_id: '' };
 
 /** Textos da lista quando a tela mostra um tipo só (abas Sistemas, Planilhas e Dashboards). */
 const LISTA_TIPO: Record<Tipo, { titulo: string; singular: string; plural: string; vazio: string; coluna: string | null }> = {
@@ -95,9 +94,8 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
 
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
-    for (const k of ['q', 'dado', 'informacao', 'area_id', 'status'] as const) if (filtro[k].trim()) q.set(k, filtro[k].trim());
+    for (const k of ['q', 'dado', 'informacao', 'area_id'] as const) if (filtro[k].trim()) q.set(k, filtro[k].trim());
     if (tipoFixo) q.set('tipo', tipoFixo);
-    if (filtro.todos) q.set('ativo', 'todos');
     try {
       setLista(await apiAutenticada<Fonte[]>(`/api/v1/fontes?${q}`));
     } catch (e) {
@@ -160,9 +158,6 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
             ))}
           </select>
         </label>
-        <label className="marcacao">
-          <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} /> Incluir inativas
-        </label>
         <button type="button" className="neutro" onClick={() => setFiltro(FILTRO_VAZIO)}>
           Limpar filtros
         </button>
@@ -209,7 +204,6 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
                 <th>Área responsável</th>
                 <th>Dados vinculados</th>
                 <th>Informações vinculadas</th>
-                <th>Status</th>
                 <th>Ações</th>
               </tr>
             </thead>
@@ -241,9 +235,6 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
                     </td>
                     <td>
                       {f.n_informacoes} {f.n_informacoes === 1 ? 'informação' : 'informações'}
-                    </td>
-                    <td>
-                      <SeloStatus status={f.status} inativo={!f.ativo} />
                     </td>
                     <td>
                       <a className="botao-detalhes" href={link}>
@@ -333,7 +324,6 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
             ['Workspace', txt('workspace')],
             ['Visões disponíveis no dashboard', txt('visoes')],
           ]) as [string, string][]),
-    ['Status', item.ativo ? 'Ativo' : 'Inativo'],
   ];
 
   return (
@@ -342,15 +332,12 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
         ‹ Voltar para fontes de dados
       </a>
       <div className="cabecalho-detalhe">
-        <h2>
-          {item.nome} <SeloStatus status={item.status} inativo={!item.ativo} />
-        </h2>
+        <h2>{item.nome}</h2>
         {editavel && (
           <a className="botao neutro" href={`#/fontes?aba=${t.aba}&editar=${encodeURIComponent(id)}`}>
             Editar {t.rotulo.toLowerCase()}
           </a>
         )}
-        {podeEscrever(perfis, item.area_id) && <BotaoStatus tipo={tipo} id={item.id} ativo={Boolean(item.ativo)} aoMudar={carregar} />}
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da fonte">
         {SECOES.map(([k, titulo]) => (
@@ -585,7 +572,6 @@ function VinculosFonte({
                 <tr key={`${d.dado_id}-${d.papel ?? ''}`}>
                   <td>
                     <strong>{d.nome}</strong>
-                    {d.ativo ? '' : ' (inativo)'}
                   </td>
                   {sistema && (
                     <td>
@@ -686,7 +672,6 @@ function VinculosFonte({
                 <span>
                   <a href={`#/informacoes?id=${encodeURIComponent(i.id)}`}>{i.nome}</a> · {i.area_nome ?? '—'}
                 </span>
-                <SeloStatus status={i.status_grupo} />
               </li>
             ))}
           </ul>

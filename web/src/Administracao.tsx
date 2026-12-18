@@ -186,14 +186,13 @@ function Areas({ areas, executar, nomeArea }: Props) {
               <th>Nome</th>
               <th>Tipo</th>
               <th>Gerência</th>
-              <th>Situação</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {areas.length === 0 && (
               <tr>
-                <td colSpan={5}>Nenhuma área cadastrada.</td>
+                <td colSpan={4}>Nenhuma área cadastrada.</td>
               </tr>
             )}
             {areas.map((a) => (
@@ -204,7 +203,6 @@ function Areas({ areas, executar, nomeArea }: Props) {
                 </td>
                 <td>{a.tipo === 'GERENCIA' ? 'Gerência' : 'Área'}</td>
                 <td>{nomeArea(a.parent_id)}</td>
-                <td>{a.ativo ? 'Ativa' : 'Inativa'}</td>
                 <td>
                   <button
                     type="button"
@@ -286,7 +284,6 @@ function Pessoas({ areas, executar, nomeArea, pessoas, meuId }: Props & { pessoa
               <th>E-mail</th>
               <th>Área</th>
               <th>Perfis</th>
-              <th>Situação</th>
               <th />
             </tr>
           </thead>
@@ -297,7 +294,6 @@ function Pessoas({ areas, executar, nomeArea, pessoas, meuId }: Props & { pessoa
                 <td>{p.email ?? '—'}</td>
                 <td>{nomeArea(p.area_id)}</td>
                 <td>{p.perfis.map((v) => ROTULO_PERFIL[v.perfil] + (v.area_id ? ` (${nomeArea(v.area_id)})` : '')).join(', ')}</td>
-                <td>{!p.ativo ? 'Inativa' : p.acessou ? 'Ativa' : 'Aguardando 1º login'}</td>
                 <td>
                   <button type="button" className="neutro" onClick={() => setSelecionada(p.id)}>
                     Gerenciar

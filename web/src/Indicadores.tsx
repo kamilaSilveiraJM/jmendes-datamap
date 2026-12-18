@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
-import { BotaoStatus, GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
@@ -33,9 +32,6 @@ type Indicador = {
 const ESCRITA = ['CURADOR', 'DONO', 'ENTREVISTADOR'];
 export const podeEscrever = (perfis: Perfil[], areaId?: string) =>
   perfis.some((p) => p.perfil === 'ADMIN' || (ESCRITA.includes(p.perfil) && (p.area_id === null || p.area_id === areaId)));
-
-/** Rótulos de status como a tela mostra (agrupados, ver Status.tsx). O fluxo usa STATUS_FLUXO. */
-export const STATUS: Record<string, string> = Object.fromEntries(Object.entries(GRUPO).map(([k, g]) => [k, ROTULO_GRUPO[g]]));
 
 const MENSAGEM: Record<string, string> = {
   nome_obrigatorio: 'Informe o nome.',
@@ -69,7 +65,7 @@ const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
   balao.style.left = `${r.left}px`;
 };
 type OpcaoFiltro ={ tipo: 'EQUIPE' | 'AREA'; id: string; nome: string };
-const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '', status: '', todos: false };
+const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '' };
 
 export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Indicador[]>([]);
@@ -98,8 +94,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     if (filtro.area_id) q.set('area_id', filtro.area_id);
     const [tipoCons, idCons] = filtro.consumidor.split(':');
     if (idCons) q.set(tipoCons === 'EQUIPE' ? 'consumidor_equipe_id' : 'consumidor_area_id', idCons);
-    if (filtro.status) q.set('status', filtro.status);
-    if (filtro.todos) q.set('ativo', 'todos');
     if (dadoFiltro) q.set('dado_id', dadoFiltro);
     try {
       setLista(await apiAutenticada<Indicador[]>(`/api/v1/indicadores?${q}`));
@@ -244,7 +238,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             Fórmula de cálculo
             <textarea maxLength={2000} rows={2} {...campo('formula')} />
           </label>
-          {form.id && <BotaoStatus tipo="INDICADOR" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
@@ -300,10 +293,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 ))}
               </select>
             </label>
-                <label className="marcar">
-              <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
-              Incluir inativas
-            </label>
             <button type="button" className="neutro" onClick={limpar}>
               Limpar filtros
             </button>
@@ -320,7 +309,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                     <th>Área responsável</th>
                     <th>Dados vinculados</th>
                     <th>Consumidores</th>
-                    <th>Status</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -333,7 +321,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                   {pag.itens.map((i) => (
                     <tr
                       key={i.id}
-                      className={i.ativo ? 'com-balao' : 'com-balao inativo'}
+                      className="com-balao"
                       tabIndex={i.descricao ? 0 : undefined}
                       aria-describedby={i.descricao ? `desc-${i.id}` : undefined}
                       onMouseEnter={posicionarBalao}
@@ -357,9 +345,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                         </a>
                       </td>
                       <td>{i.consumidores_nomes ?? '—'}</td>
-                      <td>
-                        <SeloStatus status={i.status} inativo={!i.ativo} />
-                      </td>
                       <td>
                         <a className="botao-detalhes" href={`#/informacoes?id=${i.id}`}>
                           Ver mais detalhes ›
@@ -480,9 +465,7 @@ function DetalheInformacao({
         ‹ Voltar para informações
       </a>
       <div className="cabecalho-detalhe">
-        <h2>
-          {item.nome} <SeloStatus status={item.status} inativo={!item.ativo} />
-        </h2>
+        <h2>{item.nome}</h2>
         <div className="acoes-pagina">
           {item.ativo && (
             <a className="botao neutro" href={`#/mapa?id=${item.id}`}>
@@ -494,7 +477,6 @@ function DetalheInformacao({
               Editar informação
             </button>
           )}
-          {podeEscrever(perfis, item.area_id) && <BotaoStatus tipo="INDICADOR" id={item.id} ativo={Boolean(item.ativo)} aoMudar={carregar} />}
         </div>
       </div>
       <div className="abas-pagina" role="tablist" aria-label="Seções da informação">
@@ -603,7 +585,6 @@ function DadosDoIndicador({
           <li key={d.id}>
             <span>
               <strong>{d.nome}</strong> — {d.area_nome ?? '—'}, criticidade {rotulo('criticidade', d.criticidade)}, LGPD {rotulo('lgpd', d.lgpd)}
-              {d.ativo ? '' : ' (inativo)'}
             </span>
             {editavel && (
               <button

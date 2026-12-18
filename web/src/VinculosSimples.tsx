@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { STATUS } from './Indicadores';
 
 /**
  * Vínculo simples entre dois tipos: Planilha ↔ Dado, Informação e Sistema (#23); Dashboard ↔ Informação e Dado (#22).
@@ -104,8 +103,7 @@ export function VinculosSimples({
         {itens?.map((v) => (
           <li key={v.id}>
             <span>
-              <strong>{v.nome}</strong> — {v.area_nome ?? '—'}, {STATUS[v.status] ?? v.status}
-              {v.ativo ? '' : ' (inativo)'}
+              <strong>{v.nome}</strong> — {v.area_nome ?? '—'}
             </span>
             {editavel && (
               <button

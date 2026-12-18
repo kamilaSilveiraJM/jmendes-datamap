@@ -5,7 +5,6 @@ import type { ItemLista } from './Indicadores';
 import { type Arvore, type Grafo, type NoMapa, ROTULO_FONTE, ROTULO_TIPO, type Tipo, consumidorSubtipo, montarArvore, opcoes, todosNos } from './mapaGrafo';
 import { useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
-import { SeloStatus } from './Status';
 import { PAPEL_SISTEMA } from './VinculosDadoSistema';
 
 /**
@@ -117,7 +116,7 @@ export function Mapa() {
       const i = grafo.informacoes.find((x) => x.id === no.id);
       if (!i) return { linhas: [], link: null };
       return {
-        linhas: [campo('Área responsável', i.area_nome), campo('Status', <SeloStatus status={i.status} />), campo('Criticidade', rotuloLista('criticidade', i.criticidade)), campo('Descrição', i.descricao)],
+        linhas: [campo('Área responsável', i.area_nome), campo('Criticidade', rotuloLista('criticidade', i.criticidade)), campo('Descrição', i.descricao)],
         link: [`#/informacoes?id=${encodeURIComponent(i.id)}`, 'Abrir informação'],
       };
     }
@@ -127,7 +126,6 @@ export function Mapa() {
       return {
         linhas: [
           campo('Área', d.area_nome),
-          campo('Status', <SeloStatus status={d.status} />),
           campo('LGPD', rotuloLista('lgpd', d.lgpd)),
           campo('Atualização do dado', d.atualizacao.join(', ')),
         ],

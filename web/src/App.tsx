@@ -5,7 +5,6 @@ import { LISTAS_DOS_CADASTROS, nomeLista } from './Configuracoes';
 import { Importacao } from './Importacao';
 import { LoginSenha, TrocarSenha } from './Login';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral } from './ConfiguracoesGerais';
-import { Recertificacao } from './Recertificacao';
 import { Areas } from './Areas';
 import { Dados } from './Dados';
 import { Dashboards } from './Dashboards';
@@ -143,8 +142,6 @@ export function App() {
             <Administracao meuId={usuario.id} secao="pessoas" />
           </>
         );
-      case 'configuracoes/recertificacao':
-        return admin ? <Recertificacao secao={secaoPedida} /> : <p className="aviso erro">Acesso restrito aos administradores.</p>;
       case 'configuracoes/auditoria':
         return <ConfigAuditoria />;
       case 'pesquisa/':

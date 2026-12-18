@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { type Area, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type Perfil, podeEscrever } from './Indicadores';
 
 /**
  * Responsáveis por ativo (#25): Dono (um só), Curadores, Responsáveis técnicos e, nos dados, Atualização do dado.
@@ -32,7 +32,7 @@ export const TIPO_ATIVO: Record<string, string> = {
 
 type Responsavel = { pessoa_id: string | null; equipe_id: string | null; nome: string; cargo: string | null; papel: string; responsavel_tipo: string };
 type Candidato = { id: string; nome: string; cargo: string | null; area_nome: string | null };
-type AtivoResumo = { tipo_ativo: string; ativo_id: string; nome: string; area_id: string | null; area_nome: string | null; status: string; papel?: string };
+type AtivoResumo = { tipo_ativo: string; ativo_id: string; nome: string; area_id: string | null; area_nome: string | null; papel?: string };
 type PessoaResumo = { id: string; nome: string; cargo: string | null; area_nome: string | null; total: number };
 
 const MENSAGEM: Record<string, string> = {
@@ -269,14 +269,13 @@ export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
             <th>Nome</th>
             <th>Área</th>
             {comPapel && <th>Papel</th>}
-            <th>Situação</th>
             <th />
           </tr>
         </thead>
         <tbody>
           {linhas.length === 0 && (
             <tr>
-              <td colSpan={comPapel ? 6 : 5}>{vazio}</td>
+              <td colSpan={comPapel ? 5 : 4}>{vazio}</td>
             </tr>
           )}
           {linhas.map((a) => (
@@ -285,7 +284,6 @@ export function Governanca({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
               <td>{a.nome}</td>
               <td>{a.area_nome ?? '—'}</td>
               {comPapel && <td>{PAPEL[a.papel ?? ''] ?? a.papel}</td>}
-              <td>{STATUS[a.status] ?? a.status}</td>
               <td className="acoes">{gerenciar(a)}</td>
             </tr>
           ))}

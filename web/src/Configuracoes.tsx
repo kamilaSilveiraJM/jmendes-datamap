@@ -76,7 +76,6 @@ export function Listas({ executar, lista: atual }: { executar: Executar; lista: 
               <th>Código</th>
               <th>Rótulo</th>
               <th>Descrição</th>
-              <th>Situação</th>
               <th />
             </tr>
           </thead>
@@ -84,7 +83,7 @@ export function Listas({ executar, lista: atual }: { executar: Executar; lista: 
             {daLista.map((i) =>
               editando?.codigo === i.codigo ? (
                 <tr key={i.codigo}>
-                  <td colSpan={6}>
+                  <td colSpan={5}>
                     <form className="formulario" onSubmit={salvar}>
                       <label>
                         Ordem
@@ -112,12 +111,11 @@ export function Listas({ executar, lista: atual }: { executar: Executar; lista: 
                   </td>
                 </tr>
               ) : (
-                <tr key={i.codigo} className={i.ativo ? undefined : 'inativo'}>
+                <tr key={i.codigo}>
                   <td>{i.ordem}</td>
                   <td>{i.codigo}</td>
                   <td>{i.rotulo}</td>
                   <td>{i.descricao ?? '—'}</td>
-                  <td>{i.ativo ? 'Ativo' : 'Inativo'}</td>
                   <td>
                     <button type="button" className="neutro" onClick={() => setEditando(i)}>
                       Editar
