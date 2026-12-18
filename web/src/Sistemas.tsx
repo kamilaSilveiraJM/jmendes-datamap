@@ -1,11 +1,10 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
-import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Sistemas (#19, RF-SIS-001). Campo → lista controlada (mesma tabela de api/src/sistemas.ts). */
@@ -53,7 +52,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Sistema[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', categoria: '', criticidade: '', ciclo_vida: '', todos: false });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', categoria: '', criticidade: '', ciclo_vida: '' });
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-SIS-002)
   const [dadosDe, setDadosDe] = useState<Sistema | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Sistema | null>(null);
@@ -72,7 +71,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     for (const k of ['area_id', 'categoria', 'criticidade', 'ciclo_vida'] as const) if (filtro[k]) q.set(k, filtro[k]);
-    if (filtro.todos) q.set('ativo', 'todos');
     if (dadoFiltro) q.set('dado_id', dadoFiltro);
     try {
       setLista(await apiAutenticada<Sistema[]>(`/api/v1/sistemas?${q}`));
@@ -217,7 +215,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
             Finalidade
             <textarea maxLength={2000} rows={3} {...campo('finalidade')} />
           </label>
-          {form.id && <BotaoStatus tipo="SISTEMA" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="SISTEMA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -246,10 +243,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
           {filtroLista('categoria', 'categoria_sistema', 'Categoria')}
           {filtroLista('criticidade', 'criticidade', 'Criticidade')}
           {filtroLista('ciclo_vida', 'ciclo_vida', 'Ciclo de vida')}
-          <label className="marcar">
-            <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
-            Incluir inativos
-          </label>
           {areasEscrita.length > 0 && (
             <div className="acoes">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
@@ -270,7 +263,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                 <th>Categoria</th>
                 <th>Criticidade</th>
                 <th>Ciclo de vida</th>
-                <th>Situação</th>
                 <th />
               </tr>
             </thead>
@@ -281,7 +273,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                 </tr>
               )}
               {lista.map((s) => (
-                <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
+                <tr key={s.id}>
                   <td title={s.finalidade ?? undefined}>
                     {s.nome}
                     {s.fabricante ? ` (${s.fabricante})` : ''}
@@ -290,9 +282,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                   <td>{rotulo('categoria_sistema', s.categoria)}</td>
                   <td>{rotulo('criticidade', s.criticidade)}</td>
                   <td>{rotulo('ciclo_vida', s.ciclo_vida)}</td>
-                  <td>
-                    <SeloStatus status={s.status} inativo={!s.ativo} />
-                  </td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
                       Histórico
@@ -311,7 +300,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                         Editar
                       </button>
                     )}
-                    {podeEscrever(perfis, s.area_id) && <BotaoStatus tipo="SISTEMA" id={s.id} ativo={Boolean(s.ativo)} aoMudar={carregar} />}
                   </td>
                 </tr>
               ))}

@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { STATUS } from './Indicadores';
 
 /**
  * Aba Origem da informação: de onde ela vem — planilha, sistema ou dashboard.
@@ -113,8 +112,7 @@ export function OrigemInformacao({ id, nome, editavel }: { id: string; nome: str
         {origens?.map((o) => (
           <li key={`${o.tipo}-${o.id}`}>
             <span>
-              {TIPOS[o.tipo].rotulo}: <strong>{o.nome}</strong> — {o.area_nome ?? '—'}, {STATUS[o.status] ?? o.status}
-              {o.ativo ? '' : ' (inativo)'}
+              {TIPOS[o.tipo].rotulo}: <strong>{o.nome}</strong> — {o.area_nome ?? '—'}
             </span>
             {editavel && (
               <button

@@ -1,6 +1,5 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { STATUS } from './Indicadores';
 
 /**
  * Vínculo Dado ↔ Sistema (#20, RF-SIS-002): papel do sistema (origem, destino, consumo) e fonte oficial.
@@ -110,8 +109,7 @@ export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado
             <span>
               <strong>{v.nome}</strong> — {PAPEL_SISTEMA[v.papel] ?? v.papel}
               {v.fonte_oficial ? ', fonte oficial' : ''}
-              {v.conflito_fonte_oficial ? ' (conflito)' : ''} · {v.area_nome ?? '—'}, {STATUS[v.status] ?? v.status}
-              {v.ativo ? '' : ' (inativo)'}
+              {v.conflito_fonte_oficial ? ' (conflito)' : ''} · {v.area_nome ?? '—'}
             </span>
             {editavel && (
               <span className="acoes">

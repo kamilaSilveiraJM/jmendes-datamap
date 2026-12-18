@@ -1,10 +1,9 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
-import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 
 /** Catálogo de Dashboards (#22). Sem campo "tipo" (AV-04): a ferramenta é a Plataforma (sistema). */
@@ -76,7 +75,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
   const [sistemas, setSistemas] = useState<Sistema[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', sistema_id: '', criticidade: '', frequencia: '', todos: false });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', sistema_id: '', criticidade: '', frequencia: '' });
   const [vinculo, setVinculo] = useState<{ item: Dashboard; para: Tipo } | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Dashboard | null>(null);
   const [responsaveisDe, setResponsaveisDe] = useState<Dashboard | null>(null);
@@ -93,7 +92,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     for (const k of ['area_id', 'sistema_id', 'criticidade', 'frequencia'] as const) if (filtro[k]) q.set(k, filtro[k]);
-    if (filtro.todos) q.set('ativo', 'todos');
     try {
       setLista(await apiAutenticada<Dashboard[]>(`/api/v1/dashboards?${q}`));
     } catch (e) {
@@ -279,7 +277,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
             Audiência (quem usa, ex.: Diretoria, gestores de RH)
             <input maxLength={500} {...campo('audiencia')} />
           </label>
-          {form.id && <BotaoStatus tipo="RELATORIO" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="RELATORIO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -318,10 +315,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
           </label>
           {filtroLista('criticidade', 'criticidade', 'Criticidade')}
           {filtroLista('frequencia', 'frequencia', 'Frequência de uso')}
-          <label className="marcar">
-            <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
-            Incluir inativos
-          </label>
           {areasEscrita.length > 0 && (
             <div className="acoes">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
@@ -342,7 +335,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                 <th>Plataforma</th>
                 <th>Criticidade</th>
                 <th>Frequência</th>
-                <th>Situação</th>
                 <th />
               </tr>
             </thead>
@@ -353,7 +345,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                 </tr>
               )}
               {lista.map((s) => (
-                <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
+                <tr key={s.id}>
                   <td title={s.finalidade ?? undefined}>
                     {s.nome}
                   </td>
@@ -361,9 +353,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                   <td>{s.sistema_nome ?? '—'}</td>
                   <td>{rotulo('criticidade', s.criticidade)}</td>
                   <td>{rotulo('frequencia', s.frequencia)}</td>
-                  <td>
-                    <SeloStatus status={s.status} inativo={!s.ativo} />
-                  </td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
                       Histórico
@@ -381,7 +370,6 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
                         Editar
                       </button>
                     )}
-                    {podeEscrever(perfis, s.area_id) && <BotaoStatus tipo="RELATORIO" id={s.id} ativo={Boolean(s.ativo)} aoMudar={carregar} />}
                   </td>
                 </tr>
               ))}

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { type Area, type ItemLista, STATUS } from './Indicadores';
+import type { Area, ItemLista } from './Indicadores';
 import { useParametroRota } from './navegacao';
 
 /** Pesquisa global, filtros, ficha do ativo e exportação Excel (#24). */
@@ -43,10 +43,10 @@ export const CAMPOS: [string, string, string?][] = [
   ['localizacao', 'Localização'],
 ];
 
-type Resultado = { tipo: string; id: string; nome: string; area_nome: string | null; criticidade: string | null; status: string | null; descricao: string | null };
+type Resultado = { tipo: string; id: string; nome: string; area_nome: string | null; criticidade: string | null; descricao: string | null };
 type Ficha = {
   tipo: string;
-  ativo: Record<string, unknown> & { nome: string; status: string };
+  ativo: Record<string, unknown> & { nome: string };
   responsaveis: { papel: string; pessoa_id: string; nome: string; cargo: string | null }[];
   ligacoes: { relacao: string; sentido: 'SAIDA' | 'ENTRADA'; tipo: string; id: string; nome: string }[];
 };
@@ -55,7 +55,7 @@ const mensagem = (e: unknown) => (e instanceof ErroApi ? `Erro na pesquisa (${e.
 
 export function Pesquisa() {
   const termo = useParametroRota('q'); // vindo da busca do topo
-  const [filtro, setFiltro] = useState({ q: termo, tipo: '', area_id: '', criticidade: '', status: '' });
+  const [filtro, setFiltro] = useState({ q: termo, tipo: '', area_id: '', criticidade: '' });
   useEffect(() => setFiltro((f) => ({ ...f, q: termo })), [termo]);
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [limite, setLimite] = useState(200);
@@ -104,21 +104,20 @@ export function Pesquisa() {
   const exportar = async () => {
     // Carregada só ao exportar, para não pesar a abertura do sistema.
     const { default: writeExcelFile } = await import('write-excel-file/browser');
-    const cabecalho = ['Tipo', 'Nome', 'Área', 'Criticidade', 'Situação'].map((value) => ({ value, fontWeight: 'bold' as const }));
+    const cabecalho = ['Tipo', 'Nome', 'Área', 'Criticidade'].map((value) => ({ value, fontWeight: 'bold' as const }));
     const linhas = resultados.map((r) => [
       { value: TIPO[r.tipo] ?? r.tipo },
       { value: r.nome },
       { value: r.area_nome ?? '' },
       { value: r.criticidade ? rotulo('criticidade', r.criticidade) : '' },
-      { value: r.status ? (STATUS[r.status] ?? r.status) : '' },
     ]);
     const data = new Date().toISOString().slice(0, 10);
-    await writeExcelFile([cabecalho, ...linhas], { columns: [{ width: 14 }, { width: 50 }, { width: 25 }, { width: 14 }, { width: 14 }] }).toFile(
+    await writeExcelFile([cabecalho, ...linhas], { columns: [{ width: 14 }, { width: 50 }, { width: 25 }, { width: 14 }] }).toFile(
       `datamap-pesquisa-${data}.xlsx`,
     );
   };
 
-  const seletor = (k: 'tipo' | 'area_id' | 'criticidade' | 'status', titulo: string, opcoes: [string, string][]) => (
+  const seletor = (k: 'tipo' | 'area_id' | 'criticidade', titulo: string, opcoes: [string, string][]) => (
     <label>
       {titulo}
       <select value={filtro[k]} onChange={(e) => setFiltro({ ...filtro, [k]: e.target.value })}>
@@ -145,10 +144,6 @@ export function Pesquisa() {
           <h2>
             {TIPO[ficha.tipo]}: {ficha.ativo.nome}
           </h2>
-          <p className="ajuda">
-            Situação: {STATUS[ficha.ativo.status] ?? ficha.ativo.status}
-            {ficha.ativo.ativo ? '' : ' (inativo)'}
-          </p>
           <dl>
             {CAMPOS.filter(([k]) => !(ficha.tipo === 'DADO' && k === 'criticidade') && ficha.ativo[k] !== undefined && ficha.ativo[k] !== null && ficha.ativo[k] !== '').map(([k, t, lista]) => (
               <div key={k}>
@@ -218,7 +213,6 @@ export function Pesquisa() {
           'Criticidade',
           itens.filter((i) => i.lista === 'criticidade').map((i) => [i.codigo, i.rotulo]),
         )}
-        {seletor('status', 'Situação', Object.entries(STATUS))}
         <div className="acoes">
           <button type="button" disabled={resultados.length === 0} onClick={exportar}>
             Exportar Excel
@@ -239,13 +233,12 @@ export function Pesquisa() {
               <th>Nome</th>
               <th>Área</th>
               <th>Criticidade</th>
-              <th>Situação</th>
             </tr>
           </thead>
           <tbody>
             {resultados.length === 0 && (
               <tr>
-                <td colSpan={5}>Nenhum ativo encontrado.</td>
+                <td colSpan={4}>Nenhum ativo encontrado.</td>
               </tr>
             )}
             {resultados.map((r) => (
@@ -258,7 +251,6 @@ export function Pesquisa() {
                 </td>
                 <td>{r.area_nome ?? '—'}</td>
                 <td>{r.criticidade ? rotulo('criticidade', r.criticidade) : '—'}</td>
-                <td>{r.status ? (STATUS[r.status] ?? r.status) : '—'}</td>
               </tr>
             ))}
           </tbody>

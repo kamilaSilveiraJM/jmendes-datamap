@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { SeloStatus } from './Status';
 
 /** Áreas (Etapa 5): árvore Gerência → Área e, ao escolher, os ativos e responsáveis. Só consulta. */
 
 type Area = { id: string; nome: string; sigla: string | null; tipo: 'GERENCIA' | 'AREA'; parent_id: string | null };
-type Ativo = { tipo: string; id: string; nome: string; area_nome: string | null; criticidade: string | null; status: string };
+type Ativo = { tipo: string; id: string; nome: string; area_nome: string | null; criticidade: string | null };
 type Responsavel = { pessoa_id: string; nome: string; papeis: Record<string, number>; perfis: string[] };
 type Visao = {
   area: Area & { gerencia_nome: string | null };
@@ -141,13 +140,12 @@ export function Areas() {
                       <th>Nome</th>
                       <th>Área</th>
                       <th>Criticidade</th>
-                      <th>Situação</th>
                     </tr>
                   </thead>
                   <tbody>
                     {ativos.length === 0 && (
                       <tr>
-                        <td colSpan={5}>Nenhum ativo.</td>
+                        <td colSpan={4}>Nenhum ativo.</td>
                       </tr>
                     )}
                     {ativos.map((a) => (
@@ -158,9 +156,6 @@ export function Areas() {
                         </td>
                         <td>{a.area_nome ?? '—'}</td>
                         <td>{a.criticidade ? (CRITICIDADE[a.criticidade] ?? a.criticidade) : '—'}</td>
-                        <td>
-                          <SeloStatus status={a.status} />
-                        </td>
                       </tr>
                     ))}
                   </tbody>

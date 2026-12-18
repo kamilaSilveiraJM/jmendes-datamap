@@ -1,11 +1,10 @@
-import { type FormEvent, type ReactNode, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
-import { type Area, type ItemLista, type Perfil, STATUS, podeEscrever } from './Indicadores';
+import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
-import { BotaoStatus, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
@@ -74,7 +73,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Dado[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '', todos: false });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '' });
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const detalheId = useParametroRota('id'); // #/dados?id=… abre a tela de detalhes do dado
   const secaoPedida = useParametroRota('secao');
@@ -97,7 +96,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
     for (const k of ['area_id', 'criticidade', 'lgpd'] as const) if (filtro[k]) q.set(k, filtro[k]);
-    if (filtro.todos) q.set('ativo', 'todos');
     if (indicadorFiltro) q.set('indicador_id', indicadorFiltro);
     if (sistemaFiltro) q.set('sistema_id', sistemaFiltro);
     try {
@@ -257,7 +255,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               <textarea maxLength={2000} rows={3} {...campo('formula_calculo')} />
             </label>
           )}
-          {form.id && <BotaoStatus tipo="DADO" id={form.id} ativo={form.ativo} aoMudar={() => { setForm(null); carregar(); }} />}
           {form.id && <ResponsaveisAtivo tipo="DADO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -285,10 +282,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
           </label>
           {filtroLista('criticidade', 'Criticidade')}
           {filtroLista('lgpd', 'LGPD')}
-          <label className="marcar">
-            <input type="checkbox" checked={filtro.todos} onChange={(e) => setFiltro({ ...filtro, todos: e.target.checked })} />
-            Incluir inativos
-          </label>
           {areasEscrita.length > 0 && (
             <div className="acoes alinhar-fim">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
@@ -308,7 +301,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               <th>Nome</th>
               <th>Área</th>
               <th>Fonte</th>
-              <th>Situação</th>
               <th />
             </tr>
           </thead>
@@ -319,7 +311,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               </tr>
             )}
             {pag.itens.map((d) => (
-              <tr key={d.id} className={d.ativo ? undefined : 'inativo'} title={d.descricao ?? undefined}>
+              <tr key={d.id} title={d.descricao ?? undefined}>
                 <td>{d.nome}</td>
                 <td>{d.area_nome ?? '—'}</td>
                 <td>
@@ -329,9 +321,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                     </div>
                   ))}
                   {fontesDoDado(d).length === 0 && '—'}
-                </td>
-                <td>
-                  <SeloStatus status={d.status} inativo={!d.ativo} />
                 </td>
                 <td className="acoes">
                   <a className="botao-detalhes" href={`#/dados?id=${encodeURIComponent(d.id)}`}>
@@ -363,9 +352,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             ‹ Voltar para dados
           </a>
           <div className="cabecalho-detalhe">
-            <h2>
-              {detalheDe.nome} <SeloStatus status={detalheDe.status} inativo={!detalheDe.ativo} />
-            </h2>
+            <h2>{detalheDe.nome}</h2>
             <div className="acoes-pagina">
               {detalheDe.ativo ? (
                 <a className="botao neutro" href={`#/mapa?tipo=DADO&id=${encodeURIComponent(detalheDe.id)}`}>
@@ -376,9 +363,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                 <button type="button" className="neutro" onClick={() => editar(detalheDe)}>
                   Editar dado
                 </button>
-              )}
-              {podeEscrever(perfis, detalheDe.area_id) && (
-                <BotaoStatus tipo="DADO" id={detalheDe.id} ativo={Boolean(detalheDe.ativo)} aoMudar={() => { setDetalheDe(null); carregar(); }} />
               )}
             </div>
           </div>
@@ -398,7 +382,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
                 ['Área responsável', detalheDe.area_nome],
                 ['LGPD', rotulo('lgpd', detalheDe.lgpd), dica('lgpd', detalheDe.lgpd)],
               ]}
-              status={<SeloStatus status={detalheDe.status} inativo={!detalheDe.ativo} />}
             />
           )}
           {secao === 'responsaveis' && (
@@ -486,7 +469,7 @@ const SECOES = [
   ['fluxo', 'Histórico e auditoria'],
 ] as const;
 
-function FichaDado({ titulo, campos, status }: { titulo: string; campos: (string | number | null | undefined)[][]; status?: ReactNode }) {
+function FichaDado({ titulo, campos }: { titulo: string; campos: (string | number | null | undefined)[][] }) {
   return (
     <section className="bloco">
       <h3 className="bloco-titulo">{titulo}</h3>
@@ -499,12 +482,6 @@ function FichaDado({ titulo, campos, status }: { titulo: string; campos: (string
             </dd>
           </div>
         ))}
-        {status && (
-          <div>
-            <dt>Status</dt>
-            <dd>{status}</dd>
-          </div>
-        )}
       </dl>
     </section>
   );
