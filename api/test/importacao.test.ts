@@ -18,7 +18,6 @@ const arquivo = () => ({
         consumidores: 'Financeiro',
         dados: 'Admissões; Salário base',
         origem: 'Folha; Planilha: Controle',
-        status: 'Ativo',
       },
     ],
     dados: [
@@ -94,8 +93,7 @@ describe('Importação Excel (Etapa 12)', () => {
     a.abas.fontes.push({ _linha: 5, nome: 'Ponto', area: 'Inexistente', tipo: 'Sistema' } as never);
     a.abas.fontes.push({ _linha: 6, nome: 'Outra', area: 'RH', tipo: 'Sistema', localizacao: 'https://x.com' } as never);
     a.abas.fontes.push({ _linha: 8, nome: 'Cubo', area: 'RH', tipo: 'Planilha', audiencia: 'x' } as never);
-    a.abas.fontes.push({ _linha: 7, nome: 'Mais', area: 'RH', tipo: 'Planilha', dados: 'Nenhum' } as never);
-    a.abas.informacoes.push({ _linha: 3, nome: 'Nova', area: 'RH', status: 'Publicado' } as never);
+    a.abas.fontes.push({ _linha: 7, nome: 'Mais', area: 'RH', tipo: 'Planilha', dados: 'Nenhum' } as never);
     const v = await amb.chamar('POST', '/importacao/validar', a, 'curadora');
     const erro = (aba: string, linha: number) => v.json.resultados.find((r: { aba: string; linha: number }) => r.aba === aba && r.linha === linha)?.erro;
     expect(erro('dados', 3)).toBe('nome_duplicado_na_area');
@@ -104,7 +102,6 @@ describe('Importação Excel (Etapa 12)', () => {
     expect(erro('fontes', 6)).toBe('localizacao_so_planilha');
     expect(erro('fontes', 8)).toBe('campo_nao_se_aplica');
     expect(erro('fontes', 7)).toBe('dado_nao_encontrado');
-    expect(erro('informacoes', 3)).toBe('status_nao_ativo');
     expect(v.json.pode_confirmar).toBe(false);
     const c = await amb.chamar('POST', '/importacao/confirmar', a, 'curadora');
     expect(c.status).toBe(409);

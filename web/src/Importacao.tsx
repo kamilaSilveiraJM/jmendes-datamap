@@ -21,7 +21,6 @@ const ERROS: Record<string, string> = {
   duplicado_no_arquivo: 'Repetido no próprio arquivo.',
   acesso_negado: 'Você não tem permissão de cadastro nesta área.',
   localizacao_invalida: 'Localização deve ser um link (https://...) ou caminho de rede.',
-  status_nao_ativo: 'A importação só cria registros Ativos: deixe o Status vazio ou use Ativo.',
   tipo_obrigatorio: 'Tipo da fonte não preenchido (Sistema, Planilha ou Dashboard).',
   tipo_invalido: 'Tipo da fonte deve ser Sistema, Planilha ou Dashboard.',
   localizacao_so_planilha: 'Localização só vale para Planilha.',

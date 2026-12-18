@@ -15,7 +15,7 @@ import { ErroValidacao, auditar, chaveNome, corpo, invalido, negado, tratarErro 
  * (valida de novo e grava tudo num único batch: ou entra tudo, ou nada).
  * Layout do modelo (18/12/2026, "Template relatorio importacao"): três abas — Informações, Dados e Fonte de Dados —,
  * com os vínculos na própria linha (campos de várias opções separam os nomes por ponto e vírgula).
- * - Tudo entra como Ativo, sem validação de rascunho; a coluna Status só aceita vazio ou Ativo.
+ * - Tudo entra como Ativo (sem etapa de rascunho); o modelo não tem coluna de Status nem de Recertificação.
  * - As regras de cada cadastro são as mesmas do POST do módulo (inclusaoX.validar): área, listas, permissão e nome livre.
  * - Referências por nome (dados, fontes, áreas, pessoas) valem para o catálogo e para o próprio arquivo.
  * - Consultas de validação ficam em cache por requisição (limite de consultas do D1 por invocação).
@@ -28,7 +28,6 @@ type Col = { chave: string; titulo: string; obrigatorio?: boolean; lista?: strin
 type Aba = { id: string; titulo: string; colunas: Col[] };
 
 const AREA: Col = { chave: 'area', titulo: 'Área Responsável', obrigatorio: true, opcoes: 'area', ajuda: 'Nome da área como está no catálogo' };
-const STATUS: Col = { chave: 'status', titulo: 'Status', opcoes: 'status_importacao', ajuda: 'Tudo entra como Ativo; deixe vazio ou use Ativo' };
 
 export const ABAS: Aba[] = [
   {
@@ -43,11 +42,9 @@ export const ABAS: Aba[] = [
       { chave: 'formula', titulo: 'Fórmula de Cálculo' },
       { chave: 'frequencia', titulo: 'Periodicidade', lista: 'frequencia' },
       { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
-      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
       { chave: 'consumidores', titulo: 'Áreas Consumidoras', multi: true, opcoes: 'area', ajuda: 'Nomes de áreas, separados por ;' },
       { chave: 'dados', titulo: 'Dados vinculados', multi: true, ajuda: 'Nomes de dados do catálogo ou da aba Dados, separados por ;' },
       { chave: 'origem', titulo: 'Origem da Informação', multi: true, ajuda: 'Nomes de fontes (catálogo ou aba Fonte de Dados), separados por ;. Se o nome se repetir entre tipos, use Tipo: Nome (ex.: Planilha: Folha)' },
-      STATUS,
     ],
   },
   {
@@ -67,8 +64,6 @@ export const ABAS: Aba[] = [
       { chave: 'formula_calculo', titulo: 'Descreva a fórmula, cálculo ou ajuste realizado' },
       { chave: 'frequencia', titulo: 'Periodicidade (atualização)', lista: 'frequencia' },
       { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
-      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
-      STATUS,
     ],
   },
   {
@@ -86,7 +81,6 @@ export const ABAS: Aba[] = [
       { chave: 'consumidores', titulo: 'Consumidores', multi: true, ajuda: 'Não é importado: os consumidores vêm das informações vinculadas' },
       { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
       { chave: 'frequencia', titulo: 'Periodicidade (atualização)', lista: 'frequencia', ajuda: 'Só Planilha e Dashboard' },
-      { chave: 'freq_recertificacao', titulo: 'Recertificação', lista: 'freq_recertificacao' },
       { chave: 'fabricante', titulo: 'Fabricante', ajuda: 'Só Sistema' },
       { chave: 'categoria', titulo: 'Categoria do sistema', lista: 'categoria_sistema', ajuda: 'Só Sistema' },
       { chave: 'ciclo_vida', titulo: 'Ciclo de vida', lista: 'ciclo_vida', ajuda: 'Só Sistema' },
@@ -98,7 +92,6 @@ export const ABAS: Aba[] = [
       { chave: 'visoes', titulo: 'Visões', ajuda: 'Só Dashboard' },
       { chave: 'item_tipo', titulo: 'Tipo do item', ajuda: 'Só Dashboard (ex.: Relatório, Painel)' },
       { chave: 'item_nome', titulo: 'Nome do item', ajuda: 'Só Dashboard' },
-      STATUS,
     ],
   },
 ];
@@ -263,7 +256,6 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
       resultados.push(res);
       try {
         if (!l || typeof l !== 'object') throw invalido('linha_invalida');
-        if (valor(l.status) && chaveNome(valor(l.status)) !== 'ativo') throw invalido('status_nao_ativo');
         if (!valor(l.area)) throw invalido('area_obrigatorio');
         const areaId = areaPorNome.get(chaveNome(valor(l.area)));
         if (!areaId) throw invalido('area_invalida');
@@ -286,7 +278,6 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
             categoria: codigo('categoria_informacao', l.categoria),
             criticidade: codigo('criticidade', l.criticidade),
             frequencia: codigo('frequencia', l.frequencia),
-            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
             consumidores_areas: consumidoras,
           });
           refDados = varios(l.dados);
@@ -301,7 +292,6 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
             formula_calculo: formula,
             frequencia_atualizacao: codigo('frequencia', l.frequencia),
             criticidade: codigo('criticidade', l.criticidade),
-            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
           });
           const donos = varios(l.dono_nome);
           if (donos.length > 1) throw invalido('dono_unico');
@@ -322,7 +312,6 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
           Object.assign(b, {
             finalidade: vazioNulo(l.descricao),
             criticidade: codigo('criticidade', l.criticidade),
-            freq_recertificacao: codigo('freq_recertificacao', l.freq_recertificacao),
           });
           if (t === 'SISTEMA') Object.assign(b, { fabricante: vazioNulo(l.fabricante), categoria: codigo('categoria_sistema', l.categoria), ciclo_vida: codigo('ciclo_vida', l.ciclo_vida) });
           else Object.assign(b, { frequencia: codigo('frequencia', l.frequencia) });
@@ -421,7 +410,6 @@ export function rotasImportacao() {
     listas.area = areas.map((a) => ({ codigo: a.nome, rotulo: a.nome }));
     listas.tipo_fonte = Object.values(NOME_TIPO).filter((n) => n !== 'Informação' && n !== 'Dado').map((n) => ({ codigo: n, rotulo: n }));
     listas.sim_nao = ['Sim', 'Não'].map((n) => ({ codigo: n, rotulo: n }));
-    listas.status_importacao = [{ codigo: 'Ativo', rotulo: 'Ativo' }];
     // Só nome e cargo de quem pode ser Dono ou Curador (a validação confere o perfil na área de cada dado).
     for (const [chave, perfil] of [['dono', 'DONO'], ['curador', 'CURADOR']] as const) {
       const { results } = await db
@@ -439,7 +427,7 @@ export function rotasImportacao() {
     return c.json({ resultados, validos: contagem, erros, pode_confirmar: erros === 0 });
   });
 
-  /** 2ª etapa: valida de novo e grava tudo (Rascunho) num único batch; com qualquer erro, nada é gravado. */
+  /** 2ª etapa: valida de novo e grava tudo (Ativo) num único batch; com qualquer erro, nada é gravado. */
   r.post('/confirmar', async (c) => {
     const db = c.env.DB;
     const u = c.get('usuario');

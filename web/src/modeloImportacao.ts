@@ -9,7 +9,6 @@ export type Modelo = { abas: AbaModelo[]; listas: Record<string, { codigo: strin
 export const NOME_LISTA: Record<string, string> = {
   criticidade: 'Criticidade',
   frequencia: 'Periodicidade',
-  freq_recertificacao: 'Recertificação',
   lgpd: 'LGPD',
   categoria_sistema: 'Categoria do sistema',
   ciclo_vida: 'Ciclo de vida',
@@ -18,7 +17,6 @@ export const NOME_LISTA: Record<string, string> = {
   area: 'Áreas',
   tipo_fonte: 'Tipo da fonte',
   sim_nao: 'Sim / Não',
-  status_importacao: 'Status',
   dono: 'Donos (nome)',
   curador: 'Curadores (nome)',
 };
@@ -36,7 +34,6 @@ const EXEMPLOS: Record<string, Record<string, string>[]> = {
       consumidores: '(área); (área)',
       dados: 'Admissões; Desligamentos',
       origem: 'Folha de pagamento; Planilha: Controle de quadro',
-      status: 'Ativo',
     },
   ],
   dados: [
@@ -48,7 +45,6 @@ const EXEMPLOS: Record<string, Record<string, string>[]> = {
       curador_nome: '(pessoa com perfil Curador)',
       origem: 'Folha de pagamento',
       possui_formula: 'Não',
-      status: 'Ativo',
     },
   ],
   fontes: [
@@ -83,7 +79,6 @@ export function gerarModelo(m: Modelo): Blob {
     ['7', 'Tudo entra como Ativo, sem etapa de validação; para desativar um registro, use o botão Inativar na tela.'],
     [''],
     ['REGRAS IMPORTANTES'],
-    ['•', 'Status: deixe vazio ou use Ativo.'],
     ['•', 'Dono e Curador do dado: um de cada, com o perfil correspondente na área do dado. O Cargo é só conferência e precisa bater com o cadastro da pessoa.'],
     ['•', 'Fonte de Dados: colunas marcadas "Só Sistema / Só Planilha / Só Dashboard" não podem ser preenchidas em outro tipo.'],
     ['•', 'Consumidores (Fonte de Dados) não é importado: vem das informações vinculadas. Fonte do tipo Sistema ligada a dados entra como Origem, sem fonte oficial.'],
