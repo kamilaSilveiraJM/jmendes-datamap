@@ -19,6 +19,13 @@ const atribuir = async (tipo: string, id: string, oid: string, papel: string) =>
 };
 
 describe('dashboards: catálogo (#22)', () => {
+  it('guarda workspace, visões, item e origem e recusa tipo de origem fora da lista', async () => {
+    const r = await criar(novo({ workspace: 'RH', visoes: 'Efetivo; Turnover', item_tipo: 'Aba', item_nome: 'Resumo', origem_tipo: 'PLANILHA', origem_nome: 'Quadro' }));
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ workspace: 'RH', visoes: 'Efetivo; Turnover', item_tipo: 'Aba', item_nome: 'Resumo', origem_tipo: 'PLANILHA', origem_nome: 'Quadro' });
+    expect((await criar(novo({ nome: 'Outro', origem_tipo: 'X' }))).status).toBe(400);
+  });
+
   it('cria como RASCUNHO com plataforma, audiência e auditoria; sem campo tipo (AV-04)', async () => {
     const r = await criar(novo({ finalidade: 'Acompanhar headcount', audiencia: 'Diretoria', sistema_id: pbi, frequencia: 'MENSAL', criticidade: 'ALTA' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);

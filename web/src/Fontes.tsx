@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import { type Area, EDITAVEL, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
+import { type Area, EDITAVEL, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
@@ -217,10 +217,9 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
               {pag.itens.map((f) => {
                 const link = `#/fontes?tipo=${f.tipo}&id=${encodeURIComponent(f.id)}`;
                 return (
-                  <tr key={`${f.tipo}-${f.id}`}>
+                  <tr key={`${f.tipo}-${f.id}`} title={f.descricao ?? undefined}>
                     <td>
                       <strong>{f.nome}</strong>
-                      {f.descricao && <span className="subtitulo">{f.descricao}</span>}
                     </td>
                     <td>
                       {TIPOS[f.tipo].rotulo}
@@ -305,24 +304,28 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
       .filter((r) => r.papel === papel)
       .map((r) => r.nome)
       .join(', ') || '—';
+  const txt = (k: string) => (item[k] as string | null) || '—';
   const campos: [string, string][] = [
     ['Nome', item.nome],
     ['Tipo', t.rotulo],
-    ...((tipo === 'SISTEMA' ? [['Fabricante', (item.fabricante as string) ?? '—']] : []) as [string, string][]),
-    ...((tipo === 'RELATORIO' ? [['Plataforma', (item.sistema_nome as string) ?? '—']] : []) as [string, string][]),
+    ['Descrição', txt('finalidade')],
     ['Área responsável', item.area_nome ?? '—'],
-    ['Finalidade', (item.finalidade as string) ?? '—'],
     ...((tipo === 'SISTEMA'
       ? [
-          ['Categoria', rotulo('categoria_sistema', item.categoria)],
-          ['Ciclo de vida', rotulo('ciclo_vida', item.ciclo_vida)],
+          ['Fabricante', txt('fabricante')],
+          ['Responsável técnico', quem('TECNICO')],
         ]
-      : [['Frequência de atualização', rotulo('frequencia', item.frequencia)]]) as [string, string][]),
-    ...((tipo === 'PLANILHA' ? [['Localização (referência)', (item.localizacao as string) ?? '—']] : []) as [string, string][]),
-    ...((tipo === 'RELATORIO' ? [['Audiência', (item.audiencia as string) ?? '—']] : []) as [string, string][]),
-    ['Criticidade', rotulo('criticidade', item.criticidade)],
-    [PAPEL.DONO ?? 'Dono', quem('DONO')],
-    ['Responsável técnico', quem('TECNICO')],
+      : tipo === 'PLANILHA'
+        ? [
+            ['Rótulo da planilha', txt('rotulo')],
+            ['Caminho do arquivo', txt('localizacao')],
+            ['Frequência de atualização', rotulo('frequencia', item.frequencia)],
+          ]
+        : [
+            ['Workspace', txt('workspace')],
+            ['Visões disponíveis no dashboard', txt('visoes')],
+          ]) as [string, string][]),
+    ['Status', STATUS[item.status] ?? item.status],
   ];
 
   return (
@@ -522,8 +525,27 @@ function VinculosFonte({
     aoMudar();
   };
 
+  const ORIGEM: Record<string, string> = { SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
+  const origemTipo = item.origem_tipo as string | null;
+  const origemNome = item.origem_nome as string | null;
+
   return (
     <>
+      {!sistema && (
+        <section className="bloco">
+          <h3 className="bloco-titulo">Origem dos dados brutos</h3>
+          <dl className="ficha ficha-lado">
+            <div>
+              <dt>Tipo</dt>
+              <dd>{(origemTipo && ORIGEM[origemTipo]) || '—'}</dd>
+            </div>
+            <div>
+              <dt>Nome</dt>
+              <dd>{origemNome || '—'}</dd>
+            </div>
+          </dl>
+        </section>
+      )}
       <section className="bloco">
         <h3 className="bloco-titulo">Dados vinculados</h3>
         <div className="acoes-bloco">

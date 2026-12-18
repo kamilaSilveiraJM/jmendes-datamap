@@ -19,6 +19,12 @@ type Dashboard = {
   id: string;
   nome: string;
   audiencia: string | null;
+  workspace: string | null;
+  visoes: string | null;
+  item_tipo: string | null;
+  item_nome: string | null;
+  origem_tipo: string | null;
+  origem_nome: string | null;
   sistema_id: string | null;
   sistema_nome: string | null;
   finalidade: string | null;
@@ -55,6 +61,12 @@ const VAZIO = {
   area_id: '',
   sistema_id: '',
   audiencia: '',
+  workspace: '',
+  visoes: '',
+  item_tipo: '',
+  item_nome: '',
+  origem_tipo: '',
+  origem_nome: '',
   finalidade: '',
   ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
   ativo: true,
@@ -120,6 +132,12 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
       area_id: s.area_id,
       sistema_id: s.sistema_id ?? '',
       audiencia: s.audiencia ?? '',
+      workspace: s.workspace ?? '',
+      visoes: s.visoes ?? '',
+      item_tipo: s.item_tipo ?? '',
+      item_nome: s.item_nome ?? '',
+      origem_tipo: s.origem_tipo ?? '',
+      origem_nome: s.origem_nome ?? '',
       finalidade: s.finalidade ?? '',
       ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, s[k] ?? ''])) as Record<Campo, string>),
       ativo: Boolean(s.ativo),
@@ -230,6 +248,35 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
           <label className="largo">
             Finalidade
             <textarea maxLength={2000} rows={3} {...campo('finalidade')} />
+          </label>
+          <label>
+            Workspace
+            <input maxLength={150} {...campo('workspace')} />
+          </label>
+          <label>
+            Tipo do item
+            <input maxLength={100} placeholder="Ex.: aba, visual, relatório" {...campo('item_tipo')} />
+          </label>
+          <label>
+            Nome do item
+            <input maxLength={150} {...campo('item_nome')} />
+          </label>
+          <label>
+            Origem — tipo
+            <select {...campo('origem_tipo')}>
+              <option value="">Não informado</option>
+              <option value="SISTEMA">Sistema</option>
+              <option value="PLANILHA">Planilha</option>
+              <option value="RELATORIO">Dashboard</option>
+            </select>
+          </label>
+          <label>
+            Origem — nome
+            <input maxLength={150} {...campo('origem_nome')} />
+          </label>
+          <label className="largo">
+            Visões disponíveis no dashboard
+            <textarea maxLength={1000} rows={2} {...campo('visoes')} />
           </label>
           <label className="largo">
             Audiência (quem usa, ex.: Diretoria, gestores de RH)

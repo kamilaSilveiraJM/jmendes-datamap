@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { OrigemInformacao } from './OrigemInformacao';
+import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
 import { GRUPO, ROTULO_GRUPO, SeloStatus } from './Status';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
@@ -445,7 +445,6 @@ function DetalheInformacao({
   const abrir = (k: string) => {
     window.location.hash = `#/informacoes?id=${id}&secao=${k}`;
   };
-  const voltar = () => abrir('geral');
 
   const carregar = useCallback(async () => {
     try {
@@ -558,6 +557,7 @@ function DetalheInformacao({
                 <button type="button" className="link" onClick={() => abrir('origem')}>
                   <Icone nome="camadas" /> {resumoOrigem}
                 </button>
+                <OrigemResumo id={item.id} />
               </li>
             </ul>
           </section>

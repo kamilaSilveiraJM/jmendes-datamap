@@ -15,10 +15,10 @@ const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.cha
 describe('dados: cadastro (RF-DAD-001)', () => {
   it('cria como RASCUNHO com classificação e auditoria', async () => {
     const r = await criar(
-      novo({ criticidade: 'ALTA', lgpd: 'PESSOAL', confidencialidade: 'INTERNA', qualidade_percebida: 'MEDIA', confiabilidade: 'ALTA', frequencia_atualizacao: 'DIARIA' }),
+      novo({ criticidade: 'ALTA', lgpd: 'PESSOAL', frequencia_atualizacao: 'DIARIA' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'RASCUNHO', lgpd: 'PESSOAL', qualidade_percebida: 'MEDIA', ativo: 1 });
+    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'RASCUNHO', lgpd: 'PESSOAL', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'DADO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -27,8 +27,6 @@ describe('dados: cadastro (RF-DAD-001)', () => {
     ['sem área', { nome: 'X' }],
     ['área inativa', { nome: 'X', area_id: 'velha' }],
     ['LGPD fora da lista', { nome: 'X', area_id: 'rh', lgpd: 'TALVEZ' }],
-    ['qualidade fora da lista', { nome: 'X', area_id: 'rh', qualidade_percebida: 'OTIMA' }],
-    ['confidencialidade fora da lista', { nome: 'X', area_id: 'rh', confidencialidade: 'SECRETA' }],
     ['recertificação fora da lista', { nome: 'X', area_id: 'rh', freq_recertificacao: 'MENSAL' }],
   ])('recusa %s', async (_, corpo) => {
     expect((await criar(corpo)).status).toBe(400);
@@ -92,10 +90,10 @@ describe('dados: edição, consulta e pendências', () => {
     expect((await amb.chamar('GET', '/dados/nao/pendencias')).status).toBe(404);
   });
 
-  it('pendências para submissão: Dono, Curador, criticidade e LGPD', async () => {
+  it('pendências para submissão: Dono, Curador e LGPD', async () => {
     const { json } = await criar();
     const pend = async () => (await amb.chamar('GET', `/dados/${json.id}/pendencias`, undefined, 'leitor')).json.pendencias;
-    expect(await pend()).toEqual(['dono', 'curador', 'criticidade', 'lgpd', 'fonte']);
+    expect(await pend()).toEqual(['dono', 'curador', 'lgpd', 'fonte']);
     await amb.chamar('PUT', `/dados/${json.id}`, novo({ criticidade: 'ALTA', lgpd: 'PESSOAL' }));
     amb.db.sql.exec(
       `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'DADO', '${json.id}', id, 'DONO' FROM pessoa WHERE entra_oid = 'admin'`,

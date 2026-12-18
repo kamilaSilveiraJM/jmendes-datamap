@@ -18,6 +18,13 @@ const atribuir = async (tipo: string, id: string, oid: string, papel: string) =>
 };
 
 describe('planilhas: cadastro (#23)', () => {
+  it('guarda rótulo e origem (tipo e nome) e recusa tipo de origem fora da lista', async () => {
+    const r = await criar(novo({ rotulo: 'Controle de férias', origem_tipo: 'SISTEMA', origem_nome: 'Senior' }));
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ rotulo: 'Controle de férias', origem_tipo: 'SISTEMA', origem_nome: 'Senior' });
+    expect((await criar(novo({ nome: 'Outra', origem_tipo: 'OUTRO' }))).status).toBe(400);
+  });
+
   it('cria como RASCUNHO com todos os campos e auditoria', async () => {
     const r = await criar(
       novo({ finalidade: 'Planejar férias', localizacao: LINK, frequencia: 'MENSAL', criticidade: 'ALTA', risco: 'Cálculo manual', freq_recertificacao: 'ANUAL' }),
