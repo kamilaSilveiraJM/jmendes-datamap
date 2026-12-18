@@ -457,6 +457,25 @@ function DetalheInformacao({
     carregar();
   }, [carregar]);
 
+  // Quantas origens a informação tem, por tipo (atualiza ao voltar para Dados gerais).
+  const [origens, setOrigens] = useState<{ planilha: number; sistema: number; dashboard: number } | null>(null);
+  useEffect(() => {
+    if (secao !== 'geral') return;
+    const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
+    Promise.all(['planilhas', 'sistemas', 'dashboards'].map((r) => apiAutenticada<unknown[]>(`${base}/${r}`)))
+      .then(([p, s, d]) => setOrigens({ planilha: p.length, sistema: s.length, dashboard: d.length }))
+      .catch(() => setOrigens(null));
+  }, [id, secao]);
+  const resumoOrigem = origens
+    ? [
+        origens.planilha && `${origens.planilha} ${origens.planilha === 1 ? 'planilha' : 'planilhas'}`,
+        origens.sistema && `${origens.sistema} ${origens.sistema === 1 ? 'sistema' : 'sistemas'}`,
+        origens.dashboard && `${origens.dashboard} ${origens.dashboard === 1 ? 'dashboard' : 'dashboards'}`,
+      ]
+        .filter(Boolean)
+        .join(', ') || 'Nenhuma origem informada'
+    : 'Origem (planilha, sistema ou dashboard)';
+
   if (erro) {
     return (
       <p className="aviso erro" role="alert">
@@ -536,7 +555,7 @@ function DetalheInformacao({
               </li>
               <li>
                 <button type="button" className="link" onClick={() => abrir('origem')}>
-                  <Icone nome="camadas" /> Origem (planilha, sistema ou dashboard)
+                  <Icone nome="camadas" /> {resumoOrigem}
                 </button>
                 <OrigemResumo id={item.id} />
               </li>
