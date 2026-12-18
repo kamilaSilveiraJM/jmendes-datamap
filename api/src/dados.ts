@@ -26,9 +26,6 @@ export const CLASSIFICACAO = {
   frequencia_atualizacao: 'frequencia',
   criticidade: 'criticidade',
   lgpd: 'lgpd',
-  confidencialidade: 'confidencialidade',
-  qualidade_percebida: 'qualidade',
-  confiabilidade: 'confiabilidade',
   freq_recertificacao: 'freq_recertificacao',
 } as const;
 type Classificacao = keyof typeof CLASSIFICACAO;
