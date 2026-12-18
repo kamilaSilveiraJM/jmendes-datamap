@@ -13,16 +13,13 @@ import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 const CLASSIFICACAO = [
   ['criticidade', 'criticidade', 'Criticidade'],
   ['lgpd', 'lgpd', 'LGPD'],
-  ['confidencialidade', 'confidencialidade', 'Confidencialidade'],
-  ['qualidade_percebida', 'qualidade', 'Qualidade percebida'],
-  ['confiabilidade', 'confiabilidade', 'Confiabilidade'],
   ['frequencia_atualizacao', 'frequencia', 'Frequência de atualização'],
   ['freq_recertificacao', 'freq_recertificacao', 'Recertificação'],
 ] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
 
 /** Campos que não aparecem no cadastro/edição; o valor já gravado é preservado ao salvar. */
-const OCULTOS_NO_FORM: readonly Campo[] = ['criticidade', 'confidencialidade', 'qualidade_percebida', 'confiabilidade', 'frequencia_atualizacao'];
+const OCULTOS_NO_FORM: readonly Campo[] = ['criticidade', 'frequencia_atualizacao'];
 
 type Dado = {
   id: string;

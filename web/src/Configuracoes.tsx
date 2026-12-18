@@ -13,13 +13,10 @@ const NOME_LISTA: Record<string, string> = {
   categoria_oportunidade: 'Categoria de oportunidade',
   categoria_sistema: 'Categoria de sistema',
   ciclo_vida: 'Ciclo de vida',
-  confiabilidade: 'Confiabilidade',
-  confidencialidade: 'Confidencialidade',
   criticidade: 'Criticidade',
   freq_recertificacao: 'Frequência de recertificação',
   frequencia: 'Frequência',
   lgpd: 'Classificação LGPD',
-  qualidade: 'Qualidade',
   tipo_consumo: 'Tipo de consumo',
 };
 export const nomeLista = (l: string) => NOME_LISTA[l] ?? l;
@@ -32,9 +29,6 @@ export const LISTAS_DOS_CADASTROS = [
   'lgpd',
   'frequencia',
   'freq_recertificacao',
-  'confidencialidade',
-  'qualidade',
-  'confiabilidade',
 ];
 
 
