@@ -136,8 +136,8 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
     const { id, ...corpo } = form;
     try {
       await apiAutenticada(id ? `/api/v1/sistemas/${id}` : '/api/v1/sistemas', { metodo: id ? 'PUT' : 'POST', corpo });
-      setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Sistema cadastrado como rascunho.' });
-      setForm(null);
+      sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Sistema cadastrado como rascunho.');
+      window.location.hash = '#/fontes?aba=sistemas';
       await carregar();
     } catch (erro) {
       setAviso({ tipo: 'erro', texto: mensagem(erro) });
@@ -229,7 +229,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
           {form.id && <ResponsaveisAtivo tipo="SISTEMA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
-            <button type="button" className="neutro" onClick={() => setForm(null)}>
+            <button type="button" className="neutro" onClick={() => { window.location.hash = '#/fontes?aba=sistemas'; }}>
               Cancelar
             </button>
           </div>
@@ -268,62 +268,64 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
         </div>
       )}
 
-      <div className="tabela">
-        <table>
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Área proprietária</th>
-              <th>Categoria</th>
-              <th>Criticidade</th>
-              <th>Ciclo de vida</th>
-              <th>Situação</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {lista.length === 0 && (
+      {!form && (
+        <div className="tabela">
+          <table>
+            <thead>
               <tr>
-                <td colSpan={7}>Nenhum sistema encontrado.</td>
+                <th>Nome</th>
+                <th>Área proprietária</th>
+                <th>Categoria</th>
+                <th>Criticidade</th>
+                <th>Ciclo de vida</th>
+                <th>Situação</th>
+                <th />
               </tr>
-            )}
-            {lista.map((s) => (
-              <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
-                <td title={s.finalidade ?? undefined}>
-                  {s.nome}
-                  {s.fabricante ? ` (${s.fabricante})` : ''}
-                </td>
-                <td>{s.area_nome ?? '—'}</td>
-                <td>{rotulo('categoria_sistema', s.categoria)}</td>
-                <td>{rotulo('criticidade', s.criticidade)}</td>
-                <td>{rotulo('ciclo_vida', s.ciclo_vida)}</td>
-                <td>
-                  <SeloStatus status={s.status} inativo={!s.ativo} />
-                </td>
-                <td className="acoes">
-                  <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
-                    Fluxo
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setPlanilhasDe(s)}>
-                    Planilhas
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
-                    Responsáveis
-                  </button>
-                  <button type="button" className="neutro" onClick={() => setDadosDe(s)}>
-                    Dados
-                  </button>
-                  {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
-                    <button type="button" className="neutro" onClick={() => editar(s)}>
-                      Editar
+            </thead>
+            <tbody>
+              {lista.length === 0 && (
+                <tr>
+                  <td colSpan={7}>Nenhum sistema encontrado.</td>
+                </tr>
+              )}
+              {lista.map((s) => (
+                <tr key={s.id} className={s.ativo ? undefined : 'inativo'}>
+                  <td title={s.finalidade ?? undefined}>
+                    {s.nome}
+                    {s.fabricante ? ` (${s.fabricante})` : ''}
+                  </td>
+                  <td>{s.area_nome ?? '—'}</td>
+                  <td>{rotulo('categoria_sistema', s.categoria)}</td>
+                  <td>{rotulo('criticidade', s.criticidade)}</td>
+                  <td>{rotulo('ciclo_vida', s.ciclo_vida)}</td>
+                  <td>
+                    <SeloStatus status={s.status} inativo={!s.ativo} />
+                  </td>
+                  <td className="acoes">
+                    <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
+                      Fluxo
                     </button>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                    <button type="button" className="neutro" onClick={() => setPlanilhasDe(s)}>
+                      Planilhas
+                    </button>
+                    <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
+                      Responsáveis
+                    </button>
+                    <button type="button" className="neutro" onClick={() => setDadosDe(s)}>
+                      Dados
+                    </button>
+                    {podeEscrever(perfis, s.area_id) && EDITAVEL.includes(s.status) && (
+                      <button type="button" className="neutro" onClick={() => editar(s)}>
+                        Editar
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
       {planilhasDe && (
         <VinculosSimples
           key={planilhasDe.id}
