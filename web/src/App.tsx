@@ -41,6 +41,7 @@ export function App() {
   const [busca, setBusca] = useState('');
   const rota = useRota();
   const abaPedida = useParametroRota('aba');
+  const idPedido = useParametroRota('id');
   const secaoPedida = useParametroRota('secao');
   const [inicial, setInicial] = useState(INICIAL);
 
@@ -71,6 +72,8 @@ export function App() {
   const pagina = [...itens, ...OCULTAS].find((p) => p.rota === rota);
   const abas = pagina?.abas?.filter((a) => !a.somenteAdmin || admin) ?? [];
   const aba = abas.find((a) => a.id === abaPedida) ?? abas[0];
+  // Em Fontes de dados > Todas as fontes, as abas ficam abaixo dos filtros (desenhadas pela própria tela).
+  const abasNoConteudo = pagina?.rota === 'fontes' && aba?.id === 'todas' && !idPedido;
 
   const pesquisar = (e: { preventDefault: () => void }) => {
     e.preventDefault();
@@ -262,7 +265,7 @@ export function App() {
                 <h1>{pagina.titulo}</h1>
                 <p className="descricao">{pagina.descricao}</p>
               </div>
-              {usuario && abas.length > 1 && (
+              {usuario && abas.length > 1 && !abasNoConteudo && (
                 <div className="abas-pagina" role="tablist" aria-label={`Seções de ${pagina.titulo}`}>
                   {abas.map((a) => (
                     <a key={a.id} role="tab" aria-selected={a.id === aba?.id} href={`#/${pagina.rota}?aba=${a.id}`}>

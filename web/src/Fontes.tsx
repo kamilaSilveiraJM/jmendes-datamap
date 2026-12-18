@@ -3,7 +3,7 @@ import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
 import { type Area, EDITAVEL, type ItemLista, type Perfil, podeEscrever, STATUS } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
-import { useParametroRota } from './navegacao';
+import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
 import { ROTULO_GRUPO, SeloStatus } from './Status';
 import { PAPEL_SISTEMA, VinculosDadoSistema } from './VinculosDadoSistema';
@@ -79,6 +79,7 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
   const detalheId = useParametroRota('id');
   const detalheTipo = useParametroRota('tipo');
   const pag = usePaginacao(lista);
+  const abasFontes = MENU.find((p) => p.rota === 'fontes')?.abas ?? [];
 
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
@@ -117,41 +118,12 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
 
   return (
     <>
-      {podeCadastrar && (
-        <div className="acoes-pagina">
-          <div className="menu-nova">
-            <button type="button" aria-expanded={novaAberta} onClick={() => setNovaAberta(!novaAberta)}>
-              <Icone nome="mais" /> Nova fonte
-            </button>
-            {novaAberta && (
-              <ul className="opcoes-nova">
-                {(Object.keys(TIPOS) as Tipo[]).map((t) => (
-                  <li key={t}>
-                    <a href={`#/fontes?aba=${TIPOS[t].aba}&novo=1`}>{TIPOS[t].novo}</a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
       {aviso && (
         <p className={`aviso ${aviso.tipo}`} role={aviso.tipo === 'erro' ? 'alert' : 'status'}>
           {aviso.texto}
         </p>
       )}
       <div className="barra-filtros">
-        <label>
-          Tipo de fonte
-          <select value={filtro.tipo} onChange={(e) => setFiltro({ ...filtro, tipo: e.target.value })}>
-            <option value="">Todos</option>
-            {(Object.keys(TIPOS) as Tipo[]).map((t) => (
-              <option key={t} value={t}>
-                {TIPOS[t].rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
         <label>
           Fonte
           <input type="search" placeholder="Nome da fonte" {...texto('q')} />
@@ -192,6 +164,30 @@ export function Fontes({ perfis }: { perfis: Perfil[] }) {
         <button type="button" className="neutro" onClick={() => setFiltro(FILTRO_VAZIO)}>
           Limpar filtros
         </button>
+      </div>
+
+      <div className="abas-pagina" role="tablist" aria-label="Seções de Fontes de dados">
+        {abasFontes.map((a) => (
+          <a key={a.id} role="tab" aria-selected={a.id === 'todas'} href={`#/fontes?aba=${a.id}`}>
+            {a.titulo}
+          </a>
+        ))}
+        {podeCadastrar && (
+          <div className="menu-nova">
+            <button type="button" aria-expanded={novaAberta} onClick={() => setNovaAberta(!novaAberta)}>
+              <Icone nome="mais" /> Nova fonte
+            </button>
+            {novaAberta && (
+              <ul className="opcoes-nova">
+                {(Object.keys(TIPOS) as Tipo[]).map((t) => (
+                  <li key={t}>
+                    <a href={`#/fontes?aba=${TIPOS[t].aba}&novo=1`}>{TIPOS[t].novo}</a>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
       </div>
 
       <BlocoLista icone="banco" titulo="Fontes cadastradas" total={lista.length} singular="fonte encontrada" plural="fontes encontradas">
