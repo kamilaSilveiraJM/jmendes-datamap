@@ -15,7 +15,7 @@ beforeEach(async () => {
   ids = {
     turnover: await criar('/indicadores', { nome: 'Índice de rotatividade', area_id: 'rh', descricao: 'Saídas sobre o efetivo médio', criticidade: 'ALTA' }),
     receita: await criar('/indicadores', { nome: 'Receita líquida', area_id: 'fin', criticidade: 'MEDIA' }),
-    admissao: await criar('/dados', { nome: 'Data de admissão', area_id: 'rh', descricao: 'Quando a pessoa começou', criticidade: 'ALTA' }),
+    admissao: await criar('/dados', { nome: 'Data de admissão', area_id: 'rh', descricao: 'Quando a pessoa começou' }),
     salario: await criar('/dados', { nome: 'Salário base', area_id: 'rh' }),
   };
   amb.db.sql.exec("INSERT INTO sistema (id, nome, area_id, finalidade, status) VALUES ('s1', 'Folha de pagamento', 'rh', 'Cálculo de remuneração', 'PUBLICADO')");
@@ -46,7 +46,7 @@ describe('pesquisa global (#24)', () => {
   it('filtra por tipo, área, criticidade e situação', async () => {
     expect(nomes(await pesquisar('tipo=DADO'))).toEqual(['Data de admissão', 'Salário base']);
     expect(nomes(await pesquisar('area_id=fin'))).toEqual(['Receita líquida']);
-    expect(nomes(await pesquisar('criticidade=ALTA'))).toEqual(['Data de admissão', 'Índice de rotatividade']);
+    expect(nomes(await pesquisar('criticidade=ALTA'))).toEqual(['Índice de rotatividade']);
     expect(nomes(await pesquisar('q=data&tipo=INDICADOR'))).toEqual([]);
     expect((await pesquisar('status=PUBLICADO')).json.resultados).toHaveLength(5);
     expect((await pesquisar('tipo=AREA')).status).toBe(400);
@@ -77,7 +77,7 @@ describe('ficha do ativo (#24)', () => {
     );
     const r = await amb.chamar('GET', `/pesquisa/ficha/DADO/${ids.admissao}`, undefined, 'leitor');
     expect(r.status).toBe(200);
-    expect(r.json.ativo).toMatchObject({ nome: 'Data de admissão', area_nome: 'RH', criticidade: 'ALTA' });
+    expect(r.json.ativo).toMatchObject({ nome: 'Data de admissão', area_nome: 'RH' });
     expect(r.json.responsaveis).toEqual([expect.objectContaining({ papel: 'DONO', nome: 'admin' })]);
     expect(r.json.responsaveis[0]).not.toHaveProperty('email');
     expect(r.json.ligacoes).toEqual(

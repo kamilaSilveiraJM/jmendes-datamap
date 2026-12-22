@@ -109,6 +109,18 @@ describe('administração: áreas e gerências', () => {
 });
 
 describe('administração: pessoas', () => {
+  it('cadastra responsável (nome, área e cargo) sem e-mail nem perfil de acesso', async () => {
+    const area = (await chamar('POST', '/areas', { nome: 'Pessoas e Cultura', tipo: 'AREA' })).json as { id: string };
+    expect((await chamar('POST', '/responsaveis', { nome: 'Responsável Um', cargo: 'Analista', area_id: area.id })).status).toBe(201);
+    const lista = (await chamar('GET', '/pessoas')).json as { nome: string; email: string | null; perfis: unknown[]; cargo: string }[];
+    expect(lista.find((x) => x.nome === 'Responsável Um')).toMatchObject({ email: null, perfis: [], cargo: 'Analista' });
+    for (const faltando of ['nome', 'cargo', 'area_id']) {
+      const corpo: Record<string, string> = { nome: 'Outro', cargo: 'Analista', area_id: area.id };
+      delete corpo[faltando];
+      expect((await chamar('POST', '/responsaveis', corpo)).status).toBe(400);
+    }
+  });
+
   it('pré-cadastra pelo e-mail como CONSULTA e vincula no primeiro login', async () => {
     const p = await chamar('POST', '/pessoas', { nome: 'Pessoa Nova', email: 'Nova@Exemplo.com' });
     expect(p.status).toBe(201);
