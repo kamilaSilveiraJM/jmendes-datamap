@@ -11,6 +11,8 @@ export async function criarAmbiente() {
   const par = await generateKeyPair('RS256');
   const jwks: JWTVerifyGetKey = createLocalJWKSet({ keys: [{ ...(await exportJWK(par.publicKey)), kid: 'k1', alg: 'RS256' }] });
   const db = criarD1();
+  // Registro neutro da migração 0031: os testes partem de um catálogo vazio (o teste de oportunidades o recria).
+  db.sql.exec("DELETE FROM indicador WHERE id = 'nao-informado'");
 
   const token = (oid: string) =>
     new SignJWT({ tid: TENANT, oid, name: oid, preferred_username: `${oid}@exemplo.com`, scp: 'acesso' })

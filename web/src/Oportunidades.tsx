@@ -19,12 +19,12 @@ type Oportunidade = {
   responsavel_cargo: string | null;
   registrado_em: string;
 };
-type Informacao = { id: string; nome: string; area_id: string; area_nome: string | null; classificacao: string | null };
+type Informacao = { id: string; nome: string; area_id: string | null; area_nome: string | null; classificacao: string | null };
 type Responsavel = { id: string; nome: string; cargo: string | null };
 
 // Mesma regra da API (api/src/oportunidades.ts); a API é quem decide de fato.
 const podeEscrever = (perfis: Perfil[], areaId?: string | null) =>
-  perfis.some((p) => p.perfil === 'ADMIN' || (p.perfil === 'ENTREVISTADOR' && (p.area_id === null || p.area_id === areaId)));
+  perfis.some((p) => p.perfil === 'ADMIN' || (p.perfil === 'ENTREVISTADOR' && (areaId == null || p.area_id === null || p.area_id === areaId)));
 
 const MENSAGEM: Record<string, string> = {
   titulo_obrigatorio: 'Informe o título da oportunidade.',
