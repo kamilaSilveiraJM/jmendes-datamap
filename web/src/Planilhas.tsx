@@ -5,28 +5,20 @@ import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicado
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
+import { MaisLista, type OpcaoMais } from './MaisLista';
 
-/** Planilhas críticas (#23). Campo → lista controlada (mesma tabela de api/src/planilhas.ts). */
-const CLASSIFICACAO = [
-  ['criticidade', 'criticidade', 'Criticidade'],
-  ['frequencia', 'frequencia', 'Frequência de uso'],
-] as const;
-type Campo = (typeof CLASSIFICACAO)[number][0];
-
+/** Planilhas críticas (#23). Rótulo, Criticidade, Frequência de uso, Risco e Origem — tipo saíram do módulo. */
 type Planilha = {
   id: string;
   nome: string;
   localizacao: string | null;
-  rotulo: string | null;
-  origem_tipo: string | null;
-  origem_nome: string | null;
-  risco: string | null;
+  origem_nome: string | null; // Origem dos dados brutos
   finalidade: string | null;
   area_id: string;
   area_nome: string | null;
   status: string;
   ativo: number;
-} & Record<Campo, string | null>;
+};
 
 const MENSAGEM: Record<string, string> = {
   nome_obrigatorio: 'Informe o nome.',
@@ -35,11 +27,13 @@ const MENSAGEM: Record<string, string> = {
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe uma planilha com esse nome nessa área.',
   acesso_negado: 'Você não tem permissão para alterar planilhas dessa área.',
+  vinculo_ja_existe: 'Esse vínculo já está registrado.',
+  planilha_em_fluxo: 'Planilha em aprovação ou publicada: abra nova revisão para mudar os vínculos.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { localizacao: 'localização', criticidade: 'criticidade', tecnico: 'Responsável técnico' };
+const PENDENCIA: Record<string, string> = { localizacao: 'localização', tecnico: 'Responsável técnico' };
 
 /** Vizinhos da planilha (botões da linha). */
 const VIZINHOS: [Tipo, string][] = [
@@ -52,25 +46,28 @@ const VAZIO = {
   nome: '',
   area_id: '',
   localizacao: '',
-  rotulo: '',
-  origem_tipo: '',
   origem_nome: '',
-  risco: '',
   finalidade: '',
-  ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
+  dados_ids: [] as string[], // Dado vinculado (vários)
+  indicadores_ids: [] as string[], // Informação vinculada (várias)
   ativo: true,
 };
 type Form = typeof VAZIO & { id?: string };
+type Vinculos = { dados_ids: string[]; indicadores_ids: string[] };
+const SEM_VINCULOS: Vinculos = { dados_ids: [], indicadores_ids: [] };
 
 export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Planilha[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', frequencia: '' });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '' });
   const [vinculo, setVinculo] = useState<{ item: Planilha; para: Tipo } | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Planilha | null>(null);
   const [responsaveisDe, setResponsaveisDe] = useState<Planilha | null>(null);
   const [form, setForm] = useState<Form | null>(null);
+  const [dadosOpcoes, setDadosOpcoes] = useState<OpcaoMais[]>([]);
+  const [infosOpcoes, setInfosOpcoes] = useState<OpcaoMais[]>([]);
+  const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
@@ -82,7 +79,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
-    for (const k of ['area_id', 'criticidade', 'frequencia'] as const) if (filtro[k]) q.set(k, filtro[k]);
+    if (filtro.area_id) q.set('area_id', filtro.area_id);
     try {
       setLista(await apiAutenticada<Planilha[]>(`/api/v1/planilhas?${q}`));
     } catch (e) {
@@ -91,6 +88,12 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   }, [filtro]);
 
   useEffect(() => {
+    apiAutenticada<(OpcaoMais & { ativo: number })[]>('/api/v1/dados')
+      .then((l) => setDadosOpcoes(l.filter((x) => x.ativo !== 0)))
+      .catch(() => {});
+    apiAutenticada<(OpcaoMais & { ativo: number })[]>('/api/v1/indicadores')
+      .then((l) => setInfosOpcoes(l.filter((x) => x.ativo !== 0)))
+      .catch(() => {});
     Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
       .then(([a, l]) => {
         setAreas(a);
@@ -111,18 +114,39 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
     }
   };
 
+  const lerVinculos = async (id: string): Promise<Vinculos> => {
+    const b = `/api/v1/planilhas/${encodeURIComponent(id)}`;
+    const [dados, infos] = await Promise.all([apiAutenticada<{ id: string }[]>(`${b}/dados`), apiAutenticada<{ id: string }[]>(`${b}/indicadores`)]);
+    return { dados_ids: dados.map((d) => d.id), indicadores_ids: infos.map((i) => i.id) };
+  };
+
+  /** Deixa os vínculos gravados iguais aos do formulário: inclui o que entrou e remove o que saiu. */
+  const gravarVinculos = async (id: string, novos: Vinculos, antes: Vinculos) => {
+    const b = `/api/v1/planilhas/${encodeURIComponent(id)}`;
+    for (const d of antes.dados_ids.filter((x) => !novos.dados_ids.includes(x))) await apiAutenticada(`${b}/dados/${encodeURIComponent(d)}`, { metodo: 'DELETE' });
+    for (const d of novos.dados_ids.filter((x) => !antes.dados_ids.includes(x))) await apiAutenticada(`${b}/dados`, { metodo: 'POST', corpo: { dado_id: d } });
+    for (const i of antes.indicadores_ids.filter((x) => !novos.indicadores_ids.includes(x))) await apiAutenticada(`${b}/indicadores/${encodeURIComponent(i)}`, { metodo: 'DELETE' });
+    for (const i of novos.indicadores_ids.filter((x) => !antes.indicadores_ids.includes(x))) await apiAutenticada(`${b}/indicadores`, { metodo: 'POST', corpo: { indicador_id: i } });
+  };
+
   const editar = async (s: Planilha) => {
+    let v = SEM_VINCULOS;
+    try {
+      v = await lerVinculos(s.id);
+    } catch (e) {
+      setAviso({ tipo: 'erro', texto: mensagem(e) });
+      return;
+    }
+    setVinculosAtuais(v);
     setForm({
       id: s.id,
       nome: s.nome,
       area_id: s.area_id,
       localizacao: s.localizacao ?? '',
-      rotulo: s.rotulo ?? '',
-      origem_tipo: s.origem_tipo ?? '',
       origem_nome: s.origem_nome ?? '',
-      risco: s.risco ?? '',
       finalidade: s.finalidade ?? '',
-      ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, s[k] ?? ''])) as Record<Campo, string>),
+      dados_ids: v.dados_ids,
+      indicadores_ids: v.indicadores_ids,
       ativo: Boolean(s.ativo),
     });
     setPendencias([]);
@@ -134,7 +158,10 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const novo = useParametroRota('novo');
   // biome-ignore lint/correctness/useExhaustiveDependencies: abre o formulário uma vez por endereço
   useEffect(() => {
-    if (novo) setForm({ ...VAZIO });
+    if (novo) {
+      setVinculosAtuais(SEM_VINCULOS);
+      setForm({ ...VAZIO });
+    }
     else if (editarId)
       apiAutenticada<Planilha>(`/api/v1/planilhas/${encodeURIComponent(editarId)}`)
         .then(editar)
@@ -144,9 +171,20 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!form) return;
-    const { id, ...corpo } = form;
+    const { id, dados_ids, indicadores_ids, ...corpo } = form;
+    if (!dados_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos um dado.' });
+    if (!indicadores_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos uma informação.' });
     try {
-      await apiAutenticada(id ? `/api/v1/planilhas/${id}` : '/api/v1/planilhas', { metodo: id ? 'PUT' : 'POST', corpo });
+      const salvo = await apiAutenticada<{ id: string }>(id ? `/api/v1/planilhas/${id}` : '/api/v1/planilhas', { metodo: id ? 'PUT' : 'POST', corpo });
+      try {
+        await gravarVinculos(salvo.id, { dados_ids, indicadores_ids }, vinculosAtuais);
+      } catch (erro) {
+        // A planilha já foi gravada: o formulário passa a editá-la, para não duplicar no novo envio.
+        setForm({ ...form, id: salvo.id });
+        setVinculosAtuais(await lerVinculos(salvo.id).catch(() => vinculosAtuais));
+        await carregar();
+        return setAviso({ tipo: 'erro', texto: `Planilha salva, mas dados ou informações não: ${mensagem(erro)}` });
+      }
       sessionStorage.setItem('fontes_aviso', id ? 'Alteração salva.' : 'Planilha cadastrada.');
       window.location.hash = '#/fontes?aba=planilhas';
       await carregar();
@@ -159,20 +197,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
     value: form ? form[k] : '',
     onChange: (e: { target: { value: string } }) => form && setForm({ ...form, [k]: e.target.value }),
   });
-  const filtroLista = (k: 'criticidade' | 'frequencia', lista: string, titulo: string) => (
-    <label>
-      {titulo}
-      <select value={filtro[k]} onChange={(e) => setFiltro({ ...filtro, [k]: e.target.value })}>
-        <option value="">Todas</option>
-        {opcoes(lista).map((o) => (
-          <option key={o.codigo} value={o.codigo}>
-            {o.rotulo}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
-
   return (
     <>
       {aviso && (
@@ -185,12 +209,15 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar planilha' : 'Nova planilha'}</h2>
           <p className="ajuda">
-            Só o nome e a área são obrigatórios. Registre só onde a planilha
-            está (link ou caminho): nunca copie o conteúdo nem dados pessoais para cá.
+            Todos os campos são obrigatórios. Registre só onde a planilha está (link ou caminho): nunca copie o conteúdo nem dados pessoais para cá.
           </p>
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
+          </label>
+          <label className="largo">
+            Finalidade
+            <textarea required maxLength={2000} rows={3} {...campo('finalidade')} />
           </label>
           <label>
             Área
@@ -204,47 +231,15 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
             </select>
           </label>
           <label>
-            Rótulo da planilha
-            <input maxLength={150} {...campo('rotulo')} />
-          </label>
-          <label>
-            Origem — tipo
-            <select {...campo('origem_tipo')}>
-              <option value="">Não informado</option>
-              <option value="SISTEMA">Sistema</option>
-              <option value="PLANILHA">Planilha</option>
-              <option value="RELATORIO">Dashboard</option>
-            </select>
-          </label>
-          <label>
-            Origem — nome
-            <input maxLength={150} {...campo('origem_nome')} />
-          </label>
-          <label className="largo">
             Localização (link ou caminho)
-            <input maxLength={500} placeholder="https://… ou G:\RH\Controle.xlsx" {...campo('localizacao')} />
-          </label>
-          {CLASSIFICACAO.map(([k, l, titulo]) => (
-            <label key={k}>
-              {titulo}
-              <select {...campo(k)}>
-                <option value="">Não informado</option>
-                {opcoes(l).map((o) => (
-                  <option key={o.codigo} value={o.codigo}>
-                    {o.rotulo}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ))}
-          <label className="largo">
-            Finalidade
-            <textarea maxLength={2000} rows={3} {...campo('finalidade')} />
+            <input required maxLength={500} placeholder="https://… ou G:\RH\Controle.xlsx" {...campo('localizacao')} />
           </label>
           <label className="largo">
-            Risco (ex.: cálculo manual, sem cópia de segurança)
-            <input maxLength={500} {...campo('risco')} />
+            Origem dos dados brutos
+            <input required maxLength={150} {...campo('origem_nome')} />
           </label>
+          <MaisLista titulo="Dado vinculado" vazio="Escolha um dado" opcoes={dadosOpcoes} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} />
+          <MaisLista titulo="Informação vinculada" vazio="Escolha uma informação" opcoes={infosOpcoes} valor={form.indicadores_ids} onChange={(v) => setForm({ ...form, indicadores_ids: v })} />
           {form.id && <ResponsaveisAtivo tipo="PLANILHA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -270,8 +265,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {filtroLista('criticidade', 'criticidade', 'Criticidade')}
-          {filtroLista('frequencia', 'frequencia', 'Frequência de uso')}
           {areasEscrita.length > 0 && (
             <div className="acoes">
               <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
@@ -290,15 +283,13 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                 <th>Nome</th>
                 <th>Área</th>
                 <th>Localização</th>
-                <th>Criticidade</th>
-                <th>Frequência</th>
                 <th />
               </tr>
             </thead>
             <tbody>
               {lista.length === 0 && (
                 <tr>
-                  <td colSpan={7}>Nenhuma planilha encontrada.</td>
+                  <td colSpan={4}>Nenhuma planilha encontrada.</td>
                 </tr>
               )}
               {lista.map((s) => (
@@ -316,8 +307,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                       (s.localizacao ?? '—')
                     )}
                   </td>
-                  <td>{rotulo('criticidade', s.criticidade)}</td>
-                  <td>{rotulo('frequencia', s.frequencia)}</td>
                   <td className="acoes">
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
                       Histórico

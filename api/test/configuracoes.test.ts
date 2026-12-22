@@ -19,7 +19,7 @@ beforeEach(async () => {
   await amb.darPerfil('curadora', 'CURADOR', 'rh');
   await amb.darPerfil('dona', 'DONO', 'rh');
   await amb.darPerfil('outra-dona', 'DONO', 'rh');
-  dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
+  dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', lgpd: 'PESSOAL' })).json.id;
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   // Informação não tem responsáveis próprios (14/12/2026): vale o perfil na área.
   await atribuir('DADO', dado, 'curadora', 'CURADOR');

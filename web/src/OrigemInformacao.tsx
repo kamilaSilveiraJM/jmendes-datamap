@@ -6,15 +6,15 @@ import { ErroApi, apiAutenticada } from './auth';
  * Tipo escolhe a lista; Nome traz os registros salvos daquele tipo. Usa os vínculos simples da API
  * (indicador_planilha, indicador_sistema, indicador_relatorio).
  */
-const TIPOS = {
+export const TIPOS = {
   PLANILHA: { rotulo: 'Planilha', rota: 'planilhas', campo: 'planilha_id' },
   SISTEMA: { rotulo: 'Sistema', rota: 'sistemas', campo: 'sistema_id' },
   RELATORIO: { rotulo: 'Dashboard', rota: 'dashboards', campo: 'relatorio_id' },
 } as const;
-type Tipo = keyof typeof TIPOS;
-const ORDEM = Object.keys(TIPOS) as Tipo[];
+export type Tipo = keyof typeof TIPOS;
+export const ORDEM = Object.keys(TIPOS) as Tipo[];
 
-type Registro = { id: string; nome: string; area_nome: string | null; status: string; ativo: number };
+export type Registro = { id: string; nome: string; area_nome: string | null; status: string; ativo: number };
 type Origem = Registro & { tipo: Tipo };
 
 const mensagem = (e: unknown) => {

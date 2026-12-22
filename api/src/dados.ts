@@ -20,9 +20,8 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
 
 
 /** Campo do corpo → lista controlada que o valida. */
+// Criticidade e Frequência de atualização saíram do módulo Dados (as colunas seguem no banco, sem uso).
 export const CLASSIFICACAO = {
-  frequencia_atualizacao: 'frequencia',
-  criticidade: 'criticidade',
   lgpd: 'lgpd',
 } as const;
 type Classificacao = keyof typeof CLASSIFICACAO;
@@ -126,7 +125,7 @@ export function rotasDados() {
   r.get('/', async (c) => {
     const filtros: string[] = [];
     const params: unknown[] = [];
-    for (const k of ['area_id', 'criticidade', 'lgpd'] as const) {
+    for (const k of ['area_id', 'lgpd'] as const) {
       const v = c.req.query(k);
       if (v) {
         filtros.push(`d.${k} = ?`);
