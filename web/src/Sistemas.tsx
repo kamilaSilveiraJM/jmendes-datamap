@@ -7,6 +7,8 @@ import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
 import { MaisLista, type OpcaoMais } from './MaisLista';
+import { ErroRasc } from './rascunhos';
+import { type JanelaNova, JanelasNovasFonte, useRascunhosFonte } from './RascunhosFonte';
 
 /** Sistemas (#19, RF-SIS-001). Categoria, Criticidade e Ciclo de vida saíram do módulo. */
 type Sistema = {
@@ -60,6 +62,13 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
   const [form, setForm] = useState<Form | null>(null);
   const [dadosOpcoes, setDadosOpcoes] = useState<OpcaoMais[]>([]);
   const [infosOpcoes, setInfosOpcoes] = useState<OpcaoMais[]>([]);
+  const rasc = useRascunhosFonte(); // dados e informações novos, gravados só ao salvar
+  const [janela, setJanela] = useState<JanelaNova>(null);
+  const semForm = form === null;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: descarta os itens novos ao fechar o formulário
+  useEffect(() => {
+    if (semForm) rasc.limpar();
+  }, [semForm]);
   const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -173,9 +182,10 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
     if (!dados_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos um dado.' });
     if (!indicadores_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos uma informação.' });
     try {
+      const vinc = rasc.possui ? await rasc.gravar(dados_ids, indicadores_ids) : { dados_ids, indicadores_ids };
       const salvo = await apiAutenticada<{ id: string }>(id ? `/api/v1/sistemas/${id}` : '/api/v1/sistemas', { metodo: id ? 'PUT' : 'POST', corpo });
       try {
-        await gravarVinculos(salvo.id, { dados_ids, indicadores_ids }, vinculosAtuais);
+        await gravarVinculos(salvo.id, vinc, vinculosAtuais);
       } catch (erro) {
         // O sistema já foi gravado: o formulário passa a editá-lo, para não duplicar no novo envio.
         setForm({ ...form, id: salvo.id });
@@ -187,7 +197,7 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
       window.location.hash = '#/fontes?aba=sistemas';
       await carregar();
     } catch (erro) {
-      setAviso({ tipo: 'erro', texto: mensagem(erro) });
+      setAviso({ tipo: 'erro', texto: erro instanceof ErroRasc ? `${erro.message} Corrija e salve de novo.` : mensagem(erro) });
     }
   };
 
@@ -236,12 +246,25 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
             Fabricante
             <input required maxLength={150} {...campo('fabricante')} />
           </label>
-          <MaisLista titulo="Dado vinculado" vazio="Escolha um dado" opcoes={dadosOpcoes} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} />
-          <MaisLista titulo="Informação vinculada" vazio="Escolha uma informação" opcoes={infosOpcoes} valor={form.indicadores_ids} onChange={(v) => setForm({ ...form, indicadores_ids: v })} />
+          <MaisLista titulo="Dado vinculado" vazio="Escolha um dado" opcoes={rasc.opcoesDados(dadosOpcoes)} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} aoCadastrar={areasEscrita.length ? () => setJanela('dado') : undefined} />
+          <MaisLista titulo="Informação vinculada" vazio="Escolha uma informação" opcoes={rasc.opcoesInfos(infosOpcoes)} valor={form.indicadores_ids} onChange={(v) => setForm({ ...form, indicadores_ids: v })} aoCadastrar={areasEscrita.length ? () => setJanela('info') : undefined} rotuloCadastrar="Cadastrar nova informação" />
+          <JanelasNovasFonte
+            aberta={janela}
+            aoFechar={() => setJanela(null)}
+            rasc={rasc}
+            perfis={perfis}
+            areaInicial={form.area_id}
+            dadosOpcoes={dadosOpcoes}
+            dadosIds={form.dados_ids}
+            aoAdicionarDado={(id) => setForm({ ...form, dados_ids: [...form.dados_ids, id] })}
+            aoAdicionarInfo={(id) => setForm({ ...form, indicadores_ids: [...form.indicadores_ids, id] })}
+          />
           {form.id && <ResponsaveisAtivo tipo="SISTEMA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
-            <button type="button" className="neutro" onClick={() => { window.location.hash = '#/fontes?aba=sistemas'; }}>
+            <button type="button" className="neutro" onClick={() => {
+                if (rasc.confirmarDescarte()) window.location.hash = '#/fontes?aba=sistemas';
+              }}>
               Cancelar
             </button>
           </div>
