@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { criarAmbiente } from './apoio';
 
-/** Etapa 12 — Importação Excel (#28), layout Informações / Dados / Fonte de Dados: modelo, pré-validação, vínculos na linha e confirmação em duas etapas. */
+/** Etapa 12 — Importação Excel (#28), layout Informações / Dados / Sistemas / Planilhas / Dashboards: modelo, pré-validação, vínculos na linha e confirmação em duas etapas. */
 let amb: Awaited<ReturnType<typeof criarAmbiente>>;
 const conta = (sql: string) => (amb.db.sql.prepare(sql).get() as { n: number }).n;
 
@@ -17,18 +17,16 @@ const arquivo = () => ({
         frequencia: 'Mensal',
         consumidores: 'Financeiro',
         dados: 'Admissões; Salário base',
-        origem: 'Folha; Planilha: Controle',
+        origem: 'Planilha: Controle',
       },
     ],
     dados: [
       { _linha: 2, nome: 'Salário base', area: 'RH', lgpd: 'Dados Pessoais', dono_nome: 'Ana Dona', dono_cargo: 'Gerente', curador_nome: 'Caio Curador', origem: 'Folha', possui_formula: 'Sim', formula_calculo: 'Bruto - descontos' },
       { _linha: 3, nome: 'Admissões', area: 'RH', origem: 'Controle' },
     ],
-    fontes: [
-      { _linha: 2, nome: 'Folha', area: 'RH', tipo: 'Sistema', descricao: 'Folha de pagamento', dados: 'Salário base', informacoes: 'Turnover' },
-      { _linha: 3, nome: 'Controle', area: 'RH', tipo: 'Planilha', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração do ponto', dados: 'Admissões' },
-      { _linha: 4, nome: 'Painel RH', area: 'RH', tipo: 'Dashboard', origem_bruta: 'Folha', plataforma: 'Folha', audiencia: 'Diretoria', criticidade: 'Alta', workspace: 'RH' },
-    ],
+    sistemas: [{ _linha: 2, nome: 'Folha', area: 'RH', descricao: 'Folha de pagamento', fabricante: 'Fornecedor X', dados: 'Salário base', informacoes: 'Turnover' }],
+    planilhas: [{ _linha: 2, nome: 'Controle', area: 'RH', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração do ponto', dados: 'Admissões', informacoes: 'Turnover' }],
+    dashboards: [{ _linha: 2, nome: 'Painel RH', area: 'RH', localizacao: 'https://exemplo.com/painel', origem_bruta: 'Folha' }],
   },
 });
 
@@ -42,17 +40,17 @@ beforeEach(async () => {
 });
 
 describe('Importação Excel (Etapa 12)', () => {
-  it('modelo traz as 3 abas, as listas, as áreas e só as pessoas elegíveis; Consulta não importa', async () => {
+  it('modelo traz as 5 abas, as listas, as áreas e só as pessoas elegíveis; Consulta não importa', async () => {
     const r = await amb.chamar('GET', '/importacao/modelo');
     expect(r.status).toBe(200);
-    expect(r.json.abas.map((a: { id: string }) => a.id)).toEqual(['informacoes', 'dados', 'fontes']);
-    expect(r.json.abas[2].colunas.map((c: { titulo: string }) => c.titulo)).toContain('Origem dos dados brutos');
+    expect(r.json.abas.map((a: { id: string }) => a.id)).toEqual(['informacoes', 'dados', 'sistemas', 'planilhas', 'dashboards']);
+    expect(r.json.abas[3].colunas.map((c: { titulo: string }) => c.titulo)).toContain('Origem dos dados brutos');
+    expect(r.json.abas[2].colunas.map((c: { chave: string }) => c.chave)).toEqual(['nome', 'descricao', 'area', 'fabricante', 'dados', 'informacoes']);
     expect(r.json.listas.criticidade.map((i: { codigo: string }) => i.codigo)).toContain('ALTA');
     expect(r.json.listas.categoria_informacao).toHaveLength(13);
     expect(r.json.listas.area.map((i: { rotulo: string }) => i.rotulo)).toEqual(['Financeiro', 'RH']);
-    expect(r.json.listas.tipo_fonte.map((i: { rotulo: string }) => i.rotulo)).toEqual(['Sistema', 'Planilha', 'Dashboard']);
-    expect(r.json.listas.dono.map((i: { rotulo: string }) => i.rotulo)).toEqual(['Ana Dona']);
-    expect(r.json.listas.curador.map((i: { rotulo: string }) => i.rotulo)).toContain('Caio Curador');
+    // Dono e Curador do dado: qualquer pessoa ativa, sem exigir perfil (#128).
+    expect(r.json.listas.responsavel.map((i: { rotulo: string }) => i.rotulo)).toEqual(expect.arrayContaining(['Ana Dona', 'Caio Curador', 'Eva Qualquer']));
     expect((await amb.chamar('GET', '/importacao/modelo', undefined, 'consulta')).status).toBe(403);
   });
 
@@ -60,7 +58,7 @@ describe('Importação Excel (Etapa 12)', () => {
     const v = await amb.chamar('POST', '/importacao/validar', arquivo(), 'curadora');
     expect(v.status).toBe(200);
     expect(v.json.resultados.filter((r: { erro?: string }) => r.erro)).toEqual([]);
-    expect(v.json.validos).toMatchObject({ informacoes: 1, dados: 2, fontes: 3 });
+    expect(v.json.validos).toMatchObject({ informacoes: 1, dados: 2, sistemas: 1, planilhas: 1, dashboards: 1 });
     expect(conta('SELECT COUNT(*) n FROM dado')).toBe(0);
 
     const c = await amb.chamar('POST', '/importacao/confirmar', arquivo(), 'curadora');
@@ -90,53 +88,52 @@ describe('Importação Excel (Etapa 12)', () => {
     await amb.chamar('POST', '/dados', { nome: 'Admissões', area_id: 'rh' });
     const a = arquivo();
     a.abas.dados.push({ _linha: 4, nome: 'salário base', area: 'RH' } as never);
-    a.abas.fontes.push({ _linha: 5, nome: 'Ponto', area: 'Inexistente', tipo: 'Sistema' } as never);
-    a.abas.fontes.push({ _linha: 6, nome: 'Outra', area: 'RH', tipo: 'Sistema', localizacao: 'https://x.com' } as never);
-    a.abas.fontes.push({ _linha: 8, nome: 'Cubo', area: 'RH', tipo: 'Planilha', audiencia: 'x' } as never);
-    a.abas.fontes.push({ _linha: 7, nome: 'Mais', area: 'RH', tipo: 'Planilha', dados: 'Nenhum' } as never);
+    a.abas.sistemas.push({ _linha: 5, nome: 'Ponto', area: 'Inexistente' } as never);
+    a.abas.planilhas.push({ _linha: 6, nome: 'Outra', area: 'RH', localizacao: 'texto solto' } as never);
+    a.abas.planilhas.push({ _linha: 7, nome: 'Mais', area: 'RH', dados: 'Nenhum' } as never);
+    a.abas.informacoes.push({ _linha: 8, nome: 'Duas origens', area: 'RH', origem: 'Folha; Controle' } as never);
 
     const v = await amb.chamar('POST', '/importacao/validar', a, 'curadora');
     const erro = (aba: string, linha: number) => v.json.resultados.find((r: { aba: string; linha: number }) => r.aba === aba && r.linha === linha)?.erro;
     expect(erro('dados', 3)).toBe('nome_duplicado_na_area');
     expect(erro('dados', 4)).toBe('duplicado_no_arquivo');
-    expect(erro('fontes', 5)).toBe('area_invalida');
-    expect(erro('fontes', 6)).toBe('localizacao_so_planilha');
-    expect(erro('fontes', 8)).toBe('campo_nao_se_aplica');
-    expect(erro('fontes', 7)).toBe('dado_nao_encontrado');
+    expect(erro('sistemas', 5)).toBe('area_invalida');
+    expect(erro('planilhas', 6)).toBe('localizacao_invalida');
+    expect(erro('planilhas', 7)).toBe('dado_nao_encontrado');
+    expect(erro('informacoes', 8)).toBe('origem_unica');
     expect(v.json.pode_confirmar).toBe(false);
     const c = await amb.chamar('POST', '/importacao/confirmar', a, 'curadora');
     expect(c.status).toBe(409);
     expect(conta('SELECT COUNT(*) n FROM dado')).toBe(1);
   });
 
-  it('confere responsáveis (perfil na área, cargo, um só Dono), tipo da fonte, permissão por área e o tamanho do arquivo', async () => {
+  it('confere responsáveis (qualquer pessoa ativa, cargo, um só Dono), permissão por área e o tamanho do arquivo', async () => {
     const v = await amb.chamar(
       'POST',
       '/importacao/validar',
       {
         abas: {
           dados: [
-            { nome: 'A', area: 'RH', dono_nome: 'Eva Qualquer' },
+            { nome: 'A', area: 'RH', dono_nome: 'Eva Qualquer', curador_nome: 'Eva Qualquer' },
             { nome: 'B', area: 'RH', dono_nome: 'Ana Dona', dono_cargo: 'Diretora' },
             { nome: 'C', area: 'RH', dono_nome: 'Ana Dona; Caio Curador' },
             { nome: 'D', area: 'RH', curador_nome: 'Fulano' },
             { nome: 'E', area: 'Financeiro' },
             { nome: 'F', area: 'RH', lgpd: 'Inválido' },
           ],
-          fontes: [{ nome: 'G', area: 'RH', tipo: 'Cubo' }, { nome: 'H', area: 'RH' }],
+          sistemas: [{ nome: 'G', area: 'Financeiro' }],
         },
       },
       'curadora',
     );
     expect(v.json.resultados.map((r: { erro?: string }) => r.erro)).toEqual([
-      'dono_inelegivel',
+      undefined,
       'dono_cargo_divergente',
       'dono_unico',
       'curador_nao_encontrado',
       'acesso_negado',
       'lgpd_invalido',
-      'tipo_invalido',
-      'tipo_obrigatorio',
+      'acesso_negado',
     ]);
     const muitas = Array.from({ length: 501 }, (_, i) => ({ nome: `D${i}`, area: 'RH' }));
     expect((await amb.chamar('POST', '/importacao/validar', { abas: { dados: muitas } }, 'curadora')).json.erro).toBe('importacao_muito_grande');
@@ -155,7 +152,7 @@ describe('Importação Excel (Etapa 12)', () => {
             { nome: 'I1', area: 'RH', origem: 'Folha' },
             { nome: 'I2', area: 'RH', origem: 'Planilha: Folha' },
           ],
-          fontes: [{ nome: 'Nova', area: 'RH', tipo: 'Sistema', dados: 'Custo' }],
+          sistemas: [{ nome: 'Nova', area: 'RH', dados: 'Custo' }],
         },
       },
       'curadora',
