@@ -20,6 +20,12 @@ export type Pagina = {
 export const MENU: Pagina[] = [
   { rota: 'visao-geral', titulo: 'Visão geral', icone: 'inicio', descricao: 'Acompanhe o mapeamento das informações, suas fontes e responsabilidades.' },
   {
+    rota: 'mapa',
+    titulo: 'Mapa de informações',
+    icone: 'mapa',
+    descricao: 'Explore os dados, as fontes e as pessoas por trás de cada informação.',
+  },
+  {
     rota: 'informacoes',
     titulo: 'Informações',
     icone: 'documento',
@@ -30,12 +36,6 @@ export const MENU: Pagina[] = [
     titulo: 'Dados',
     icone: 'tabela',
     descricao: 'Consulte e cadastre os dados que compõem as informações e suas fontes de origem.',
-  },
-  {
-    rota: 'mapa',
-    titulo: 'Mapa de informações',
-    icone: 'mapa',
-    descricao: 'Explore os dados, as fontes e as pessoas por trás de cada informação.',
   },
   {
     rota: 'fontes',
