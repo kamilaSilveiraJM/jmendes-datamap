@@ -113,7 +113,9 @@ export function rotasResponsaveis() {
   r.get('/candidatos', async (c) => {
     const db = c.env.DB;
     const tipo = lerTipo(c.req.query('tipo_ativo'));
-    const ativo = await buscarAtivo(db, tipo, c.req.query('ativo_id') ?? '');
+    // Dado ainda sem cadastro (formulário Novo dado): a área vem na consulta, em vez do id do ativo.
+    const areaConsulta = c.req.query('area_id');
+    const ativo = areaConsulta && !c.req.query('ativo_id') ? { area_id: areaConsulta } : await buscarAtivo(db, tipo, c.req.query('ativo_id') ?? '');
     const papel = c.req.query('papel') as Papel;
     if (!PAPEIS.includes(papel)) throw invalido('papel_invalido');
     const perfil = PERFIL_DO_PAPEL[papel];

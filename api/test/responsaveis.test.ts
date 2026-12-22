@@ -127,6 +127,12 @@ describe('responsáveis: permissões', () => {
 });
 
 describe('responsáveis: candidatos, visão por pessoa e ativos sem Dono', () => {
+  it('candidatos sem ativo: a área vem na consulta (formulário Novo dado)', async () => {
+    const r = await amb.chamar('GET', '/responsaveis/candidatos?tipo_ativo=DADO&area_id=rh&papel=DONO', undefined, 'cur-rh');
+    expect(r.status).toBe(200);
+    expect(Array.isArray(r.json)).toBe(true);
+  });
+
   it('candidatos a Dono: perfil na área ou global; Técnico: qualquer pessoa ativa', async () => {
     const dono = await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=DONO`, undefined, 'cur-rh');
     expect(dono.json.map((p: { id: string }) => p.id).sort()).toEqual([pid('dono-rh'), pid('dono-global')].sort());

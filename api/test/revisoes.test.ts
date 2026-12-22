@@ -23,7 +23,7 @@ beforeEach(async () => {
   // Na informação o papel vem do perfil na área (14/12/2026): o "outro" curador é de outra área.
   await amb.darPerfil('outro-curador', 'CURADOR', 'fin');
   await amb.darPerfil('seguranca', 'SEGURANCA_PRIVACIDADE', null);
-  dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' })).json.id;
+  dado = (await amb.chamar('POST', '/dados', { nome: 'Desligamentos', area_id: 'rh', lgpd: 'PESSOAL' })).json.id;
   ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   await amb.chamar('POST', `/indicadores/${ind}/dados`, { dado_id: dado });
   // Informação não tem responsáveis próprios (14/12/2026): vale o perfil na área.
@@ -36,7 +36,7 @@ describe('revisões (sem fluxo de aprovação, 18/12/2026)', () => {
     expect((await amb.chamar('GET', `/workflow/dado/${dado}/revisoes`, undefined, 'leitor')).json).toEqual([]);
     expect((await amb.chamar('GET', `/workflow/dado/${dado}/revisoes/1`)).status).toBe(404);
     expect((await agir('dado', dado, 'nova-revisao', 'admin')).status).toBe(404);
-    expect((await amb.chamar('PUT', `/dados/${dado}`, { nome: 'Desligamentos voluntários', area_id: 'rh', criticidade: 'ALTA', lgpd: 'PESSOAL' }, 'curadora')).status).toBe(200);
+    expect((await amb.chamar('PUT', `/dados/${dado}`, { nome: 'Desligamentos voluntários', area_id: 'rh', lgpd: 'PESSOAL' }, 'curadora')).status).toBe(200);
   });
 
   it('snapshots já gravados continuam consultáveis', async () => {
@@ -52,7 +52,7 @@ describe('revisões (sem fluxo de aprovação, 18/12/2026)', () => {
 
 describe('auditoria do item (RNF Auditoria)', () => {
   it('lista inclusão, alteração, vínculos e exclusão (inativação), com mudanças campo a campo', async () => {
-    await amb.chamar('PUT', `/dados/${dado}`, { nome: 'Desligamentos', area_id: 'rh', criticidade: 'MEDIA', lgpd: 'PESSOAL' }, 'curadora');
+    await amb.chamar('PUT', `/dados/${dado}`, { nome: 'Desligamentos', area_id: 'rh', lgpd: 'NAO_PESSOAL' }, 'curadora');
     expect((await agir('dado', dado, 'inativar', 'curadora')).status).toBe(200);
 
     const r = await amb.chamar('GET', `/workflow/dado/${dado}/auditoria`, undefined, 'curadora');
@@ -61,8 +61,8 @@ describe('auditoria do item (RNF Auditoria)', () => {
     expect(acoes[0]).toBe('DADO:INCLUSAO');
     expect(acoes).toContain('INDICADOR_DADO:INCLUSAO');
     expect(acoes.at(-1)).toBe('DADO:EXCLUSAO');
-    const alteracao = r.json.find((a: { acao: string; mudancas: { campo: string }[] }) => a.acao === 'ALTERACAO' && a.mudancas.some((m) => m.campo === 'criticidade'));
-    expect(alteracao).toMatchObject({ pessoa_nome: 'curadora', mudancas: [{ campo: 'criticidade', antes: 'ALTA', depois: 'MEDIA' }] });
+    const alteracao = r.json.find((a: { acao: string; mudancas: { campo: string }[] }) => a.acao === 'ALTERACAO' && a.mudancas.some((m) => m.campo === 'lgpd'));
+    expect(alteracao).toMatchObject({ pessoa_nome: 'curadora', mudancas: [{ campo: 'lgpd', antes: 'PESSOAL', depois: 'NAO_PESSOAL' }] });
     expect(r.json[0]).toMatchObject({ objeto: 'DADO', acao: 'EXCLUSAO', mudancas: [{ campo: 'ativo', antes: 1, depois: 0 }] });
   });
 
