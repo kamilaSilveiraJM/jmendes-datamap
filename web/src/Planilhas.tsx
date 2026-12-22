@@ -5,6 +5,7 @@ import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicado
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
+import { CampoLocalizacao } from './CampoLocalizacao';
 import { MaisLista, type OpcaoMais } from './MaisLista';
 
 /** Planilhas críticas (#23). Rótulo, Criticidade, Frequência de uso, Risco e Origem — tipo saíram do módulo. */
@@ -230,10 +231,7 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          <label>
-            Localização (link ou caminho)
-            <input required maxLength={500} placeholder="https://… ou G:\RH\Controle.xlsx" {...campo('localizacao')} />
-          </label>
+          <CampoLocalizacao value={String(campo('localizacao').value)} onChange={(e) => campo('localizacao').onChange(e)} exemplo="G:\RH\Controle.xlsx" />
           <label className="largo">
             Origem dos dados brutos
             <input required maxLength={150} {...campo('origem_nome')} />

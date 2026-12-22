@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type Perfil, podeEscrever } from './Indicadores';
+import { CampoLocalizacao } from './CampoLocalizacao';
 import { MaisLista, type OpcaoMais } from './MaisLista';
 import { NovoDadoModal } from './NovoDadoModal';
 import { TIPOS, type Tipo } from './OrigemInformacao';
@@ -113,10 +114,7 @@ export function NovaFonteModal({
           </label>
         ) : (
           <>
-            <label>
-              Localização (link ou caminho)
-              <input required maxLength={500} {...campo('localizacao')} />
-            </label>
+            <CampoLocalizacao {...campo('localizacao')} exemplo="G:\RH\Controle.xlsx" />
             <label>
               Origem dos dados brutos
               <input required maxLength={300} {...campo('origem_nome')} />
