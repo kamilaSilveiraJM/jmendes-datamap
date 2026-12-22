@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { ORDEM, OrigemInformacao, OrigemResumo, type Registro, TIPOS, type Tipo } from './OrigemInformacao';
@@ -7,6 +7,7 @@ import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { NovaFonteModal } from './NovaFonteModal';
 import { NovoDadoModal } from './NovoDadoModal';
+import { type DadoRasc, ErroRasc, type FonteRasc, type Progresso, gravarRascunhos, novoProgresso, usados } from './rascunhos';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
@@ -184,7 +185,17 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [novoDado, setNovoDado] = useState(false);
-  const [novaFonte, setNovaFonte] = useState(false);
+  const [novaFonte, setNovaFonte] = useState<'informacao' | 'dado' | null>(null);
+  const [rascDados, setRascDados] = useState<DadoRasc[]>([]); // dados novos, gravados só ao salvar a informação
+  const [rascFontes, setRascFontes] = useState<FonteRasc[]>([]);
+  const [origemSugerida, setOrigemSugerida] = useState('');
+  const progresso = useRef<Progresso>(novoProgresso());
+  const limparRasc = () => {
+    setRascDados([]);
+    setRascFontes([]);
+    setOrigemSugerida('');
+    progresso.current = novoProgresso();
+  };
   const [dadosOpcoes, setDadosOpcoes] = useState<Opcao[]>([]);
   const [origemOpcoes, setOrigemOpcoes] = useState<OpcaoOrigem[]>([]);
   const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
@@ -194,6 +205,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const pag = usePaginacao(lista);
   const limpar = () => setFiltro(FILTRO_VAZIO);
   const novo = () => {
+    limparRasc();
     setVinculosAtuais(SEM_VINCULOS);
     setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' });
   };
@@ -266,6 +278,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   };
 
   const editar = async (i: Indicador) => {
+    limparRasc();
     setPendencias([]);
     atualizarPendencias(i.id);
     let v = SEM_VINCULOS;
@@ -301,9 +314,18 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     if (!dados_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos um dado.' });
     if (!origem) return setAviso({ tipo: 'erro', texto: 'Escolha a origem da informação.' });
     try {
+      let dadosFinais = dados_ids;
+      let origemFinal = origem;
+      if (rascDados.length || rascFontes.length) {
+        const u = usados(rascFontes, rascDados, dados_ids, origem);
+        await gravarRascunhos(u.fontes, u.dados, progresso.current);
+        const mapa = progresso.current.mapa;
+        dadosFinais = dados_ids.map((d) => mapa[d] ?? d);
+        origemFinal = origem.replace(/:(.+)$/, (_, i: string) => `:${mapa[i] ?? i}`);
+      }
       const salvo = await apiAutenticada<{ id: string }>(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
       try {
-        await gravarVinculos(salvo.id, { dados_ids, origem }, vinculosAtuais);
+        await gravarVinculos(salvo.id, { dados_ids: dadosFinais, origem: origemFinal }, vinculosAtuais);
       } catch (erro) {
         // A informação já foi gravada: o formulário passa a editá-la, para não duplicar no novo envio.
         setForm({ ...form, id: salvo.id });
@@ -312,11 +334,24 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         return setAviso({ tipo: 'erro', texto: `Informação salva, mas dados ou origem não: ${mensagem(erro)}` });
       }
       setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada.' });
+      limparRasc();
       setForm(null);
       await carregar();
     } catch (erro) {
-      setAviso({ tipo: 'erro', texto: mensagem(erro) });
+      setAviso({ tipo: 'erro', texto: erro instanceof ErroRasc ? `${erro.message} Corrija e salve de novo.` : mensagem(erro) });
     }
+  };
+
+  const cancelar = () => {
+    if ((rascDados.length || rascFontes.length) && !window.confirm('Descartar os itens novos não salvos?')) return;
+    limparRasc();
+    setForm(null);
+  };
+  const dadosTodos = [...dadosOpcoes, ...rascDados.map((d) => ({ id: d.id, nome: `${d.nome} (novo)` }))];
+  const origensTodas: OpcaoOrigem[] = [...origemOpcoes, ...rascFontes.map((f) => ({ id: f.id, nome: `${f.nome} (nova)`, tipo: f.tipo }))];
+  const addFonte = (f: FonteRasc, dados: DadoRasc[]) => {
+    setRascFontes((x) => [...x, f]);
+    setRascDados((x) => [...x, ...dados]);
   };
 
   const campo = (k: keyof typeof VAZIO) => ({
@@ -390,7 +425,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           />
           <MaisLista
             titulo="Dado vinculado"
-            opcoes={dadosOpcoes}
+            opcoes={dadosTodos}
             valor={form.dados_ids}
             onChange={(v) => setForm({ ...form, dados_ids: v })}
             aoCadastrar={areasEscrita.length ? () => setNovoDado(true) : undefined}
@@ -399,12 +434,16 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             <NovoDadoModal
               perfis={perfis}
               areaInicial={form.area_id}
+              fontesRasc={rascFontes.filter((f) => f.tipo !== 'RELATORIO')}
+              origemSugerida={origemSugerida}
+              aoCadastrarFonte={() => setNovaFonte('dado')}
               aoFechar={() => setNovoDado(false)}
               aoCriar={(d) => {
-                setDadosOpcoes((o) => [...o, { id: d.id, nome: d.nome }]);
+                setRascDados((x) => [...x, d]);
                 setForm({ ...form, dados_ids: [...form.dados_ids, d.id] });
                 setNovoDado(false);
-                setAviso({ tipo: 'ok', texto: `Dado "${d.nome}" cadastrado e vinculado à informação.` });
+                setOrigemSugerida('');
+                setAviso({ tipo: 'ok', texto: `Dado "${d.nome}" adicionado. Ele será gravado e vinculado ao salvar a informação.` });
               }}
             />
           )}
@@ -415,7 +454,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 <option value="">Escolha</option>
                 {ORDEM.map((t) => (
                   <optgroup key={t} label={TIPOS[t].rotulo}>
-                    {origemOpcoes
+                    {origensTodas
                       .filter((o) => o.tipo === t)
                       .map((o) => (
                         <option key={o.id} value={`${t}:${o.id}`}>
@@ -426,7 +465,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 ))}
               </select>
               {areasEscrita.length > 0 && (
-                <button type="button" className="neutro" onClick={() => setNovaFonte(true)}>
+                <button type="button" className="neutro" onClick={() => setNovaFonte('informacao')}>
                   Cadastrar nova fonte
                 </button>
               )}
@@ -436,20 +475,21 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             <NovaFonteModal
               perfis={perfis}
               areaInicial={form.area_id}
-              dadosOpcoes={dadosOpcoes}
-              aoCriarDado={(d) => setDadosOpcoes((o) => [...o, d])}
-              aoFechar={() => setNovaFonte(false)}
-              aoCriar={(f) => {
-                setOrigemOpcoes((o) => [...o, { id: f.id, nome: f.nome, tipo: f.tipo }]);
-                setForm({ ...form, origem: `${f.tipo}:${f.id}` });
-                setNovaFonte(false);
-                setAviso({ tipo: 'ok', texto: `Fonte "${f.nome}" cadastrada e escolhida como origem da informação.` });
+              dadosOpcoes={dadosTodos}
+              deDado={novaFonte === 'dado'}
+              aoFechar={() => setNovaFonte(null)}
+              aoCriar={(f, dados) => {
+                addFonte(f, dados);
+                if (novaFonte === 'dado') setOrigemSugerida(`${f.tipo}:${f.id}`);
+                else setForm({ ...form, origem: `${f.tipo}:${f.id}` });
+                setNovaFonte(null);
+                setAviso({ tipo: 'ok', texto: `Fonte "${f.nome}" adicionada. Ela será gravada ao salvar a informação.` });
               }}
             />
           )}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
-            <button type="button" className="neutro" onClick={() => setForm(null)}>
+            <button type="button" className="neutro" onClick={cancelar}>
               Cancelar
             </button>
           </div>

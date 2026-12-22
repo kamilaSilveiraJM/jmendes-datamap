@@ -1,34 +1,34 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ErroApi, apiAutenticada } from './auth';
+import { apiAutenticada } from './auth';
 import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
+import { type DadoRasc, ESTA_FONTE, type FonteRasc, novoIdRasc } from './rascunhos';
 
 type Pessoa = { id: string; nome: string; cargo: string | null };
 type Fonte = { id: string; nome: string; ativo: number };
 
-const MENSAGEM: Record<string, string> = {
-  nome_obrigatorio: 'Informe o nome.',
-  area_id_obrigatorio: 'Escolha a área.',
-  area_invalida: 'Escolha uma área ativa.',
-  nome_duplicado_na_area: 'Já existe um dado com esse nome nessa área.',
-  acesso_negado: 'Você não tem permissão para cadastrar dados dessa área.',
-  pessoa_inelegivel: 'Escolha um responsável ativo da lista.',
-};
-const mensagem = (e: unknown) =>
-  e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
+const mensagem = () => 'Não foi possível carregar as listas.';
 
 const VAZIO = { nome: '', area_id: '', descricao: '', possui_formula: '', formula_calculo: '', lgpd: '', dono_id: '', curador_id: '', origem: '' };
 
-/** Formulário de Novo dado numa janela, para cadastrar um dado sem sair do cadastro da informação. */
+/** Formulário de Novo dado numa janela. Não grava: devolve um rascunho, gravado só ao salvar a informação. */
 export function NovoDadoModal({
   perfis,
   areaInicial,
+  origemFixa,
+  fontesRasc = [],
+  origemSugerida,
+  aoCadastrarFonte,
   aoCriar,
   aoFechar,
 }: {
   perfis: Perfil[];
   areaInicial: string;
-  aoCriar: (d: { id: string; nome: string }) => void;
+  origemFixa?: string; // rótulo da fonte à qual o dado pertence (quando aberto dentro da Nova fonte)
+  fontesRasc?: FonteRasc[]; // fontes novas ainda não gravadas
+  origemSugerida?: string; // TIPO:id escolhido de fora (fonte recém-criada)
+  aoCadastrarFonte?: () => void;
+  aoCriar: (d: DadoRasc) => void;
   aoFechar: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -38,9 +38,7 @@ export function NovoDadoModal({
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [sistemas, setSistemas] = useState<Fonte[]>([]);
   const [planilhas, setPlanilhas] = useState<Fonte[]>([]);
-  const [criado, setCriado] = useState<string | null>(null); // dado já gravado, se só os responsáveis/origem falharam
   const [erro, setErro] = useState('');
-  const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     ref.current?.showModal();
@@ -60,43 +58,21 @@ export function NovoDadoModal({
         setPlanilhas(pl.filter((x) => x.ativo !== 0));
         setForm((f) => (a.some((x) => x.id === areaInicial && podeEscrever(perfis, x.id)) ? { ...f, area_id: areaInicial } : f));
       })
-      .catch((e) => setErro(mensagem(e)));
+      .catch(() => setErro(mensagem()));
   }, [perfis, areaInicial]);
+
+  useEffect(() => {
+    if (origemSugerida) setForm((f) => ({ ...f, origem: origemSugerida }));
+  }, [origemSugerida]);
 
   const campo = (k: keyof typeof VAZIO) => ({ value: form[k], onChange: (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value }) });
 
-  const salvar = async (e: FormEvent) => {
+  const salvar = (e: FormEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setErro('');
-    setSalvando(true);
-    try {
-      let id = criado;
-      if (!id) {
-        const { dono_id: _d, curador_id: _c, origem: _o, ...corpo } = form;
-        id = (await apiAutenticada<{ id: string }>('/api/v1/dados', { metodo: 'POST', corpo: { ...corpo, ativo: true } })).id;
-        setCriado(id);
-      }
-      const resp = { tipo_ativo: 'DADO', ativo_id: id };
-      try {
-        await apiAutenticada('/api/v1/responsaveis', { metodo: 'POST', corpo: { ...resp, pessoa_id: form.dono_id, papel: 'DONO', substituir: true } });
-        await apiAutenticada('/api/v1/responsaveis', { metodo: 'POST', corpo: { ...resp, pessoa_id: form.curador_id, papel: 'CURADOR' } });
-        const [t, oid] = form.origem.split(':');
-        const b = `/api/v1/dados/${encodeURIComponent(id)}`;
-        await apiAutenticada(t === 'SISTEMA' ? `${b}/sistemas` : `${b}/planilhas`, {
-          metodo: 'POST',
-          corpo: t === 'SISTEMA' ? { sistema_id: oid, papel: 'ORIGEM', fonte_oficial: false } : { planilha_id: oid },
-        });
-      } catch (x) {
-        setErro(`Dado salvo, mas responsáveis ou origem não: ${mensagem(x)} Corrija e salve de novo.`);
-        return;
-      }
-      aoCriar({ id, nome: form.nome.trim() });
-    } catch (x) {
-      setErro(mensagem(x));
-    } finally {
-      setSalvando(false);
-    }
+    const { dono_id, curador_id, origem, ...corpo } = form;
+    const nome = corpo.nome.trim();
+    aoCriar({ id: novoIdRasc('d'), nome, corpo: { ...corpo, nome }, dono_id, curador_id, origem: origemFixa ? ESTA_FONTE : origem });
   };
 
   const cargo = (id: string) => pessoas.find((p) => p.id === id)?.cargo ?? '';
@@ -104,7 +80,7 @@ export function NovoDadoModal({
     <dialog ref={ref} className="modal-dado" aria-labelledby="titulo-novo-dado" onCancel={aoFechar} onClose={aoFechar}>
       <form className="formulario" onSubmit={salvar}>
         <h2 id="titulo-novo-dado">Novo dado</h2>
-        <p className="ajuda">Todos os campos são obrigatórios. Registre só metadados: nunca o conteúdo do dado. Ao salvar, o dado é vinculado à informação.</p>
+        <p className="ajuda">Todos os campos são obrigatórios. Registre só metadados: nunca o conteúdo do dado. O dado só é gravado ao salvar a informação.</p>
         {erro && (
           <p className="aviso erro" role="alert">
             {erro}
@@ -112,15 +88,15 @@ export function NovoDadoModal({
         )}
         <label>
           Nome
-          <input required maxLength={150} disabled={Boolean(criado)} {...campo('nome')} />
+          <input required maxLength={150} {...campo('nome')} />
         </label>
         <label className="largo">
           Descrição
-          <textarea required maxLength={2000} rows={3} disabled={Boolean(criado)} {...campo('descricao')} />
+          <textarea required maxLength={2000} rows={3} {...campo('descricao')} />
         </label>
         <label>
           O dado possui alguma fórmula ou cálculo?
-          <select required disabled={Boolean(criado)} {...campo('possui_formula')}>
+          <select required {...campo('possui_formula')}>
             <option value="">Não informado</option>
             <option value="sim">Sim</option>
             <option value="nao">Não</option>
@@ -129,12 +105,12 @@ export function NovoDadoModal({
         {form.possui_formula === 'sim' && (
           <label className="largo">
             Descreva a fórmula, cálculo ou ajuste realizado
-            <textarea required maxLength={2000} rows={3} disabled={Boolean(criado)} {...campo('formula_calculo')} />
+            <textarea required maxLength={2000} rows={3} {...campo('formula_calculo')} />
           </label>
         )}
         <label>
           Área
-          <select required disabled={Boolean(criado)} {...campo('area_id')}>
+          <select required {...campo('area_id')}>
             <option value="">Escolha</option>
             {areas.map((a) => (
               <option key={a.id} value={a.id}>
@@ -145,7 +121,7 @@ export function NovoDadoModal({
         </label>
         <label>
           LGPD
-          <select required disabled={Boolean(criado)} {...campo('lgpd')}>
+          <select required {...campo('lgpd')}>
             <option value="">Não informado</option>
             {lgpd.map((o) => (
               <option key={o.codigo} value={o.codigo}>
@@ -178,29 +154,57 @@ export function NovoDadoModal({
             </label>
           </div>
         ))}
-        <label>
-          Origem do dado
-          <select required {...campo('origem')}>
-            <option value="">Escolha</option>
-            <optgroup label="Sistema">
-              {sistemas.map((x) => (
-                <option key={x.id} value={`SISTEMA:${x.id}`}>
-                  {x.nome}
-                </option>
-              ))}
-            </optgroup>
-            <optgroup label="Planilha">
-              {planilhas.map((x) => (
-                <option key={x.id} value={`PLANILHA:${x.id}`}>
-                  {x.nome}
-                </option>
-              ))}
-            </optgroup>
-          </select>
-        </label>
+        {origemFixa ? (
+          <label className="largo">
+            Origem do dado
+            <input readOnly tabIndex={-1} value={origemFixa} />
+          </label>
+        ) : (
+          <label>
+            Origem do dado
+            <div className="mais-lista">
+              <select required {...campo('origem')}>
+                <option value="">Escolha</option>
+                <optgroup label="Sistema">
+                  {sistemas.map((x) => (
+                    <option key={x.id} value={`SISTEMA:${x.id}`}>
+                      {x.nome}
+                    </option>
+                  ))}
+                  {fontesRasc
+                    .filter((x) => x.tipo === 'SISTEMA')
+                    .map((x) => (
+                      <option key={x.id} value={`SISTEMA:${x.id}`}>
+                        {x.nome} (novo)
+                      </option>
+                    ))}
+                </optgroup>
+                <optgroup label="Planilha">
+                  {planilhas.map((x) => (
+                    <option key={x.id} value={`PLANILHA:${x.id}`}>
+                      {x.nome}
+                    </option>
+                  ))}
+                  {fontesRasc
+                    .filter((x) => x.tipo === 'PLANILHA')
+                    .map((x) => (
+                      <option key={x.id} value={`PLANILHA:${x.id}`}>
+                        {x.nome} (novo)
+                      </option>
+                    ))}
+                </optgroup>
+              </select>
+              {aoCadastrarFonte && (
+                <button type="button" className="neutro" onClick={aoCadastrarFonte}>
+                  Cadastrar nova fonte
+                </button>
+              )}
+            </div>
+          </label>
+        )}
         <div className="acoes">
-          <button type="submit" disabled={salvando}>
-            Salvar dado
+          <button type="submit">
+            Adicionar dado
           </button>
           <button type="button" className="neutro" onClick={aoFechar}>
             Cancelar
