@@ -14,7 +14,7 @@ const TIPOS_FONTE: Tipo[] = ['SISTEMA', 'PLANILHA', 'RELATORIO'];
 
 /**
  * Cadastro de Sistema, Planilha ou Dashboard numa janela. Não grava: devolve um rascunho (e os dados novos criados aqui),
- * gravado só ao salvar a informação. Aberta a partir do Novo dado (deDado), só Sistema/Planilha e o dado em cadastro é vinculado depois.
+ * gravado só ao salvar a informação. Aberta a partir do Novo dado (deDado), o dado em cadastro é vinculado depois.
  */
 export function NovaFonteModal({
   perfis,
@@ -80,7 +80,7 @@ export function NovaFonteModal({
         <label>
           Tipo de fonte
           <select value={tipo} onChange={(e) => setTipo(e.target.value as Tipo)}>
-            {TIPOS_FONTE.filter((t) => !deDado || t !== 'RELATORIO').map((t) => (
+            {TIPOS_FONTE.map((t) => (
               <option key={t} value={t}>
                 {TIPOS[t].rotulo}
               </option>

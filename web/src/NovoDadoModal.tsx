@@ -38,6 +38,7 @@ export function NovoDadoModal({
   const [pessoas, setPessoas] = useState<Pessoa[]>([]);
   const [sistemas, setSistemas] = useState<Fonte[]>([]);
   const [planilhas, setPlanilhas] = useState<Fonte[]>([]);
+  const [dashboards, setDashboards] = useState<Fonte[]>([]);
   const [erro, setErro] = useState('');
 
   useEffect(() => {
@@ -49,13 +50,15 @@ export function NovoDadoModal({
       apiAutenticada<Pessoa[]>('/api/v1/responsaveis/candidatos?tipo_ativo=DADO&papel=DONO'),
       apiAutenticada<Fonte[]>('/api/v1/sistemas'),
       apiAutenticada<Fonte[]>('/api/v1/planilhas'),
+      apiAutenticada<Fonte[]>('/api/v1/dashboards'),
     ])
-      .then(([a, l, p, s, pl]) => {
+      .then(([a, l, p, s, pl, da]) => {
         setAreas(a.filter((x) => podeEscrever(perfis, x.id)));
         setLgpd(l.filter((x) => x.lista === 'lgpd'));
         setPessoas(p);
         setSistemas(s.filter((x) => x.ativo !== 0));
         setPlanilhas(pl.filter((x) => x.ativo !== 0));
+        setDashboards(da.filter((x) => x.ativo !== 0));
         setForm((f) => (a.some((x) => x.id === areaInicial && podeEscrever(perfis, x.id)) ? { ...f, area_id: areaInicial } : f));
       })
       .catch(() => setErro(mensagem()));
@@ -189,6 +192,20 @@ export function NovoDadoModal({
                     .filter((x) => x.tipo === 'PLANILHA')
                     .map((x) => (
                       <option key={x.id} value={`PLANILHA:${x.id}`}>
+                        {x.nome} (novo)
+                      </option>
+                    ))}
+                </optgroup>
+                <optgroup label="Dashboard">
+                  {dashboards.map((x) => (
+                    <option key={x.id} value={`RELATORIO:${x.id}`}>
+                      {x.nome}
+                    </option>
+                  ))}
+                  {fontesRasc
+                    .filter((x) => x.tipo === 'RELATORIO')
+                    .map((x) => (
+                      <option key={x.id} value={`RELATORIO:${x.id}`}>
                         {x.nome} (novo)
                       </option>
                     ))}
