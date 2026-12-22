@@ -13,19 +13,18 @@ const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Controle de fér
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/planilhas', corpo, oid);
 
 describe('planilhas: cadastro (#23)', () => {
-  it('guarda rótulo e origem (tipo e nome) e recusa tipo de origem fora da lista', async () => {
-    const r = await criar(novo({ rotulo: 'Controle de férias', origem_tipo: 'SISTEMA', origem_nome: 'Senior' }));
+  it('guarda a origem dos dados brutos (texto livre)', async () => {
+    const r = await criar(novo({ origem_nome: 'Extração mensal do Senior' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ rotulo: 'Controle de férias', origem_tipo: 'SISTEMA', origem_nome: 'Senior' });
-    expect((await criar(novo({ nome: 'Outra', origem_tipo: 'OUTRO' }))).status).toBe(400);
+    expect(r.json).toMatchObject({ origem_nome: 'Extração mensal do Senior' });
   });
 
   it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
     const r = await criar(
-      novo({ finalidade: 'Planejar férias', localizacao: LINK, frequencia: 'MENSAL', criticidade: 'ALTA', risco: 'Cálculo manual', freq_recertificacao: 'ANUAL' }),
+      novo({ finalidade: 'Planejar férias', localizacao: LINK, freq_recertificacao: 'ANUAL' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'PUBLICADO', localizacao: LINK, risco: 'Cálculo manual', frequencia: 'MENSAL' });
+    expect(r.json).toMatchObject({ area_nome: 'RH', status: 'PUBLICADO', localizacao: LINK, finalidade: 'Planejar férias' });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'PLANILHA'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -63,11 +62,11 @@ describe('planilhas: cadastro (#23)', () => {
     expect((await criar(novo({ nome: 'Escala', area_id: 'ti' }), 'c1')).status).toBe(403);
   });
 
-  it('pendências apontam localização e criticidade, sem bloquear edição; inativa e reativa pela rota própria', async () => {
+  it('pendências apontam a localização, sem bloquear edição; inativa e reativa pela rota própria', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'rh');
     const id = (await criar()).json.id;
-    expect((await amb.chamar('GET', `/planilhas/${id}/pendencias`)).json.pendencias).toEqual(['localizacao', 'criticidade']);
-    expect((await amb.chamar('PUT', `/planilhas/${id}`, novo({ localizacao: LINK, criticidade: 'MEDIA' }), 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', `/planilhas/${id}/pendencias`)).json.pendencias).toEqual(['localizacao']);
+    expect((await amb.chamar('PUT', `/planilhas/${id}`, novo({ localizacao: LINK }), 'curadora')).status).toBe(200);
     expect((await amb.chamar('GET', `/planilhas/${id}/pendencias`)).json.pendencias).toEqual([]);
     expect((await amb.chamar('POST', `/workflow/planilha/${id}/aprovar`, undefined, 'curadora')).status).toBe(404);
     expect((await amb.chamar('POST', `/workflow/planilha/${id}/inativar`, undefined, 'leitor')).status).toBe(403);
