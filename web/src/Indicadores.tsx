@@ -5,6 +5,7 @@ import { ORDEM, OrigemInformacao, OrigemResumo, type Registro, TIPOS, type Tipo 
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
+import { NovaFonteModal } from './NovaFonteModal';
 import { NovoDadoModal } from './NovoDadoModal';
 
 export type Perfil = { perfil: string; area_id: string | null };
@@ -183,6 +184,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
   const [novoDado, setNovoDado] = useState(false);
+  const [novaFonte, setNovaFonte] = useState(false);
   const [dadosOpcoes, setDadosOpcoes] = useState<Opcao[]>([]);
   const [origemOpcoes, setOrigemOpcoes] = useState<OpcaoOrigem[]>([]);
   const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
@@ -408,21 +410,42 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
           )}
           <label>
             Origem da informação
-            <select required {...campo('origem')}>
-              <option value="">Escolha</option>
-              {ORDEM.map((t) => (
-                <optgroup key={t} label={TIPOS[t].rotulo}>
-                  {origemOpcoes
-                    .filter((o) => o.tipo === t)
-                    .map((o) => (
-                      <option key={o.id} value={`${t}:${o.id}`}>
-                        {o.nome}
-                      </option>
-                    ))}
-                </optgroup>
-              ))}
-            </select>
+            <div className="mais-lista">
+              <select required {...campo('origem')}>
+                <option value="">Escolha</option>
+                {ORDEM.map((t) => (
+                  <optgroup key={t} label={TIPOS[t].rotulo}>
+                    {origemOpcoes
+                      .filter((o) => o.tipo === t)
+                      .map((o) => (
+                        <option key={o.id} value={`${t}:${o.id}`}>
+                          {o.nome}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+              {areasEscrita.length > 0 && (
+                <button type="button" className="neutro" onClick={() => setNovaFonte(true)}>
+                  Cadastrar nova fonte
+                </button>
+              )}
+            </div>
           </label>
+          {novaFonte && (
+            <NovaFonteModal
+              perfis={perfis}
+              areaInicial={form.area_id}
+              dadosOpcoes={dadosOpcoes}
+              aoFechar={() => setNovaFonte(false)}
+              aoCriar={(f) => {
+                setOrigemOpcoes((o) => [...o, { id: f.id, nome: f.nome, tipo: f.tipo }]);
+                setForm({ ...form, origem: `${f.tipo}:${f.id}` });
+                setNovaFonte(false);
+                setAviso({ tipo: 'ok', texto: `Fonte "${f.nome}" cadastrada e escolhida como origem da informação.` });
+              }}
+            />
+          )}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>
