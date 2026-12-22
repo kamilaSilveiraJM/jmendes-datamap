@@ -223,9 +223,10 @@ export function ConfigAuditoria() {
   );
 }
 
-/** Cadastros auxiliares: Áreas (consulta), Equipes e, para o Admin, cadastro de áreas e listas controladas. */
+/** Cadastros auxiliares (só Admin): Responsáveis, cadastro de áreas e gerências e listas controladas. */
 export function CadastrosAuxiliares({ admin, secoes, secao }: { admin: boolean; secoes: [string, string, ReactNode][]; secao: string }) {
-  const visiveis = admin ? secoes : secoes.filter(([id]) => id === 'areas' || id === 'equipes');
+  if (!admin) return <p className="aviso info">Os cadastros auxiliares são mantidos pelo Admin.</p>;
+  const visiveis = secoes;
   const atual = visiveis.find(([id]) => id === secao) ?? visiveis[0];
   return (
     <>

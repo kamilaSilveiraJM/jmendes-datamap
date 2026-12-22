@@ -47,11 +47,17 @@ describe('responsáveis: atribuição (#25)', () => {
   });
 
   it.each([
-    ['Dono sem perfil de Dono', 'tecnico', 'DONO'],
-    ['Dono de outra área', 'dono-fin', 'DONO'],
-    ['Curador sem perfil de Curador', 'dono-rh', 'CURADOR'],
-  ])('recusa %s', async (_, oid, papel) => {
-    const r = await atribuir(vinculo(oid, papel));
+    ['sem perfil de Dono', 'tecnico', 'DONO'],
+    ['de outra área', 'dono-fin', 'DONO'],
+    ['sem perfil de Curador', 'dono-rh', 'CURADOR'],
+  ])('no dado, aceita Dono ou Curador %s (qualquer pessoa ativa)', async (_, oid, papel) => {
+    expect((await atribuir(vinculo(oid, papel))).status).toBe(201);
+  });
+
+  it('nos demais ativos, Dono e Curador continuam exigindo o perfil na área', async () => {
+    amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('ti', 'TI')");
+    const sistema = (await amb.chamar('POST', '/sistemas', { nome: 'ERP', area_id: 'rh' })).json.id;
+    const r = await atribuir({ tipo_ativo: 'SISTEMA', ativo_id: sistema, pessoa_id: pid('tecnico'), papel: 'DONO' });
     expect(r.status).toBe(400);
     expect(r.json.erro).toBe('pessoa_inelegivel');
   });
@@ -127,15 +133,15 @@ describe('responsáveis: permissões', () => {
 });
 
 describe('responsáveis: candidatos, visão por pessoa e ativos sem Dono', () => {
-  it('candidatos sem ativo: a área vem na consulta (formulário Novo dado)', async () => {
-    const r = await amb.chamar('GET', '/responsaveis/candidatos?tipo_ativo=DADO&area_id=rh&papel=DONO', undefined, 'cur-rh');
+  it('candidatos do dado sem cadastro (formulário Novo dado): todas as pessoas ativas', async () => {
+    const r = await amb.chamar('GET', '/responsaveis/candidatos?tipo_ativo=DADO&papel=DONO', undefined, 'cur-rh');
     expect(r.status).toBe(200);
-    expect(Array.isArray(r.json)).toBe(true);
+    expect(r.json.length).toBeGreaterThanOrEqual(6);
   });
 
-  it('candidatos a Dono: perfil na área ou global; Técnico: qualquer pessoa ativa', async () => {
+  it('candidatos a Dono do dado: qualquer pessoa ativa, sem e-mail', async () => {
     const dono = await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=DONO`, undefined, 'cur-rh');
-    expect(dono.json.map((p: { id: string }) => p.id).sort()).toEqual([pid('dono-rh'), pid('dono-global')].sort());
+    expect(dono.json.map((p: { id: string }) => p.id)).toEqual(expect.arrayContaining([pid('dono-rh'), pid('dono-global'), pid('dono-fin'), pid('tecnico')]));
     expect(dono.json[0]).not.toHaveProperty('email');
     const tec = await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=TECNICO`);
     expect(tec.json.length).toBeGreaterThanOrEqual(6);

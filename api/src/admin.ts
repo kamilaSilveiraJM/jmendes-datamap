@@ -176,6 +176,23 @@ export function rotasAdmin() {
     return c.json({ ...pessoa, acessou: false, perfis: [{ perfil: 'CONSULTA', area_id: null }] }, 201);
   });
 
+  // Lista de Responsáveis (Cadastros auxiliares): quem pode ser Dono ou Curador do dado, sem e-mail nem perfil de acesso.
+  r.post('/responsaveis', async (c) => {
+    const db = c.env.DB;
+    const b = await corpo(c.req.raw);
+    const nome = texto(b.nome, 'nome', { obrigatorio: true, max: 120 }) as string;
+    const cargo = texto(b.cargo, 'cargo', { obrigatorio: true, max: 120 }) as string;
+    const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
+    await validarArea(db, areaId);
+    const id = crypto.randomUUID();
+    const pessoa = { id, nome, cargo, area_id: areaId, ativo: 1 };
+    await db.batch([
+      db.prepare('INSERT INTO pessoa (id, nome, cargo, area_id) VALUES (?, ?, ?, ?)').bind(id, nome, cargo, areaId),
+      auditar(db, c.get('usuario').id, 'INCLUSAO', 'PESSOA', id, null, { ...pessoa, origem: 'responsavel' }),
+    ]);
+    return c.json({ ...pessoa, email: null, acessou: false, perfis: [] }, 201);
+  });
+
   // E-mail e oid vêm do Entra ID e não são editáveis aqui.
   r.put('/pessoas/:id', async (c) => {
     const db = c.env.DB;
