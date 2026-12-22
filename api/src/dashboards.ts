@@ -2,8 +2,9 @@ import { lerParametros } from './config';
 import { Hono } from 'hono';
 import { temPerfil } from './auth';
 import { PERFIS_ESCRITA } from './indicadores';
+import { lerLocalizacao } from './planilhas';
 import type { AppEnv, Usuario } from './tipos';
-import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
+import { auditar, chaveNome, conflito, corpo, invalido, naoEncontrado, negado, texto, tratarErro } from './validacao';
 import { rotasVinculos } from './vinculos';
 
 /**
@@ -19,14 +20,14 @@ import { rotasVinculos } from './vinculos';
  */
 
 
-export const CLASSIFICACAO = { frequencia: 'frequencia', criticidade: 'criticidade' } as const;
-const COLUNAS = ['nome', 'area_id', 'finalidade', 'audiencia', 'sistema_id', 'workspace', 'visoes', 'item_tipo', 'item_nome', 'origem_tipo', 'origem_nome', ...Object.keys(CLASSIFICACAO)] as const;
+// Plataforma, Criticidade, Frequência de uso, Workspace, Tipo e Nome do item, Origem — tipo, Visões e Audiência saíram do módulo
+// (as colunas seguem no banco, sem uso). origem_nome guarda o texto "Origem dos dados brutos".
+const COLUNAS = ['nome', 'area_id', 'finalidade', 'localizacao', 'origem_nome'] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
-const SELECT = `SELECT p.id, p.nome, p.finalidade, p.audiencia, p.sistema_id, p.workspace, p.visoes, p.item_tipo, p.item_nome, p.origem_tipo, p.origem_nome, s.nome AS sistema_nome, p.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
-  .map((k) => `p.${k}`)
-  .join(', ')}, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM relatorio p LEFT JOIN area a ON a.id = p.area_id LEFT JOIN sistema s ON s.id = p.sistema_id`;
+const SELECT =
+  "SELECT p.id, p.nome, p.finalidade, p.localizacao, p.origem_nome, p.area_id, a.nome AS area_nome, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM relatorio p LEFT JOIN area a ON a.id = p.area_id";
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
 const buscar = (db: D1Database, id: string) => db.prepare(`${SELECT} WHERE p.id = ?`).bind(id).first();
@@ -35,25 +36,13 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   const areaId = texto(b.area_id, 'area_id', { obrigatorio: true, max: 64 }) as string;
   const area = await db.prepare('SELECT ativo FROM area WHERE id = ?').bind(areaId).first<{ ativo: number }>();
   if (!area?.ativo) throw invalido('area_invalida');
-  const sistemaId = texto(b.sistema_id, 'sistema_id', { max: 64 });
-  if (sistemaId && !(await db.prepare('SELECT ativo FROM sistema WHERE id = ?').bind(sistemaId).first<{ ativo: number }>())?.ativo)
-    throw invalido('sistema_invalido');
-  const origemTipo = texto(b.origem_tipo, 'origem_tipo', { max: 20 });
-  if (origemTipo && !['SISTEMA', 'PLANILHA', 'RELATORIO'].includes(origemTipo)) throw invalido('origem_tipo_invalido');
   const campos: Record<string, string | null> = {
-    workspace: texto(b.workspace, 'workspace', { max: 150 }),
-    visoes: texto(b.visoes, 'visoes', { max: 1000 }),
-    item_tipo: texto(b.item_tipo, 'item_tipo', { max: 100 }),
-    item_nome: texto(b.item_nome, 'item_nome', { max: 150 }),
-    origem_tipo: origemTipo,
     origem_nome: texto(b.origem_nome, 'origem_nome', { max: 150 }),
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
     area_id: areaId,
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),
-    audiencia: texto(b.audiencia, 'audiencia', { max: 500 }),
-    sistema_id: sistemaId,
+    localizacao: lerLocalizacao(b.localizacao),
   };
-  for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
   return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
 }
 
@@ -62,13 +51,12 @@ async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar =
   if (results.some((p) => chaveNome(p.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
 }
 
-/** O que falta para submeter o dashboard: plataforma e criticidade. Usado pelo workflow (#26). */
+/** O que falta para submeter o dashboard: localização. Usado pelo workflow (#26). */
 export async function pendenciasDashboard(db: D1Database, id: string): Promise<string[]> {
-  const p = await db.prepare('SELECT sistema_id, criticidade FROM relatorio WHERE id = ?').bind(id).first<{ sistema_id: string | null; criticidade: string | null }>();
+  const p = await db.prepare('SELECT localizacao FROM relatorio WHERE id = ?').bind(id).first<{ localizacao: string | null }>();
   if (!p) throw naoEncontrado();
   const faltam: string[] = [];
-  if (!p.sistema_id) faltam.push('plataforma');
-  if (!p.criticidade) faltam.push('criticidade');
+  if (!p.localizacao) faltam.push('localizacao');
   if ((await lerParametros(db)).exigir_tecnico && !(await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = 'RELATORIO' AND ativo_id = ? AND papel = 'TECNICO'").bind(id).first())) faltam.push('tecnico');
   return faltam;
 }
@@ -97,7 +85,7 @@ export function rotasDashboards() {
   r.get('/', async (c) => {
     const filtros: string[] = [];
     const params: unknown[] = [];
-    for (const k of ['area_id', 'criticidade', 'frequencia', 'sistema_id'] as const) {
+    for (const k of ['area_id'] as const) {
       const v = c.req.query(k);
       if (v) {
         filtros.push(`p.${k} = ?`);
