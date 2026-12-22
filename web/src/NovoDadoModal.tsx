@@ -44,6 +44,7 @@ export function NovoDadoModal({
 
   useEffect(() => {
     ref.current?.showModal();
+    if (ref.current) ref.current.scrollTop = 0; // o foco inicial não pode esconder o título
     Promise.all([
       apiAutenticada<Area[]>('/api/v1/areas'),
       apiAutenticada<ItemLista[]>('/api/v1/listas'),
