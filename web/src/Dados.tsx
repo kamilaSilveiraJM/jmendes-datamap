@@ -300,6 +300,24 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             Nome
             <input required maxLength={150} {...campo('nome')} />
           </label>
+          <label className="largo">
+            Descrição
+            <textarea required maxLength={2000} rows={3} {...campo('descricao')} />
+          </label>
+          <label>
+            O dado possui alguma fórmula ou cálculo?
+            <select required {...campo('possui_formula')}>
+              <option value="">Não informado</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </label>
+          {form.possui_formula === 'sim' && (
+            <label className="largo">
+              Descreva a fórmula, cálculo ou ajuste realizado
+              <textarea required maxLength={2000} rows={3} {...campo('formula_calculo')} />
+            </label>
+          )}
           <label>
             Área
             <select required {...campo('area_id')}>
@@ -324,24 +342,6 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               </select>
             </label>
           ))}
-          <label className="largo">
-            Descrição
-            <textarea required maxLength={2000} rows={3} {...campo('descricao')} />
-          </label>
-          <label>
-            O dado possui alguma fórmula ou cálculo?
-            <select required {...campo('possui_formula')}>
-              <option value="">Não informado</option>
-              <option value="sim">Sim</option>
-              <option value="nao">Não</option>
-            </select>
-          </label>
-          {form.possui_formula === 'sim' && (
-            <label className="largo">
-              Descreva a fórmula, cálculo ou ajuste realizado
-              <textarea required maxLength={2000} rows={3} {...campo('formula_calculo')} />
-            </label>
-          )}
           {(
             [
               ['dono_id', 'Dono do dado', donos],
