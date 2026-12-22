@@ -94,6 +94,9 @@ Depois abrir `https://datamap.jmendes.com.br` no navegador: sem alerta de certif
 - **Atualizar versão**: `git pull`, `npm ci`, `npm run db:migrate:local`, `npm run build -w web`, depois
   `Stop-ScheduledTask DataMap-API; Start-ScheduledTask DataMap-API` (como Administrador).
 - **Backup**: copiar diariamente `api\.wrangler\state` (banco D1 local) para local autorizado pela TI.
+  Tarefa pronta: `.\deploy\interno\instalar-backup.ps1` (como Administrador) registra `DataMap-Backup`, que copia o banco todo dia às 02:00
+  (cópia consistente, `VACUUM INTO`) para `C:\DataMap\backup\diario` e guarda 14 dias; log em `C:\DataMap\logs\backup.log`.
+  Opções: `-Destino`, `-Dias`, `-Horario`. O destino padrão é o mesmo disco: para proteger de falha da máquina, apontar `-Destino` para o local autorizado pela TI.
 - **Renovação do certificado** (vence em 04/06/2027): rodar o `converter-pfx.ps1` com o novo `.pfx` e reiniciar `DataMap-Caddy`.
 - **Desligar**: `Disable-ScheduledTask DataMap-API, DataMap-Caddy` e parar as tarefas.
 
