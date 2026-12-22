@@ -9,15 +9,8 @@ import { FluxoAtivo } from './Workflow';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 
 /** Campo → lista controlada (mesma tabela de api/src/dados.ts). */
-const CLASSIFICACAO = [
-  ['criticidade', 'criticidade', 'Criticidade'],
-  ['lgpd', 'lgpd', 'LGPD'],
-  ['frequencia_atualizacao', 'frequencia', 'Frequência de atualização'],
-] as const;
+const CLASSIFICACAO = [['lgpd', 'lgpd', 'LGPD']] as const;
 type Campo = (typeof CLASSIFICACAO)[number][0];
-
-/** Campos que não aparecem no cadastro/edição; o valor já gravado é preservado ao salvar. */
-const OCULTOS_NO_FORM: readonly Campo[] = ['criticidade', 'frequencia_atualizacao'];
 
 type Dado = {
   id: string;
@@ -46,6 +39,9 @@ const MENSAGEM: Record<string, string> = {
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe um dado com esse nome nessa área.',
   acesso_negado: 'Você não tem permissão para alterar dados dessa área.',
+  pessoa_inelegivel: 'Essa pessoa não tem o perfil exigido para o papel nessa área.',
+  dado_em_fluxo: 'Dado em aprovação ou publicado: abra nova revisão para mudar responsáveis ou origem.',
+  vinculo_ja_existe: 'Essa origem já está registrada.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
@@ -64,16 +60,24 @@ const VAZIO = {
   descricao: '',
   possui_formula: '' as '' | 'sim' | 'nao',
   formula_calculo: '',
+  dono_id: '',
+  curador_id: '',
+  origem: '', // Origem do dado (uma só), no formato SISTEMA:id ou PLANILHA:id
   ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
   ativo: true,
 };
 type Form = typeof VAZIO & { id?: string };
+type Pessoa = { id: string; nome: string; cargo: string | null };
+type Fonte = { id: string; nome: string; ativo: number };
+/** Responsáveis e origem já gravados, para saber o que trocar ao salvar. */
+type Vinculos = { dono_id: string; curador_id: string; origem: string };
+const SEM_VINCULOS: Vinculos = { dono_id: '', curador_id: '', origem: '' };
 
 export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Dado[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', criticidade: '', lgpd: '' });
+  const [filtro, setFiltro] = useState({ q: '', area_id: '', lgpd: '' });
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const detalheId = useParametroRota('id'); // #/dados?id=… abre a tela de detalhes do dado
   const secaoPedida = useParametroRota('secao');
@@ -82,6 +86,11 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [detalheErro, setDetalheErro] = useState(false);
   const sistemaFiltro = useParametroRota('sistema_id'); // vindo da tela de Sistemas (RF-SIS-002)
   const [form, setForm] = useState<Form | null>(null);
+  const [donos, setDonos] = useState<Pessoa[]>([]);
+  const [curadores, setCuradores] = useState<Pessoa[]>([]);
+  const [sistemas, setSistemas] = useState<Fonte[]>([]);
+  const [planilhas, setPlanilhas] = useState<Fonte[]>([]);
+  const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
@@ -95,7 +104,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const carregar = useCallback(async () => {
     const q = new URLSearchParams();
     if (filtro.q.trim()) q.set('q', filtro.q.trim());
-    for (const k of ['area_id', 'criticidade', 'lgpd'] as const) if (filtro[k]) q.set(k, filtro[k]);
+    for (const k of ['area_id', 'lgpd'] as const) if (filtro[k]) q.set(k, filtro[k]);
     if (indicadorFiltro) q.set('indicador_id', indicadorFiltro);
     if (sistemaFiltro) q.set('sistema_id', sistemaFiltro);
     try {
@@ -115,10 +124,17 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   }, [detalheId]);
 
   useEffect(() => {
-    Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
-      .then(([a, l]) => {
+    Promise.all([
+      apiAutenticada<Area[]>('/api/v1/areas'),
+      apiAutenticada<ItemLista[]>('/api/v1/listas'),
+      apiAutenticada<Fonte[]>('/api/v1/sistemas'),
+      apiAutenticada<Fonte[]>('/api/v1/planilhas'),
+    ])
+      .then(([a, l, s, p]) => {
         setAreas(a);
         setItens(l);
+        setSistemas(s.filter((x) => x.ativo !== 0));
+        setPlanilhas(p.filter((x) => x.ativo !== 0));
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
@@ -127,7 +143,69 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     return () => clearTimeout(t);
   }, [carregar]);
 
+  // Dono e Curador: só quem tem o perfil na área escolhida (mesma regra da API).
+  const areaForm = form?.area_id ?? '';
+  useEffect(() => {
+    if (!areaForm) {
+      setDonos([]);
+      setCuradores([]);
+      return;
+    }
+    const q = (papel: string) => apiAutenticada<Pessoa[]>(`/api/v1/responsaveis/candidatos?tipo_ativo=DADO&area_id=${encodeURIComponent(areaForm)}&papel=${papel}`);
+    Promise.all([q('DONO'), q('CURADOR')])
+      .then(([d, c]) => {
+        setDonos(d);
+        setCuradores(c);
+        setForm((f) => f && { ...f, dono_id: d.some((x) => x.id === f.dono_id) ? f.dono_id : '', curador_id: c.some((x) => x.id === f.curador_id) ? f.curador_id : '' });
+      })
+      .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
+  }, [areaForm]);
+
+  const lerVinculos = async (id: string): Promise<Vinculos> => {
+    const b = `/api/v1/dados/${encodeURIComponent(id)}`;
+    const [resp, sis, pla] = await Promise.all([
+      apiAutenticada<{ pessoa_id: string | null; papel: string }[]>(`/api/v1/responsaveis?tipo_ativo=DADO&ativo_id=${encodeURIComponent(id)}`),
+      apiAutenticada<{ sistema_id: string; papel: string }[]>(`${b}/sistemas`),
+      apiAutenticada<{ id: string }[]>(`${b}/planilhas`),
+    ]);
+    const sistema = sis.find((x) => x.papel === 'ORIGEM');
+    return {
+      dono_id: resp.find((r) => r.papel === 'DONO' && r.pessoa_id)?.pessoa_id ?? '',
+      curador_id: resp.find((r) => r.papel === 'CURADOR' && r.pessoa_id)?.pessoa_id ?? '',
+      origem: sistema ? `SISTEMA:${sistema.sistema_id}` : pla[0] ? `PLANILHA:${pla[0].id}` : '',
+    };
+  };
+
+  /** Deixa Dono, Curador e origem gravados como no formulário, trocando só o que mudou. */
+  const gravarVinculos = async (id: string, novos: Vinculos, antes: Vinculos) => {
+    const b = `/api/v1/dados/${encodeURIComponent(id)}`;
+    const resp = { tipo_ativo: 'DADO', ativo_id: id };
+    if (novos.dono_id !== antes.dono_id) await apiAutenticada('/api/v1/responsaveis', { metodo: 'POST', corpo: { ...resp, pessoa_id: novos.dono_id, papel: 'DONO', substituir: true } });
+    if (novos.curador_id !== antes.curador_id) {
+      if (antes.curador_id) await apiAutenticada('/api/v1/responsaveis', { metodo: 'DELETE', corpo: { ...resp, pessoa_id: antes.curador_id, papel: 'CURADOR' } });
+      await apiAutenticada('/api/v1/responsaveis', { metodo: 'POST', corpo: { ...resp, pessoa_id: novos.curador_id, papel: 'CURADOR' } });
+    }
+    if (novos.origem === antes.origem) return;
+    if (antes.origem) {
+      const [t, oid] = antes.origem.split(':');
+      await apiAutenticada(t === 'SISTEMA' ? `${b}/sistemas/${encodeURIComponent(oid)}/ORIGEM` : `${b}/planilhas/${encodeURIComponent(oid)}`, { metodo: 'DELETE' });
+    }
+    const [t, oid] = novos.origem.split(':');
+    await apiAutenticada(
+      t === 'SISTEMA' ? `${b}/sistemas` : `${b}/planilhas`,
+      { metodo: 'POST', corpo: t === 'SISTEMA' ? { sistema_id: oid, papel: 'ORIGEM', fonte_oficial: false } : { planilha_id: oid } },
+    );
+  };
+
   const editar = async (d: Dado) => {
+    let v = SEM_VINCULOS;
+    try {
+      v = await lerVinculos(d.id);
+    } catch (e) {
+      setAviso({ tipo: 'erro', texto: mensagem(e) });
+      return;
+    }
+    setVinculosAtuais(v);
     setForm({
       id: d.id,
       nome: d.nome,
@@ -135,6 +213,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       descricao: d.descricao ?? '',
       possui_formula: d.possui_formula === null ? '' : d.possui_formula ? 'sim' : 'nao',
       formula_calculo: d.formula_calculo ?? '',
+      dono_id: v.dono_id,
+      curador_id: v.curador_id,
+      origem: v.origem,
       ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, d[k] ?? ''])) as Record<Campo, string>),
       ativo: Boolean(d.ativo),
     });
@@ -153,9 +234,18 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!form) return;
-    const { id, ...corpo } = form;
+    const { id, dono_id, curador_id, origem, ...corpo } = form;
     try {
-      await apiAutenticada(id ? `/api/v1/dados/${id}` : '/api/v1/dados', { metodo: id ? 'PUT' : 'POST', corpo });
+      const salvo = await apiAutenticada<{ id: string }>(id ? `/api/v1/dados/${id}` : '/api/v1/dados', { metodo: id ? 'PUT' : 'POST', corpo });
+      try {
+        await gravarVinculos(salvo.id, { dono_id, curador_id, origem }, vinculosAtuais);
+      } catch (erro) {
+        // O dado já foi gravado: o formulário passa a editá-lo, para não duplicar no novo envio.
+        setForm({ ...form, id: salvo.id });
+        setVinculosAtuais(await lerVinculos(salvo.id).catch(() => vinculosAtuais));
+        await carregar();
+        return setAviso({ tipo: 'erro', texto: `Dado salvo, mas responsáveis ou origem não: ${mensagem(erro)}` });
+      }
       setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Dado cadastrado.' });
       setForm(null);
       await carregar();
@@ -168,7 +258,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     value: form ? form[k] : '',
     onChange: (e: { target: { value: string } }) => form && setForm({ ...form, [k]: e.target.value }),
   });
-  const filtroLista = (k: 'criticidade' | 'lgpd', titulo: string) => (
+  const filtroLista = (k: 'lgpd', titulo: string) => (
     <label>
       {titulo}
       <select value={filtro[k]} onChange={(e) => setFiltro({ ...filtro, [k]: e.target.value })}>
@@ -205,14 +295,29 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar dado' : 'Novo dado'}</h2>
-          <p className="ajuda">
-            Só a área e o nome são obrigatórios. Registre só metadados: nunca o
-            conteúdo do dado.
-          </p>
+          <p className="ajuda">Todos os campos são obrigatórios. Registre só metadados: nunca o conteúdo do dado.</p>
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
           </label>
+          <label className="largo">
+            Descrição
+            <textarea required maxLength={2000} rows={3} {...campo('descricao')} />
+          </label>
+          <label>
+            O dado possui alguma fórmula ou cálculo?
+            <select required {...campo('possui_formula')}>
+              <option value="">Não informado</option>
+              <option value="sim">Sim</option>
+              <option value="nao">Não</option>
+            </select>
+          </label>
+          {form.possui_formula === 'sim' && (
+            <label className="largo">
+              Descreva a fórmula, cálculo ou ajuste realizado
+              <textarea required maxLength={2000} rows={3} {...campo('formula_calculo')} />
+            </label>
+          )}
           <label>
             Área
             <select required {...campo('area_id')}>
@@ -224,10 +329,10 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {CLASSIFICACAO.filter(([k]) => !OCULTOS_NO_FORM.includes(k)).map(([k, l, titulo]) => (
+          {CLASSIFICACAO.map(([k, l, titulo]) => (
             <label key={k}>
               {titulo}
-              <select {...campo(k)}>
+              <select required {...campo(k)}>
                 <option value="">Não informado</option>
                 {opcoes(l).map((o) => (
                   <option key={o.codigo} value={o.codigo}>
@@ -237,24 +342,50 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               </select>
             </label>
           ))}
-          <label className="largo">
-            Descrição
-            <textarea maxLength={2000} rows={3} {...campo('descricao')} />
-          </label>
+          {(
+            [
+              ['dono_id', 'Dono do dado', donos],
+              ['curador_id', 'Curador do dado', curadores],
+            ] as const
+          ).map(([k, titulo, pessoas]) => (
+            <div key={k} className="par-responsavel largo">
+              <label>
+                {titulo}
+                <select required disabled={!form.area_id} {...campo(k)}>
+                  <option value="">{form.area_id ? 'Escolha' : 'Escolha a área primeiro'}</option>
+                  {pessoas.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Cargo
+                <input readOnly tabIndex={-1} value={pessoas.find((p) => p.id === form[k])?.cargo ?? ''} placeholder="Preenchido ao escolher a pessoa" />
+              </label>
+            </div>
+          ))}
           <label>
-            O dado possui alguma fórmula ou cálculo?
-            <select {...campo('possui_formula')}>
-              <option value="">Não informado</option>
-              <option value="sim">Sim</option>
-              <option value="nao">Não</option>
+            Origem do dado
+            <select required {...campo('origem')}>
+              <option value="">Escolha</option>
+              <optgroup label="Sistema">
+                {sistemas.map((x) => (
+                  <option key={x.id} value={`SISTEMA:${x.id}`}>
+                    {x.nome}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Planilha">
+                {planilhas.map((x) => (
+                  <option key={x.id} value={`PLANILHA:${x.id}`}>
+                    {x.nome}
+                  </option>
+                ))}
+              </optgroup>
             </select>
           </label>
-          {form.possui_formula === 'sim' && (
-            <label className="largo">
-              Fórmula, cálculo ou ajuste realizado
-              <textarea maxLength={2000} rows={3} {...campo('formula_calculo')} />
-            </label>
-          )}
           {form.id && <ResponsaveisAtivo tipo="DADO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
@@ -280,11 +411,14 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {filtroLista('criticidade', 'Criticidade')}
           {filtroLista('lgpd', 'LGPD')}
           {areasEscrita.length > 0 && (
             <div className="acoes alinhar-fim">
-              <button type="button" onClick={() => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' })}>
+              <button type="button" onClick={() => {
+                  setVinculosAtuais(SEM_VINCULOS);
+                  setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' });
+                }}
+              >
                 Novo dado
               </button>
             </div>

@@ -14,9 +14,7 @@ const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.cha
 
 describe('dados: cadastro (RF-DAD-001)', () => {
   it('cria como PUBLICADO (Ativo) com classificação e auditoria', async () => {
-    const r = await criar(
-      novo({ criticidade: 'ALTA', lgpd: 'PESSOAL', frequencia_atualizacao: 'DIARIA' }),
-    );
+    const r = await criar(novo({ lgpd: 'PESSOAL' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);
     expect(r.json).toMatchObject({ area_nome: 'RH', status: 'PUBLICADO', lgpd: 'PESSOAL', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'DADO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
@@ -79,14 +77,13 @@ describe('dados: edição, consulta e pendências', () => {
     expect((await amb.chamar('PUT', `/dados/${json.id}`, novo())).status).toBe(200);
   });
 
-  it('busca por texto e filtra por área, criticidade e LGPD', async () => {
-    await criar(novo({ descricao: 'Data de entrada', criticidade: 'ALTA', lgpd: 'PESSOAL' }));
+  it('busca por texto e filtra por área e LGPD', async () => {
+    await criar(novo({ descricao: 'Data de entrada', lgpd: 'PESSOAL' }));
     await criar(novo({ nome: 'Saldo 10%', area_id: 'fin', lgpd: 'NAO_PESSOAL' }));
     const nomes = async (q: string) => (await amb.chamar('GET', `/dados?${q}`)).json.map((d: { nome: string }) => d.nome);
     expect(await nomes('q=entrada')).toEqual(['Data de admissão']);
     expect(await nomes('q=10%25')).toEqual(['Saldo 10%']);
     expect(await nomes('area_id=fin')).toEqual(['Saldo 10%']);
-    expect(await nomes('criticidade=ALTA')).toEqual(['Data de admissão']);
     expect(await nomes('lgpd=PESSOAL')).toEqual(['Data de admissão']);
   });
 
@@ -101,7 +98,7 @@ describe('dados: edição, consulta e pendências', () => {
     const { json } = await criar();
     const pend = async () => (await amb.chamar('GET', `/dados/${json.id}/pendencias`, undefined, 'leitor')).json.pendencias;
     expect(await pend()).toEqual(['dono', 'curador', 'lgpd', 'fonte']);
-    await amb.chamar('PUT', `/dados/${json.id}`, novo({ criticidade: 'ALTA', lgpd: 'PESSOAL' }));
+    await amb.chamar('PUT', `/dados/${json.id}`, novo({ lgpd: 'PESSOAL' }));
     amb.db.sql.exec(
       `INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) SELECT 'DADO', '${json.id}', id, 'DONO' FROM pessoa WHERE entra_oid = 'admin'`,
     );
