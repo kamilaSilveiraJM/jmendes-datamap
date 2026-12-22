@@ -39,6 +39,7 @@ const SELECT = `SELECT d.id, d.nome, d.descricao, d.area_id, a.nome AS area_nome
   ${PESSOAS('CURADOR', 'nome')} AS curador_nome, ${PESSOAS('CURADOR', 'cargo')} AS curador_cargo,
   (SELECT group_concat(s.nome, '; ') FROM dado_sistema x JOIN sistema s ON s.id = x.sistema_id WHERE x.dado_id = d.id AND x.papel = 'ORIGEM') AS fonte_sistemas,
   (SELECT group_concat(p.nome, '; ') FROM dado_planilha x JOIN planilha p ON p.id = x.planilha_id WHERE x.dado_id = d.id) AS fonte_planilhas,
+  (SELECT group_concat(r.nome, '; ') FROM relatorio_dado x JOIN relatorio r ON r.id = x.relatorio_id WHERE x.dado_id = d.id) AS fonte_dashboards,
   d.status, d.revisao, d.ativo, d.criado_em, d.atualizado_em FROM dado d LEFT JOIN area a ON a.id = d.area_id`;
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
@@ -92,7 +93,8 @@ export async function pendenciasDado(db: D1Database, id: string): Promise<string
     const fonte = await db
       .prepare(
         `SELECT 1 FROM dado_sistema x JOIN sistema s ON s.id = x.sistema_id WHERE x.dado_id = ?1 AND s.ativo = 1
-         UNION ALL SELECT 1 FROM dado_planilha x JOIN planilha p ON p.id = x.planilha_id WHERE x.dado_id = ?1 AND p.ativo = 1 LIMIT 1`,
+         UNION ALL SELECT 1 FROM dado_planilha x JOIN planilha p ON p.id = x.planilha_id WHERE x.dado_id = ?1 AND p.ativo = 1
+         UNION ALL SELECT 1 FROM relatorio_dado x JOIN relatorio r ON r.id = x.relatorio_id WHERE x.dado_id = ?1 AND r.ativo = 1 LIMIT 1`,
       )
       .bind(id)
       .first();

@@ -28,6 +28,7 @@ type Dado = {
   curador_cargo: string | null;
   fonte_sistemas: string | null;
   fonte_planilhas: string | null;
+  fonte_dashboards: string | null;
 } & Record<
   Campo,
   string | null
@@ -46,13 +47,14 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-/** Origem do dado: sistemas (papel Origem) e planilhas ligados a ele. */
+/** Origem do dado: sistemas (papel Origem), planilhas e dashboards ligados a ele. */
 const fontesDoDado = (d: Dado) => [
   ...(d.fonte_sistemas?.split('; ') ?? []).map((nome) => ({ tipo: 'Sistema', nome })),
   ...(d.fonte_planilhas?.split('; ') ?? []).map((nome) => ({ tipo: 'Planilha', nome })),
+  ...(d.fonte_dashboards?.split('; ') ?? []).map((nome) => ({ tipo: 'Dashboard', nome })),
 ];
 
-const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', lgpd: 'classificação LGPD', tecnico: 'Responsável técnico', fonte: 'ao menos uma fonte (sistema ou planilha)' };
+const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', lgpd: 'classificação LGPD', tecnico: 'Responsável técnico', fonte: 'ao menos uma fonte (sistema, planilha ou dashboard)' };
 
 const VAZIO = {
   nome: '',
@@ -62,13 +64,16 @@ const VAZIO = {
   formula_calculo: '',
   dono_id: '',
   curador_id: '',
-  origem: '', // Origem do dado (uma só), no formato SISTEMA:id ou PLANILHA:id
+  origem: '', // Origem do dado (uma só), no formato SISTEMA:id, PLANILHA:id ou RELATORIO:id
   ...(Object.fromEntries(CLASSIFICACAO.map(([k]) => [k, ''])) as Record<Campo, string>),
   ativo: true,
 };
 type Form = typeof VAZIO & { id?: string };
 type Pessoa = { id: string; nome: string; cargo: string | null };
 type Fonte = { id: string; nome: string; ativo: number };
+/** Rota do vínculo de cada tipo de origem, a partir do dado. */
+const ROTA_ORIGEM: Record<string, string> = { SISTEMA: 'sistemas', PLANILHA: 'planilhas', RELATORIO: 'dashboards' };
+
 /** Responsáveis e origem já gravados, para saber o que trocar ao salvar. */
 type Vinculos = { dono_id: string; curador_id: string; origem: string };
 const SEM_VINCULOS: Vinculos = { dono_id: '', curador_id: '', origem: '' };
@@ -90,6 +95,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [curadores, setCuradores] = useState<Pessoa[]>([]);
   const [sistemas, setSistemas] = useState<Fonte[]>([]);
   const [planilhas, setPlanilhas] = useState<Fonte[]>([]);
+  const [dashboards, setDashboards] = useState<Fonte[]>([]);
   const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
@@ -129,12 +135,14 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
       apiAutenticada<ItemLista[]>('/api/v1/listas'),
       apiAutenticada<Fonte[]>('/api/v1/sistemas'),
       apiAutenticada<Fonte[]>('/api/v1/planilhas'),
+      apiAutenticada<Fonte[]>('/api/v1/dashboards'),
     ])
-      .then(([a, l, s, p]) => {
+      .then(([a, l, s, p, db]) => {
         setAreas(a);
         setItens(l);
         setSistemas(s.filter((x) => x.ativo !== 0));
         setPlanilhas(p.filter((x) => x.ativo !== 0));
+        setDashboards(db.filter((x) => x.ativo !== 0));
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
@@ -156,16 +164,17 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
 
   const lerVinculos = async (id: string): Promise<Vinculos> => {
     const b = `/api/v1/dados/${encodeURIComponent(id)}`;
-    const [resp, sis, pla] = await Promise.all([
+    const [resp, sis, pla, das] = await Promise.all([
       apiAutenticada<{ pessoa_id: string | null; papel: string }[]>(`/api/v1/responsaveis?tipo_ativo=DADO&ativo_id=${encodeURIComponent(id)}`),
       apiAutenticada<{ sistema_id: string; papel: string }[]>(`${b}/sistemas`),
       apiAutenticada<{ id: string }[]>(`${b}/planilhas`),
+      apiAutenticada<{ id: string }[]>(`${b}/dashboards`),
     ]);
     const sistema = sis.find((x) => x.papel === 'ORIGEM');
     return {
       dono_id: resp.find((r) => r.papel === 'DONO' && r.pessoa_id)?.pessoa_id ?? '',
       curador_id: resp.find((r) => r.papel === 'CURADOR' && r.pessoa_id)?.pessoa_id ?? '',
-      origem: sistema ? `SISTEMA:${sistema.sistema_id}` : pla[0] ? `PLANILHA:${pla[0].id}` : '',
+      origem: sistema ? `SISTEMA:${sistema.sistema_id}` : pla[0] ? `PLANILHA:${pla[0].id}` : das[0] ? `RELATORIO:${das[0].id}` : '',
     };
   };
 
@@ -181,13 +190,13 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     if (novos.origem === antes.origem) return;
     if (antes.origem) {
       const [t, oid] = antes.origem.split(':');
-      await apiAutenticada(t === 'SISTEMA' ? `${b}/sistemas/${encodeURIComponent(oid)}/ORIGEM` : `${b}/planilhas/${encodeURIComponent(oid)}`, { metodo: 'DELETE' });
+      await apiAutenticada(`${b}/${ROTA_ORIGEM[t]}/${encodeURIComponent(oid)}${t === 'SISTEMA' ? '/ORIGEM' : ''}`, { metodo: 'DELETE' });
     }
     const [t, oid] = novos.origem.split(':');
-    await apiAutenticada(
-      t === 'SISTEMA' ? `${b}/sistemas` : `${b}/planilhas`,
-      { metodo: 'POST', corpo: t === 'SISTEMA' ? { sistema_id: oid, papel: 'ORIGEM', fonte_oficial: false } : { planilha_id: oid } },
-    );
+    await apiAutenticada(`${b}/${ROTA_ORIGEM[t]}`, {
+      metodo: 'POST',
+      corpo: t === 'SISTEMA' ? { sistema_id: oid, papel: 'ORIGEM', fonte_oficial: false } : t === 'RELATORIO' ? { relatorio_id: oid } : { planilha_id: oid },
+    });
   };
 
   const editar = async (d: Dado) => {
@@ -373,6 +382,13 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               <optgroup label="Planilha">
                 {planilhas.map((x) => (
                   <option key={x.id} value={`PLANILHA:${x.id}`}>
+                    {x.nome}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Dashboard">
+                {dashboards.map((x) => (
+                  <option key={x.id} value={`RELATORIO:${x.id}`}>
                     {x.nome}
                   </option>
                 ))}

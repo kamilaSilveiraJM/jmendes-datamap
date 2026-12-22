@@ -434,7 +434,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             <NovoDadoModal
               perfis={perfis}
               areaInicial={form.area_id}
-              fontesRasc={rascFontes.filter((f) => f.tipo !== 'RELATORIO')}
+              fontesRasc={rascFontes}
               origemSugerida={origemSugerida}
               aoCadastrarFonte={() => setNovaFonte('dado')}
               aoFechar={() => setNovoDado(false)}
