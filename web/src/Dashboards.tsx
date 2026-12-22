@@ -5,6 +5,7 @@ import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicado
 import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
+import { CampoLocalizacao } from './CampoLocalizacao';
 import { MaisLista, type OpcaoMais } from './MaisLista';
 
 /** Catálogo de Dashboards (#22). Plataforma, Criticidade, Frequência, Workspace, Item, Origem — tipo, Visões e Audiência saíram do módulo. */
@@ -221,10 +222,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          <label>
-            Localização (link ou caminho)
-            <input required maxLength={500} placeholder="https://… ou G:\\RH\\Painel.pbix" {...campo('localizacao')} />
-          </label>
+          <CampoLocalizacao value={String(campo('localizacao').value)} onChange={(e) => campo('localizacao').onChange(e)} exemplo="G:\RH\Painel.pbix" />
           <label className="largo">
             Origem dos dados brutos
             <input required maxLength={150} {...campo('origem_nome')} />
