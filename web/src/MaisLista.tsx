@@ -11,6 +11,7 @@ export function MaisLista({
   valor,
   onChange,
   aoCadastrar,
+  rotuloCadastrar = 'Cadastrar novo dado',
 }: {
   titulo: string;
   vazio: string;
@@ -18,6 +19,7 @@ export function MaisLista({
   valor: string[];
   onChange: (v: string[]) => void;
   aoCadastrar?: () => void;
+  rotuloCadastrar?: string;
 }) {
   const [escolhido, setEscolhido] = useState('');
   const nome = (id: string) => opcoes.find((o) => o.id === id)?.nome ?? id;
@@ -48,7 +50,7 @@ export function MaisLista({
         </button>
         {aoCadastrar && (
           <button type="button" className="neutro" onClick={aoCadastrar}>
-            Cadastrar novo dado
+            {rotuloCadastrar}
           </button>
         )}
       </div>

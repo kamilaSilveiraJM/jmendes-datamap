@@ -80,7 +80,7 @@ type Vinculos = { dados_ids: string[]; origem: string };
 const SEM_VINCULOS: Vinculos = { dados_ids: [], origem: '' };
 
 /** Lista suspensa com várias escolhas (caixas de seleção dentro de um painel que abre e fecha). */
-function MultiSelecao({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
+export function MultiSelecao({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
   const nomes = opcoes.filter((o) => valor.includes(o.id)).map((o) => o.nome);
   return (
     <div className="largo multi">
