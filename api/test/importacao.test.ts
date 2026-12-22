@@ -80,7 +80,7 @@ describe('Importação Excel (Etapa 12)', () => {
     // "Folha" aparece no dado e na fonte: o vínculo entra uma vez só (Origem, sem fonte oficial).
     expect(conta("SELECT COUNT(*) n FROM dado_sistema WHERE papel = 'ORIGEM' AND fonte_oficial = 0")).toBe(1);
     expect(conta('SELECT COUNT(*) n FROM dado_planilha')).toBe(1);
-    expect(amb.db.sql.prepare("SELECT audiencia, workspace, criticidade, (SELECT nome FROM sistema WHERE id = sistema_id) AS plat FROM relatorio").get()).toEqual({ audiencia: 'Diretoria', workspace: 'RH', criticidade: 'ALTA', plat: 'Folha' });
+    expect(amb.db.sql.prepare('SELECT nome FROM relatorio').get()).toEqual({ nome: 'Painel RH' }); // Plataforma, audiência, workspace e criticidade saíram do módulo Dashboards
     expect(amb.db.sql.prepare("SELECT localizacao, origem_nome FROM planilha WHERE nome = 'Controle'").get()).toEqual({ localizacao: 'https://exemplo.com/controle', origem_nome: 'Extração do ponto' });
     expect(conta("SELECT COUNT(*) n FROM ativo_responsavel WHERE tipo_ativo = 'DADO' AND ((papel = 'DONO' AND pessoa_id = 'p-ana') OR (papel = 'CURADOR' AND pessoa_id = 'p-caio'))")).toBe(2);
     expect(conta("SELECT COUNT(*) n FROM auditoria WHERE acao = 'IMPORTACAO'")).toBe(1);

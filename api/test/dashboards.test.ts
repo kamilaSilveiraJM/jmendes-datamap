@@ -14,25 +14,20 @@ const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Painel de pessoa
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/dashboards', corpo, oid);
 
 describe('dashboards: catálogo (#22)', () => {
-  it('guarda workspace, visões, item e origem e recusa tipo de origem fora da lista', async () => {
-    const r = await criar(novo({ workspace: 'RH', visoes: 'Efetivo; Turnover', item_tipo: 'Aba', item_nome: 'Resumo', origem_tipo: 'PLANILHA', origem_nome: 'Quadro' }));
+  it('guarda a origem dos dados brutos (texto livre) e a localização', async () => {
+    const r = await criar(novo({ origem_nome: 'Extração do Senior', localizacao: 'https://exemplo.com/painel' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ workspace: 'RH', visoes: 'Efetivo; Turnover', item_tipo: 'Aba', item_nome: 'Resumo', origem_tipo: 'PLANILHA', origem_nome: 'Quadro' });
-    expect((await criar(novo({ nome: 'Outro', origem_tipo: 'X' }))).status).toBe(400);
+    expect(r.json).toMatchObject({ origem_nome: 'Extração do Senior', localizacao: 'https://exemplo.com/painel' });
+    expect((await criar(novo({ nome: 'Outro', localizacao: 'texto solto' }))).status).toBe(400);
   });
 
-  it('cria como PUBLICADO (Ativo) com plataforma, audiência e auditoria; sem campo tipo (AV-04)', async () => {
-    const r = await criar(novo({ finalidade: 'Acompanhar headcount', audiencia: 'Diretoria', sistema_id: pbi, frequencia: 'MENSAL', criticidade: 'ALTA' }));
+  it('cria como PUBLICADO (Ativo) com auditoria; sem campo tipo (AV-04)', async () => {
+    const r = await criar(novo({ finalidade: 'Acompanhar headcount' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'RH', sistema_nome: 'Power BI', audiencia: 'Diretoria', status: 'PUBLICADO' });
+    expect(r.json).toMatchObject({ area_nome: 'RH', finalidade: 'Acompanhar headcount', status: 'PUBLICADO' });
     expect(r.json).not.toHaveProperty('tipo');
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'RELATORIO'").all()).toEqual([{ acao: 'INCLUSAO' }]);
     expect(amb.db.sql.prepare("SELECT COUNT(*) AS n FROM config_lista WHERE lista = 'tipo_relatorio'").get()).toEqual({ n: 0 });
-    expect((await amb.chamar('GET', `/dashboards?sistema_id=${pbi}`)).json).toHaveLength(1);
-  });
-
-  it('recusa plataforma inexistente', async () => {
-    expect((await criar(novo({ sistema_id: 'nao-existe' }))).status).toBe(400);
   });
 
   it('nome único por área (AV-26)', async () => {
@@ -48,11 +43,11 @@ describe('dashboards: catálogo (#22)', () => {
     expect((await criar(novo({ nome: 'Outro' }), 'leitor')).status).toBe(403);
   });
 
-  it('pendências apontam plataforma e criticidade, sem bloquear edição; inativa e reativa pela rota própria', async () => {
+  it('pendências apontam a localização, sem bloquear edição; inativa e reativa pela rota própria', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'rh');
     const id = (await criar()).json.id;
-    expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual(['plataforma', 'criticidade']);
-    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo({ sistema_id: pbi, criticidade: 'MEDIA' }), 'curadora')).status).toBe(200);
+    expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual(['localizacao']);
+    expect((await amb.chamar('PUT', `/dashboards/${id}`, novo({ localizacao: 'https://exemplo.com/painel' }), 'curadora')).status).toBe(200);
     expect((await amb.chamar('GET', `/dashboards/${id}/pendencias`)).json.pendencias).toEqual([]);
     expect((await amb.chamar('POST', `/workflow/dashboard/${id}/submeter`, undefined, 'curadora')).status).toBe(404);
     expect((await amb.chamar('POST', `/workflow/dashboard/${id}/inativar`, undefined, 'leitor')).status).toBe(403);
@@ -71,7 +66,7 @@ describe('vínculos do dashboard com informação e dado', () => {
   let dado: string;
   let ind: string;
   beforeEach(async () => {
-    db = (await criar(novo({ sistema_id: pbi }))).json.id;
+    db = (await criar()).json.id;
     dado = (await amb.chamar('POST', '/dados', { nome: 'Admissões', area_id: 'rh' })).json.id;
     ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
   });
@@ -82,7 +77,7 @@ describe('vínculos do dashboard com informação e dado', () => {
     expect((await amb.chamar('GET', `/dados/${dado}/dashboards`)).json.map((x: { id: string }) => x.id)).toEqual([db]);
     expect((await amb.chamar('GET', `/dashboards/${db}/indicadores`)).json.map((x: { nome: string }) => x.nome)).toEqual(['Turnover']);
     const n = amb.db.sql.prepare("SELECT COUNT(*) AS n FROM grafo_aresta WHERE origem_tipo = 'RELATORIO' OR destino_tipo = 'RELATORIO'").get() as { n: number };
-    expect(n.n).toBe(4); // dado, indicador, plataforma e área
+    expect(n.n).toBe(3); // dado, indicador e área
     const objetos = async (tipo: string, id: string) =>
       (await amb.chamar('GET', `/workflow/${tipo}/${id}/auditoria`)).json.map((a: { objeto: string }) => a.objeto);
     expect(await objetos('dashboard', db)).toEqual(expect.arrayContaining(['RELATORIO_DADO', 'INDICADOR_RELATORIO']));
