@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
-import { OrigemInformacao, OrigemResumo } from './OrigemInformacao';
+import { ORDEM, OrigemInformacao, OrigemResumo, type Registro, TIPOS, type Tipo } from './OrigemInformacao';
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
@@ -47,14 +47,99 @@ const MENSAGEM: Record<string, string> = {
   dado_invalido: 'Escolha um dado ativo.',
   dado_ja_vinculado: 'Esse dado já está relacionado à informação.',
   acesso_negado: 'Você não tem permissão para alterar informações dessa área.',
+  vinculo_ja_existe: 'Essa origem já está registrada.',
+  indicador_em_fluxo: 'Informação em aprovação ou publicada: abra nova revisão para mudar dados ou origem.',
 };
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.';
 
 const PENDENCIA: Record<string, string> = { dados: 'ao menos um dado', dono_area: 'um Dono (perfil) na área responsável, para aprovar' };
 
-const VAZIO = { nome: '', area_id: '', descricao: '', formula: '', categoria: '', classificacao: '', criticidade: '', frequencia: '', consumidores_areas: [] as string[], ativo: true };
+const VAZIO = {
+  nome: '',
+  area_id: '',
+  descricao: '',
+  formula: '',
+  categoria: '',
+  classificacao: '',
+  criticidade: '',
+  frequencia: '',
+  consumidores_areas: [] as string[],
+  dados_ids: [] as string[], // Dado vinculado (várias); gravado em /indicadores/:id/dados
+  origem: '', // Origem da informação (uma só), no formato TIPO:id; gravada nos vínculos de planilha, sistema ou dashboard
+  ativo: true,
+};
 type Form = typeof VAZIO & { id?: string };
+type Opcao = { id: string; nome: string };
+type OpcaoOrigem = Opcao & { tipo: Tipo };
+/** Vínculos já gravados da informação, para saber o que incluir e o que remover ao salvar. */
+type Vinculos = { dados_ids: string[]; origem: string };
+const SEM_VINCULOS: Vinculos = { dados_ids: [], origem: '' };
+
+/** Lista suspensa com várias escolhas (caixas de seleção dentro de um painel que abre e fecha). */
+function MultiSelecao({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
+  const nomes = opcoes.filter((o) => valor.includes(o.id)).map((o) => o.nome);
+  return (
+    <div className="largo multi">
+      <span className="rotulo">{titulo}</span>
+      <details>
+        <summary>{nomes.length ? `${nomes.length} selecionada(s): ${nomes.join(', ')}` : 'Escolha uma ou mais'}</summary>
+        <div className="multi-opcoes">
+          {opcoes.map((o) => (
+            <label key={o.id} className="marcar">
+              <input type="checkbox" checked={valor.includes(o.id)} onChange={(e) => onChange(e.target.checked ? [...valor, o.id] : valor.filter((x) => x !== o.id))} />
+              {o.nome}
+            </label>
+          ))}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Escolhe um item da lista e o inclui com o botão +; os incluídos aparecem como etiquetas removíveis. */
+function MaisLista({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
+  const [escolhido, setEscolhido] = useState('');
+  const nome = (id: string) => opcoes.find((o) => o.id === id)?.nome ?? id;
+  return (
+    <div className="largo multi">
+      <span className="rotulo">{titulo}</span>
+      <div className="mais-lista">
+        <select value={escolhido} onChange={(e) => setEscolhido(e.target.value)} aria-label={titulo}>
+          <option value="">Escolha um dado</option>
+          {opcoes
+            .filter((o) => !valor.includes(o.id))
+            .map((o) => (
+              <option key={o.id} value={o.id}>
+                {o.nome}
+              </option>
+            ))}
+        </select>
+        <button
+          type="button"
+          aria-label="Adicionar dado"
+          onClick={() => {
+            if (!escolhido) return;
+            onChange([...valor, escolhido]);
+            setEscolhido('');
+          }}
+        >
+          <Icone nome="mais" tamanho={18} />
+        </button>
+      </div>
+      <ul className="etiquetas">
+        {valor.map((id) => (
+          <li key={id}>
+            {nome(id)}
+            <button type="button" className="neutro" aria-label={`Remover ${nome(id)}`} onClick={() => onChange(valor.filter((x) => x !== id))}>
+              ×
+            </button>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 /** Põe o balão da descrição logo abaixo do nome da informação (posição fixa na tela, fora do recorte da tabela). */
 const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
   const nome = e.currentTarget.querySelector('strong');
@@ -79,12 +164,18 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
+  const [dadosOpcoes, setDadosOpcoes] = useState<Opcao[]>([]);
+  const [origemOpcoes, setOrigemOpcoes] = useState<OpcaoOrigem[]>([]);
+  const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
   const [aviso, setAviso] = useState<{ tipo: 'erro' | 'ok'; texto: string } | null>(null);
 
   const areasEscrita = areas.filter((a) => podeEscrever(perfis, a.id));
   const pag = usePaginacao(lista);
   const limpar = () => setFiltro(FILTRO_VAZIO);
-  const novo = () => setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' });
+  const novo = () => {
+    setVinculosAtuais(SEM_VINCULOS);
+    setForm({ ...VAZIO, area_id: filtro.area_id && podeEscrever(perfis, filtro.area_id) ? filtro.area_id : '' });
+  };
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
   const rotulo = (l: string, codigo: string | null) => (codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—');
 
@@ -107,11 +198,15 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       apiAutenticada<Area[]>('/api/v1/areas'),
       apiAutenticada<ItemLista[]>('/api/v1/listas'),
       apiAutenticada<{ consumidores: OpcaoFiltro[] }>('/api/v1/indicadores/filtros'),
+      apiAutenticada<(Opcao & { ativo: number })[]>('/api/v1/dados'),
+      ...ORDEM.map((t) => apiAutenticada<(Opcao & { ativo: number })[]>(`/api/v1/${TIPOS[t].rota}`)),
     ])
-      .then(([a, l, f]) => {
+      .then(([a, l, f, d, ...fontes]) => {
         setAreas(a);
         setItens(l);
         setConsumidores(f.consumidores);
+        setDadosOpcoes(d.filter((x) => x.ativo !== 0));
+        setOrigemOpcoes(fontes.flatMap((lista, i) => lista.filter((x) => x.ativo !== 0).map((x) => ({ id: x.id, nome: x.nome, tipo: ORDEM[i] }))));
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
@@ -125,9 +220,41 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       .then((r) => setPendencias(r.pendencias))
       .catch(() => {}); // só informativo
 
-  const editar = (i: Indicador) => {
+  const lerVinculos = async (id: string): Promise<Vinculos> => {
+    const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
+    const [dados, ...fontes] = await Promise.all([
+      apiAutenticada<Opcao[]>(`${base}/dados`),
+      ...ORDEM.map((t) => apiAutenticada<Registro[]>(`${base}/${TIPOS[t].rota}`)),
+    ]);
+    const primeira = fontes.flatMap((l, i) => l.map((r) => `${ORDEM[i]}:${r.id}`))[0] ?? '';
+    return { dados_ids: dados.map((d) => d.id), origem: primeira };
+  };
+
+  /** Deixa os vínculos gravados iguais aos do formulário: inclui o que entrou e remove o que saiu. */
+  const gravarVinculos = async (id: string, novos: Vinculos, antes: Vinculos) => {
+    const base = `/api/v1/indicadores/${encodeURIComponent(id)}`;
+    for (const d of antes.dados_ids.filter((x) => !novos.dados_ids.includes(x))) await apiAutenticada(`${base}/dados/${encodeURIComponent(d)}`, { metodo: 'DELETE' });
+    for (const d of novos.dados_ids.filter((x) => !antes.dados_ids.includes(x))) await apiAutenticada(`${base}/dados`, { metodo: 'POST', corpo: { dado_id: d } });
+    if (novos.origem === antes.origem) return;
+    if (antes.origem) {
+      const [t, oid] = antes.origem.split(':') as [Tipo, string];
+      await apiAutenticada(`${base}/${TIPOS[t].rota}/${encodeURIComponent(oid)}`, { metodo: 'DELETE' });
+    }
+    const [t, oid] = novos.origem.split(':') as [Tipo, string];
+    await apiAutenticada(`${base}/${TIPOS[t].rota}`, { metodo: 'POST', corpo: { [TIPOS[t].campo]: oid } });
+  };
+
+  const editar = async (i: Indicador) => {
     setPendencias([]);
     atualizarPendencias(i.id);
+    let v = SEM_VINCULOS;
+    try {
+      v = await lerVinculos(i.id);
+    } catch (e) {
+      setAviso({ tipo: 'erro', texto: mensagem(e) });
+      return;
+    }
+    setVinculosAtuais(v);
     setForm({
       id: i.id,
       nome: i.nome,
@@ -139,6 +266,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       criticidade: i.criticidade ?? '',
       frequencia: i.frequencia ?? '',
       consumidores_areas: i.consumidores_areas ?? [],
+      dados_ids: v.dados_ids,
+      origem: v.origem,
       ativo: Boolean(i.ativo),
     });
   };
@@ -146,9 +275,21 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
     if (!form) return;
-    const { id, ...corpo } = form;
+    const { id, dados_ids, origem, ...corpo } = form;
+    if (!corpo.consumidores_areas.length) return setAviso({ tipo: 'erro', texto: 'Escolha ao menos uma área consumidora.' });
+    if (!dados_ids.length) return setAviso({ tipo: 'erro', texto: 'Vincule ao menos um dado.' });
+    if (!origem) return setAviso({ tipo: 'erro', texto: 'Escolha a origem da informação.' });
     try {
-      await apiAutenticada(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
+      const salvo = await apiAutenticada<{ id: string }>(id ? `/api/v1/indicadores/${id}` : '/api/v1/indicadores', { metodo: id ? 'PUT' : 'POST', corpo });
+      try {
+        await gravarVinculos(salvo.id, { dados_ids, origem }, vinculosAtuais);
+      } catch (erro) {
+        // A informação já foi gravada: o formulário passa a editá-la, para não duplicar no novo envio.
+        setForm({ ...form, id: salvo.id });
+        setVinculosAtuais(await lerVinculos(salvo.id).catch(() => vinculosAtuais));
+        await carregar();
+        return setAviso({ tipo: 'erro', texto: `Informação salva, mas dados ou origem não: ${mensagem(erro)}` });
+      }
       setAviso({ tipo: 'ok', texto: id ? 'Alteração salva.' : 'Informação cadastrada.' });
       setForm(null);
       await carregar();
@@ -164,7 +305,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const selecao = (l: string, k: keyof typeof VAZIO, titulo: string) => (
     <label>
       {titulo}
-      <select {...campo(k)}>
+      <select required {...campo(k)}>
         <option value="">Não informado</option>
         {opcoes(l).map((o) => (
           <option key={o.codigo} value={o.codigo}>
@@ -192,10 +333,20 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
       {form ? (
         <form className="formulario painel" onSubmit={salvar}>
           <h2>{form.id ? 'Editar informação' : 'Nova informação'}</h2>
-          <p className="ajuda">Só a área e o nome são obrigatórios.</p>
+          <p className="ajuda">Todos os campos são obrigatórios.</p>
           <label>
             Nome
             <input required maxLength={150} {...campo('nome')} />
+          </label>
+          {selecao('classificacao_informacao', 'classificacao', 'Classificação da informação')}
+          {selecao('categoria_informacao', 'categoria', 'Categoria da informação')}
+          <label className="largo">
+            Descrição
+            <textarea required maxLength={2000} rows={3} {...campo('descricao')} />
+          </label>
+          <label className="largo">
+            Fórmula de cálculo
+            <textarea required maxLength={2000} rows={2} {...campo('formula')} />
           </label>
           <label>
             Área
@@ -208,35 +359,31 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {selecao('classificacao_informacao', 'classificacao', 'Classificação da informação')}
-          {selecao('categoria_informacao', 'categoria', 'Categoria da informação')}
           {selecao('criticidade', 'criticidade', 'Criticidade')}
           {selecao('frequencia', 'frequencia', 'Frequência de apuração')}
-          <fieldset className="largo marcadores">
-            <legend>Áreas consumidoras (que usam ou recebem a informação)</legend>
-            {areas.map((a) => (
-              <label key={a.id} className="marcar">
-                <input
-                  type="checkbox"
-                  checked={form.consumidores_areas.includes(a.id)}
-                  onChange={(e) =>
-                    setForm({
-                      ...form,
-                      consumidores_areas: e.target.checked ? [...form.consumidores_areas, a.id] : form.consumidores_areas.filter((x) => x !== a.id),
-                    })
-                  }
-                />
-                {a.nome}
-              </label>
-            ))}
-          </fieldset>
-          <label className="largo">
-            Descrição
-            <textarea maxLength={2000} rows={3} {...campo('descricao')} />
-          </label>
-          <label className="largo">
-            Fórmula de cálculo
-            <textarea maxLength={2000} rows={2} {...campo('formula')} />
+          <MultiSelecao
+            titulo="Áreas consumidoras (que usam ou recebem a informação)"
+            opcoes={areas}
+            valor={form.consumidores_areas}
+            onChange={(v) => setForm({ ...form, consumidores_areas: v })}
+          />
+          <MaisLista titulo="Dado vinculado" opcoes={dadosOpcoes} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} />
+          <label>
+            Origem da informação
+            <select required {...campo('origem')}>
+              <option value="">Escolha</option>
+              {ORDEM.map((t) => (
+                <optgroup key={t} label={TIPOS[t].rotulo}>
+                  {origemOpcoes
+                    .filter((o) => o.tipo === t)
+                    .map((o) => (
+                      <option key={o.id} value={`${t}:${o.id}`}>
+                        {o.nome}
+                      </option>
+                    ))}
+                </optgroup>
+              ))}
+            </select>
           </label>
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
