@@ -324,3 +324,6 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .formulario .etiquetas { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .formulario .etiquetas li { display: inline-flex; align-items: center; gap: 6px; padding: 2px 4px 2px 10px; border-radius: 4px; background: #006579; color: #fff; }
 .formulario .etiquetas li button { padding: 0 6px; background: transparent; color: #fff; border: 0; cursor: pointer; }
+
+.modal-dado { width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; padding: 20px; }
+.modal-dado::backdrop { background: rgba(0, 0, 0, 0.55); }

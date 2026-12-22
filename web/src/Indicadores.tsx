@@ -5,6 +5,7 @@ import { ORDEM, OrigemInformacao, OrigemResumo, type Registro, TIPOS, type Tipo 
 import { FluxoAtivo } from './Workflow';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
+import { NovoDadoModal } from './NovoDadoModal';
 
 export type Perfil = { perfil: string; area_id: string | null };
 export type Area = { id: string; nome: string };
@@ -98,7 +99,19 @@ function MultiSelecao({ titulo, opcoes, valor, onChange }: { titulo: string; opc
 }
 
 /** Escolhe um item da lista e o inclui com o botão +; os incluídos aparecem como etiquetas removíveis. */
-function MaisLista({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
+function MaisLista({
+  titulo,
+  opcoes,
+  valor,
+  onChange,
+  aoCadastrar,
+}: {
+  titulo: string;
+  opcoes: Opcao[];
+  valor: string[];
+  onChange: (v: string[]) => void;
+  aoCadastrar?: () => void;
+}) {
   const [escolhido, setEscolhido] = useState('');
   const nome = (id: string) => opcoes.find((o) => o.id === id)?.nome ?? id;
   return (
@@ -126,6 +139,11 @@ function MaisLista({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes
         >
           <Icone nome="mais" tamanho={18} />
         </button>
+        {aoCadastrar && (
+          <button type="button" className="neutro" onClick={aoCadastrar}>
+            Cadastrar novo dado
+          </button>
+        )}
       </div>
       <ul className="etiquetas">
         {valor.map((id) => (
@@ -164,6 +182,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-DAD-002)
   const [pendencias, setPendencias] = useState<string[]>([]);
   const [form, setForm] = useState<Form | null>(null);
+  const [novoDado, setNovoDado] = useState(false);
   const [dadosOpcoes, setDadosOpcoes] = useState<Opcao[]>([]);
   const [origemOpcoes, setOrigemOpcoes] = useState<OpcaoOrigem[]>([]);
   const [vinculosAtuais, setVinculosAtuais] = useState<Vinculos>(SEM_VINCULOS);
@@ -367,7 +386,26 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             valor={form.consumidores_areas}
             onChange={(v) => setForm({ ...form, consumidores_areas: v })}
           />
-          <MaisLista titulo="Dado vinculado" opcoes={dadosOpcoes} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} />
+          <MaisLista
+            titulo="Dado vinculado"
+            opcoes={dadosOpcoes}
+            valor={form.dados_ids}
+            onChange={(v) => setForm({ ...form, dados_ids: v })}
+            aoCadastrar={areasEscrita.length ? () => setNovoDado(true) : undefined}
+          />
+          {novoDado && (
+            <NovoDadoModal
+              perfis={perfis}
+              areaInicial={form.area_id}
+              aoFechar={() => setNovoDado(false)}
+              aoCriar={(d) => {
+                setDadosOpcoes((o) => [...o, { id: d.id, nome: d.nome }]);
+                setForm({ ...form, dados_ids: [...form.dados_ids, d.id] });
+                setNovoDado(false);
+                setAviso({ tipo: 'ok', texto: `Dado "${d.nome}" cadastrado e vinculado à informação.` });
+              }}
+            />
+          )}
           <label>
             Origem da informação
             <select required {...campo('origem')}>
