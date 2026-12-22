@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type Perfil, podeEscrever } from './Indicadores';
 import { MaisLista, type OpcaoMais } from './MaisLista';
+import { NovoDadoModal } from './NovoDadoModal';
 import { TIPOS, type Tipo } from './OrigemInformacao';
 
 const MENSAGEM: Record<string, string> = {
@@ -24,12 +25,14 @@ export function NovaFonteModal({
   perfis,
   areaInicial,
   dadosOpcoes,
+  aoCriarDado,
   aoCriar,
   aoFechar,
 }: {
   perfis: Perfil[];
   areaInicial: string;
   dadosOpcoes: OpcaoMais[];
+  aoCriarDado: (d: OpcaoMais) => void;
   aoCriar: (f: { tipo: Tipo; id: string; nome: string }) => void;
   aoFechar: () => void;
 }) {
@@ -38,11 +41,14 @@ export function NovaFonteModal({
   const [form, setForm] = useState({ ...VAZIO });
   const [areas, setAreas] = useState<Area[]>([]);
   const [criado, setCriado] = useState<{ tipo: Tipo; id: string } | null>(null); // fonte já gravada, se só os dados falharam
+  const [novoDado, setNovoDado] = useState(false);
+  const [dadosNovos, setDadosNovos] = useState<OpcaoMais[]>([]); // dados cadastrados nesta janela
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
     ref.current?.showModal();
+    if (ref.current) ref.current.scrollTop = 0; // o foco inicial não pode esconder o título
     apiAutenticada<Area[]>('/api/v1/areas')
       .then((a) => {
         setAreas(a.filter((x) => podeEscrever(perfis, x.id)));
@@ -140,7 +146,27 @@ export function NovaFonteModal({
             </label>
           </>
         )}
-        <MaisLista titulo="Dado vinculado" vazio="Escolha um dado" opcoes={dadosOpcoes} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} />
+        <MaisLista
+          titulo="Dado vinculado"
+          vazio="Escolha um dado"
+          opcoes={[...dadosOpcoes, ...dadosNovos.filter((n) => !dadosOpcoes.some((o) => o.id === n.id))]}
+          valor={form.dados_ids}
+          onChange={(v) => setForm({ ...form, dados_ids: v })}
+          aoCadastrar={areas.length ? () => setNovoDado(true) : undefined}
+        />
+        {novoDado && (
+          <NovoDadoModal
+            perfis={perfis}
+            areaInicial={form.area_id}
+            aoFechar={() => setNovoDado(false)}
+            aoCriar={(d) => {
+              setDadosNovos((x) => [...x, d]);
+              aoCriarDado(d);
+              setForm((f) => ({ ...f, dados_ids: [...f.dados_ids, d.id] }));
+              setNovoDado(false);
+            }}
+          />
+        )}
         <label className="largo">
           Informação vinculada
           <input readOnly tabIndex={-1} value="Esta informação (vinculada ao salvar a informação)" />

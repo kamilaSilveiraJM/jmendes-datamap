@@ -326,4 +326,6 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .formulario .etiquetas li button { padding: 0 6px; background: transparent; color: #fff; border: 0; cursor: pointer; }
 
 .modal-dado { width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; padding: 20px; }
+.modal-dado h2, .modal-dado .ajuda, .modal-dado .aviso { flex-basis: 100%; margin: 0; }
+.modal-dado .aviso { box-sizing: border-box; }
 .modal-dado::backdrop { background: rgba(0, 0, 0, 0.55); }

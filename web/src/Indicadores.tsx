@@ -437,6 +437,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               perfis={perfis}
               areaInicial={form.area_id}
               dadosOpcoes={dadosOpcoes}
+              aoCriarDado={(d) => setDadosOpcoes((o) => [...o, d])}
               aoFechar={() => setNovaFonte(false)}
               aoCriar={(f) => {
                 setOrigemOpcoes((o) => [...o, { id: f.id, nome: f.nome, tipo: f.tipo }]);

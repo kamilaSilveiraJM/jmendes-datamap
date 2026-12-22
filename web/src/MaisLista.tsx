@@ -10,12 +10,14 @@ export function MaisLista({
   opcoes,
   valor,
   onChange,
+  aoCadastrar,
 }: {
   titulo: string;
   vazio: string;
   opcoes: OpcaoMais[];
   valor: string[];
   onChange: (v: string[]) => void;
+  aoCadastrar?: () => void;
 }) {
   const [escolhido, setEscolhido] = useState('');
   const nome = (id: string) => opcoes.find((o) => o.id === id)?.nome ?? id;
@@ -44,6 +46,11 @@ export function MaisLista({
         >
           <Icone nome="mais" tamanho={18} />
         </button>
+        {aoCadastrar && (
+          <button type="button" className="neutro" onClick={aoCadastrar}>
+            Cadastrar novo dado
+          </button>
+        )}
       </div>
       <ul className="etiquetas">
         {valor.map((id) => (
