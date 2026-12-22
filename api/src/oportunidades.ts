@@ -12,7 +12,9 @@ import { auditar, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tr
  * - Sem exclusão. Toda alteração grava auditoria na mesma transação.
  */
 export const PERFIS_ESCRITA: readonly Perfil[] = ['ENTREVISTADOR'];
-const podeEscrever = (u: Usuario, areaId: string | null) => temPerfil(u, PERFIS_ESCRITA, areaId);
+// Informação sem área (ex.: "Não informado"): qualquer Entrevistador pode usá-la.
+const podeEscrever = (u: Usuario, areaId: string | null) =>
+  areaId === null ? u.perfis.some((p) => p.perfil === 'ADMIN' || PERFIS_ESCRITA.includes(p.perfil)) : temPerfil(u, PERFIS_ESCRITA, areaId);
 
 const SELECT = `SELECT o.id, o.titulo, o.descricao, o.indicador_id, i.nome AS informacao_nome, i.classificacao AS classificacao_informacao,
     i.area_id, a.nome AS area_nome, o.classificacao_iniciativa, o.responsavel_id, p.nome AS responsavel_nome, p.cargo AS responsavel_cargo,

@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { criarAmbiente } from './apoio';
+import { criarD1 } from './d1-sqlite';
 
 /** Backlog de Oportunidades (#135). Dados fictícios. */
 let amb: Awaited<ReturnType<typeof criarAmbiente>>;
@@ -105,5 +106,27 @@ describe('oportunidades', () => {
     const r = await amb.chamar('GET', '/oportunidades/responsaveis');
     expect(r.json.map((p: { nome: string }) => p.nome)).not.toContain('Inativa');
     expect(Object.keys(r.json[0]).sort()).toEqual(['cargo', 'id', 'nome']);
+  });
+
+  it('migração 0031: "Não informado" na lista e na informação, vinculados', () => {
+    const { sql } = criarD1();
+    expect(sql.prepare("SELECT nome, classificacao, area_id, ativo, status FROM indicador WHERE id = 'nao-informado'").get()).toEqual({
+      nome: 'Não informado',
+      classificacao: 'NAO_INFORMADO',
+      area_id: null,
+      ativo: 1,
+      status: 'PUBLICADO',
+    });
+    expect(sql.prepare("SELECT rotulo FROM config_lista WHERE lista = 'classificacao_informacao' AND codigo = 'NAO_INFORMADO'").get()).toEqual({ rotulo: 'Não informado' });
+  });
+
+  it('informação sem área ("Não informado") pode ser usada por qualquer Entrevistador, mas não por quem só consulta', async () => {
+    amb.db.sql.exec("INSERT INTO indicador (id, nome, area_id, classificacao, status) VALUES ('nao-informado', 'Não informado', NULL, 'NAO_INFORMADO', 'PUBLICADO')");
+    await amb.darPerfil('ent-rh', 'ENTREVISTADOR', 'rh');
+    await amb.chamar('GET', '/me', undefined, 'cons');
+    const r = await amb.chamar('POST', '/oportunidades', corpo({ indicador_id: 'nao-informado' }), 'ent-rh');
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ informacao_nome: 'Não informado', classificacao_informacao: 'NAO_INFORMADO', area_id: null });
+    expect((await amb.chamar('POST', '/oportunidades', corpo({ indicador_id: 'nao-informado' }), 'cons')).status).toBe(403);
   });
 });
