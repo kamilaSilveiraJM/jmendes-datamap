@@ -39,7 +39,7 @@ const MENSAGEM: Record<string, string> = {
   area_invalida: 'Escolha uma área ativa.',
   nome_duplicado_na_area: 'Já existe um dado com esse nome nessa área.',
   acesso_negado: 'Você não tem permissão para alterar dados dessa área.',
-  pessoa_inelegivel: 'Essa pessoa não tem o perfil exigido para o papel nessa área.',
+  pessoa_inelegivel: 'Escolha um responsável ativo da lista.',
   dado_em_fluxo: 'Dado em aprovação ou publicado: abra nova revisão para mudar responsáveis ou origem.',
   vinculo_ja_existe: 'Essa origem já está registrada.',
 };
@@ -143,23 +143,16 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
     return () => clearTimeout(t);
   }, [carregar]);
 
-  // Dono e Curador: só quem tem o perfil na área escolhida (mesma regra da API).
-  const areaForm = form?.area_id ?? '';
+  // Dono e Curador: responsáveis ativos da lista de Cadastros auxiliares > Responsáveis (sem exigir perfil).
   useEffect(() => {
-    if (!areaForm) {
-      setDonos([]);
-      setCuradores([]);
-      return;
-    }
-    const q = (papel: string) => apiAutenticada<Pessoa[]>(`/api/v1/responsaveis/candidatos?tipo_ativo=DADO&area_id=${encodeURIComponent(areaForm)}&papel=${papel}`);
+    const q = (papel: string) => apiAutenticada<Pessoa[]>(`/api/v1/responsaveis/candidatos?tipo_ativo=DADO&papel=${papel}`);
     Promise.all([q('DONO'), q('CURADOR')])
       .then(([d, c]) => {
         setDonos(d);
         setCuradores(c);
-        setForm((f) => f && { ...f, dono_id: d.some((x) => x.id === f.dono_id) ? f.dono_id : '', curador_id: c.some((x) => x.id === f.curador_id) ? f.curador_id : '' });
       })
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
-  }, [areaForm]);
+  }, []);
 
   const lerVinculos = async (id: string): Promise<Vinculos> => {
     const b = `/api/v1/dados/${encodeURIComponent(id)}`;
@@ -351,8 +344,8 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             <div key={k} className="par-responsavel largo">
               <label>
                 {titulo}
-                <select required disabled={!form.area_id} {...campo(k)}>
-                  <option value="">{form.area_id ? 'Escolha' : 'Escolha a área primeiro'}</option>
+                <select required {...campo(k)}>
+                  <option value="">Escolha</option>
                   {pessoas.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.nome}

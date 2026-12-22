@@ -26,6 +26,8 @@ const SO_NO_TIPO: Partial<Record<Papel, string>> = { ATUALIZACAO: 'DADO' };
 const ORDEM_PAPEL = "CASE r.papel WHEN 'DONO' THEN 1 WHEN 'CURADOR' THEN 2 WHEN 'TECNICO' THEN 3 ELSE 4 END";
 /** Perfil exigido de quem recebe o papel (Técnico não exige perfil). */
 const PERFIL_DO_PAPEL: Partial<Record<Papel, Perfil>> = { DONO: 'DONO', CURADOR: 'CURADOR' };
+/** No dado, Dono e Curador vêm da lista de Responsáveis (Cadastros auxiliares): qualquer pessoa ativa, sem exigir perfil. */
+const perfilExigido = (papel: Papel, tipo: string) => (tipo === 'DADO' ? undefined : PERFIL_DO_PAPEL[papel]);
 
 /** Tipo de ativo → tabela (Relatório = módulo Dashboard). */
 const TABELA: Record<string, string> = {
@@ -52,8 +54,8 @@ async function buscarAtivo(db: D1Database, tipo: string, id: string): Promise<At
 const podeAtribuir = (u: Usuario, a: Ativo) => temPerfil(u, PERFIS_ESCRITA, a.area_id);
 
 /** Pessoa ativa e, para Dono/Curador, com o perfil na área do ativo ou global. */
-export async function elegivel(db: D1Database, pessoaId: string, papel: Papel, areaId: string | null): Promise<boolean> {
-  const perfil = PERFIL_DO_PAPEL[papel];
+export async function elegivel(db: D1Database, pessoaId: string, papel: Papel, areaId: string | null, tipo = ''): Promise<boolean> {
+  const perfil = perfilExigido(papel, tipo);
   const sql = perfil
     ? 'SELECT 1 FROM pessoa p JOIN pessoa_perfil pp ON pp.pessoa_id = p.id WHERE p.id = ? AND p.ativo = 1 AND pp.perfil = ? AND (pp.area_id IS NULL OR pp.area_id = ?)'
     : 'SELECT 1 FROM pessoa WHERE id = ? AND ativo = 1';
@@ -113,12 +115,11 @@ export function rotasResponsaveis() {
   r.get('/candidatos', async (c) => {
     const db = c.env.DB;
     const tipo = lerTipo(c.req.query('tipo_ativo'));
-    // Dado ainda sem cadastro (formulário Novo dado): a área vem na consulta, em vez do id do ativo.
-    const areaConsulta = c.req.query('area_id');
-    const ativo = areaConsulta && !c.req.query('ativo_id') ? { area_id: areaConsulta } : await buscarAtivo(db, tipo, c.req.query('ativo_id') ?? '');
+    // Dado ainda sem cadastro (formulário Novo dado): não há id do ativo, e para o dado nenhum perfil é exigido.
+    const ativo = tipo === 'DADO' && !c.req.query('ativo_id') ? { area_id: null } : await buscarAtivo(db, tipo, c.req.query('ativo_id') ?? '');
     const papel = c.req.query('papel') as Papel;
     if (!PAPEIS.includes(papel)) throw invalido('papel_invalido');
-    const perfil = PERFIL_DO_PAPEL[papel];
+    const perfil = perfilExigido(papel, tipo);
     const base = 'SELECT DISTINCT p.id, p.nome, p.cargo, a.nome AS area_nome FROM pessoa p LEFT JOIN area a ON a.id = p.area_id';
     const st = perfil
       ? db
@@ -242,7 +243,7 @@ export function rotasResponsaveis() {
     const b = await corpo(c.req.raw);
     const { tipo, ativo, pessoaId, equipeId, papel } = await lerVinculo(db, usuario, b);
     if (!ativo.ativo) throw conflito('ativo_inativo');
-    if (pessoaId && !(await elegivel(db, pessoaId, papel, ativo.area_id))) throw invalido('pessoa_inelegivel');
+    if (pessoaId && !(await elegivel(db, pessoaId, papel, ativo.area_id, tipo))) throw invalido('pessoa_inelegivel');
     if (equipeId && !(await db.prepare('SELECT ativo FROM equipe WHERE id = ?').bind(equipeId).first<{ ativo: number }>())?.ativo)
       throw invalido('equipe_invalida');
     const antes = await listarDoAtivo(db, tipo, ativo.id);

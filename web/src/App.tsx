@@ -5,7 +5,6 @@ import { LISTAS_DOS_CADASTROS, nomeLista } from './Configuracoes';
 import { Importacao } from './Importacao';
 import { LoginSenha, TrocarSenha } from './Login';
 import { CadastrosAuxiliares, ConfigAuditoria, ConfigGeral } from './ConfiguracoesGerais';
-import { Areas } from './Areas';
 import { Dados } from './Dados';
 import { Dashboards } from './Dashboards';
 import { Icone } from './Icone';
@@ -13,7 +12,7 @@ import { Indicadores } from './Indicadores';
 import { INICIAL, MENU, OCULTAS, useParametroRota, useRota } from './navegacao';
 import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
-import { Equipes } from './Equipes';
+import { CadastroResponsaveis } from './CadastroResponsaveis';
 import { Mapa } from './Mapa';
 import { Sistemas } from './Sistemas';
 import { Fontes } from './Fontes';
@@ -122,8 +121,7 @@ export function App() {
             admin={admin}
             secao={secaoPedida}
             secoes={[
-              ['areas', 'Áreas', <Areas key="areas" />],
-              ['equipes', 'Equipes e grupos', <Equipes key="equipes" perfis={perfis} />],
+              ['responsaveis', 'Responsáveis', <CadastroResponsaveis key="responsaveis" />],
               ['areas-cadastro', 'Cadastro de áreas e gerências', <Administracao key="areas-cadastro" meuId={usuario.id} secao="areas" />],
               ...LISTAS_DOS_CADASTROS.map((l): [string, string, ReactNode] => [
                 `lista-${l}`,
