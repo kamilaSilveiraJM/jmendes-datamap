@@ -50,6 +50,12 @@ export const MENU: Pagina[] = [
     ],
   },
   {
+    rota: 'oportunidades',
+    titulo: 'Backlog de Oportunidades',
+    icone: 'lampada',
+    descricao: 'Registre as oportunidades identificadas nas imersões nas áreas, ligadas às informações mapeadas.',
+  },
+  {
     rota: 'configuracoes',
     titulo: 'Configurações',
     icone: 'engrenagem',

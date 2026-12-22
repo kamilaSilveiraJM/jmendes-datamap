@@ -14,6 +14,7 @@ import { Pesquisa } from './Pesquisa';
 import { Planilhas } from './Planilhas';
 import { CadastroResponsaveis } from './CadastroResponsaveis';
 import { Mapa } from './Mapa';
+import { Oportunidades } from './Oportunidades';
 import { Sistemas } from './Sistemas';
 import { Fontes } from './Fontes';
 import { VisaoGeral } from './VisaoGeral';
@@ -111,6 +112,8 @@ export function App() {
         return emFormulario ? <Planilhas perfis={perfis} /> : <Fontes perfis={perfis} tipoFixo="PLANILHA" />;
       case 'fontes/dashboards':
         return emFormulario ? <Dashboards perfis={perfis} /> : <Fontes perfis={perfis} tipoFixo="RELATORIO" />;
+      case 'oportunidades/':
+        return <Oportunidades perfis={perfis} />;
       case 'mapa/':
         return <Mapa />;
       case 'configuracoes/geral':

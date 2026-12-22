@@ -11,6 +11,7 @@ const NOME_LISTA: Record<string, string> = {
   categoria_informacao: 'Categoria da informação',
   classificacao_informacao: 'Classificação da informação',
   categoria_oportunidade: 'Categoria de oportunidade',
+  classificacao_iniciativa: 'Classificação da iniciativa',
   categoria_sistema: 'Categoria de sistema',
   ciclo_vida: 'Ciclo de vida',
   criticidade: 'Criticidade',
@@ -27,6 +28,7 @@ export const LISTAS_DOS_CADASTROS = [
   'criticidade',
   'lgpd',
   'frequencia',
+  'classificacao_iniciativa',
 ];
 
 
