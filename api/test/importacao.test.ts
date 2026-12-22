@@ -93,7 +93,8 @@ describe('Importação Excel (Etapa 12)', () => {
     a.abas.fontes.push({ _linha: 5, nome: 'Ponto', area: 'Inexistente', tipo: 'Sistema' } as never);
     a.abas.fontes.push({ _linha: 6, nome: 'Outra', area: 'RH', tipo: 'Sistema', localizacao: 'https://x.com' } as never);
     a.abas.fontes.push({ _linha: 8, nome: 'Cubo', area: 'RH', tipo: 'Planilha', audiencia: 'x' } as never);
-    a.abas.fontes.push({ _linha: 7, nome: 'Mais', area: 'RH', tipo: 'Planilha', dados: 'Nenhum' } as never);
+    a.abas.fontes.push({ _linha: 7, nome: 'Mais', area: 'RH', tipo: 'Planilha', dados: 'Nenhum' } as never);
+
     const v = await amb.chamar('POST', '/importacao/validar', a, 'curadora');
     const erro = (aba: string, linha: number) => v.json.resultados.find((r: { aba: string; linha: number }) => r.aba === aba && r.linha === linha)?.erro;
     expect(erro('dados', 3)).toBe('nome_duplicado_na_area');
@@ -120,7 +121,7 @@ describe('Importação Excel (Etapa 12)', () => {
             { nome: 'C', area: 'RH', dono_nome: 'Ana Dona; Caio Curador' },
             { nome: 'D', area: 'RH', curador_nome: 'Fulano' },
             { nome: 'E', area: 'Financeiro' },
-            { nome: 'F', area: 'RH', criticidade: 'x', lgpd: 'Inválido' },
+            { nome: 'F', area: 'RH', lgpd: 'Inválido' },
           ],
           fontes: [{ nome: 'G', area: 'RH', tipo: 'Cubo' }, { nome: 'H', area: 'RH' }],
         },
@@ -133,7 +134,7 @@ describe('Importação Excel (Etapa 12)', () => {
       'dono_unico',
       'curador_nao_encontrado',
       'acesso_negado',
-      'criticidade_invalido',
+      'lgpd_invalido',
       'tipo_invalido',
       'tipo_obrigatorio',
     ]);

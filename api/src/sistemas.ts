@@ -4,7 +4,7 @@ import { alterarVinculo, dadosDoSistema, incluirVinculo, lerPapel, removerVincul
 import { PERFIS_ESCRITA } from './indicadores';
 import { rotasVinculos } from './vinculos';
 import type { AppEnv, Usuario } from './tipos';
-import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontrado, negado, texto, tratarErro } from './validacao';
+import { auditar, chaveNome, conflito, corpo, invalido, naoEncontrado, negado, texto, tratarErro } from './validacao';
 
 /**
  * Sistemas (#19, RF-SIS-001). Mesmas regras do Indicador e do Dado:
@@ -19,18 +19,13 @@ import { auditar, chaveNome, conflito, corpo, invalido, itemDeLista, naoEncontra
 
 
 /** Campo do corpo → lista controlada que o valida. */
-export const CLASSIFICACAO = {
-  categoria: 'categoria_sistema',
-  criticidade: 'criticidade',
-  ciclo_vida: 'ciclo_vida',
-} as const;
-const COLUNAS = ['nome', 'area_id', 'fabricante', 'finalidade', ...Object.keys(CLASSIFICACAO)] as const;
+// Categoria, Criticidade e Ciclo de vida saíram do módulo Sistemas (as colunas seguem no banco, sem uso).
+const COLUNAS = ['nome', 'area_id', 'fabricante', 'finalidade'] as const;
 
 type Sistema = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
-const SELECT = `SELECT s.id, s.nome, s.fabricante, s.finalidade, s.area_id, a.nome AS area_nome, ${Object.keys(CLASSIFICACAO)
-  .map((k) => `s.${k}`)
-  .join(', ')}, s.status, s.revisao, s.ativo, s.criado_em, s.atualizado_em FROM sistema s LEFT JOIN area a ON a.id = s.area_id`;
+const SELECT =
+  "SELECT s.id, s.nome, s.fabricante, s.finalidade, s.area_id, a.nome AS area_nome, s.status, s.revisao, s.ativo, s.criado_em, s.atualizado_em FROM sistema s LEFT JOIN area a ON a.id = s.area_id";
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
 const buscar = (db: D1Database, id: string) => db.prepare(`${SELECT} WHERE s.id = ?`).bind(id).first();
@@ -45,7 +40,6 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
     fabricante: texto(b.fabricante, 'fabricante', { max: 150 }),
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),
   };
-  for (const [k, lista] of Object.entries(CLASSIFICACAO)) campos[k] = await itemDeLista(db, lista, b[k], k);
   return campos as Record<(typeof COLUNAS)[number], string | null> & { nome: string; area_id: string };
 }
 
@@ -94,7 +88,7 @@ export function rotasSistemas() {
   r.get('/', async (c) => {
     const filtros: string[] = [];
     const params: unknown[] = [];
-    for (const k of ['area_id', 'categoria', 'criticidade', 'ciclo_vida'] as const) {
+    for (const k of ['area_id'] as const) {
       const v = c.req.query(k);
       if (v) {
         filtros.push(`s.${k} = ?`);

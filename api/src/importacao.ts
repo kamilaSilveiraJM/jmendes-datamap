@@ -62,8 +62,6 @@ export const ABAS: Aba[] = [
       { chave: 'origem', titulo: 'Origem do dado', multi: true, ajuda: 'Nomes de fontes (catálogo ou aba Fonte de Dados), separados por ;. Sistema entra como Origem' },
       { chave: 'possui_formula', titulo: 'O dado possui alguma fórmula ou cálculo?', opcoes: 'sim_nao', ajuda: 'Sim ou Não' },
       { chave: 'formula_calculo', titulo: 'Descreva a fórmula, cálculo ou ajuste realizado' },
-      { chave: 'frequencia', titulo: 'Periodicidade (atualização)', lista: 'frequencia' },
-      { chave: 'criticidade', titulo: 'Criticidade', lista: 'criticidade' },
     ],
   },
   {
@@ -290,8 +288,6 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
             lgpd: codigo('lgpd', l.lgpd),
             possui_formula: ['sim', 's'].includes(sn) ? 'sim' : ['não', 'nao', 'n'].includes(sn) ? 'nao' : sn ? 'x' : formula ? 'sim' : null,
             formula_calculo: formula,
-            frequencia_atualizacao: codigo('frequencia', l.frequencia),
-            criticidade: codigo('criticidade', l.criticidade),
           });
           const donos = varios(l.dono_nome);
           if (donos.length > 1) throw invalido('dono_unico');

@@ -20,10 +20,10 @@ const atribuir = async (tipo: string, id: string, oid: string, papel: string) =>
 describe('sistemas: cadastro (RF-SIS-001)', () => {
   it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
     const r = await criar(
-      novo({ fabricante: 'Fornecedor X', finalidade: 'Folha de pagamento', categoria: 'HCM', criticidade: 'ALTA', ciclo_vida: 'EM_USO', freq_recertificacao: 'ANUAL' }),
+      novo({ fabricante: 'Fornecedor X', finalidade: 'Folha de pagamento', freq_recertificacao: 'ANUAL' }),
     );
     expect(r.status, JSON.stringify(r.json)).toBe(201);
-    expect(r.json).toMatchObject({ area_nome: 'TI', status: 'PUBLICADO', categoria: 'HCM', ciclo_vida: 'EM_USO', fabricante: 'Fornecedor X', ativo: 1 });
+    expect(r.json).toMatchObject({ area_nome: 'TI', status: 'PUBLICADO', fabricante: 'Fornecedor X', ativo: 1 });
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'SISTEMA'").all()).toEqual([{ acao: 'INCLUSAO' }]);
   });
 
@@ -31,8 +31,6 @@ describe('sistemas: cadastro (RF-SIS-001)', () => {
     ['sem nome', { area_id: 'ti' }],
     ['sem área proprietária', { nome: 'X' }],
     ['área inativa', { nome: 'X', area_id: 'velha' }],
-    ['categoria fora da lista', { nome: 'X', area_id: 'ti', categoria: 'CRM' }],
-    ['ciclo de vida fora da lista', { nome: 'X', area_id: 'ti', ciclo_vida: 'ETERNO' }],
   ])('recusa %s', async (_, corpo) => {
     expect((await criar(corpo)).status).toBe(400);
   });
@@ -60,9 +58,9 @@ describe('sistemas: permissões, edição e pendências', () => {
   });
 
   it('edita, inativa (auditado como EXCLUSAO) e filtra', async () => {
-    const id = (await criar(novo({ categoria: 'ERP' }))).json.id;
-    expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'Folha', categoria: 'ERP' }))).json.nome).toBe('Folha');
-    expect((await amb.chamar('GET', '/sistemas?categoria=ERP')).json).toHaveLength(1);
+    const id = (await criar(novo({ fabricante: 'ERP Co' }))).json.id;
+    expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'Folha' }))).json.nome).toBe('Folha');
+    expect((await amb.chamar('GET', '/sistemas?area_id=ti')).json).toHaveLength(1);
     expect((await amb.chamar('GET', '/sistemas?q=fol')).json).toHaveLength(1);
     expect((await amb.chamar('POST', `/workflow/sistema/${id}/inativar`)).status).toBe(200);
     expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'Folha' }))).json.erro).toBe('registro_inativo');
