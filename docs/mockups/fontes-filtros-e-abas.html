@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Mockup – Fontes de dados</title>
+<style>
+:root{--az:rgb(0,101,121);--azc:rgb(230,240,242);--b:rgb(215,215,215);--f:rgb(245,246,247)}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,'Segoe UI',sans-serif;background:var(--f);color:#000;padding:24px}
+.rot{display:inline-block;background:#000;color:#fff;padding:4px 12px;border-radius:4px;font-size:.85rem;margin:8px 0 12px}
+.tela{max-width:1100px;margin:0 auto 40px}
+h1{font-size:1.75rem;margin:0 0 4px}.sub{color:#5a5a5a;margin:0 0 16px}
+.card{background:#fff;border:1px solid var(--b);border-radius:8px;padding:16px;margin-bottom:12px}
+.filtros{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px;align-items:end}
+label{display:flex;flex-direction:column;font-weight:600;font-size:.9rem;gap:4px}
+.in{font-weight:400;border:1px solid var(--b);border-radius:6px;padding:8px 10px;color:#777;background:#fff}
+.rodape{display:flex;justify-content:space-between;align-items:center;margin-top:14px}
+.chk{font-weight:600;font-size:.9rem;display:flex;gap:6px;align-items:center}
+.btn-o{border:1px solid var(--az);color:var(--az);background:#fff;border-radius:6px;padding:7px 14px}
+.abas{display:flex;justify-content:space-between;align-items:center;padding:0 12px}
+.abas nav{display:flex;gap:6px}.abas a{padding:14px 18px;border-bottom:3px solid transparent}
+.abas a.at{color:var(--az);font-weight:600;border-bottom-color:var(--az)}
+.novo{background:var(--az);color:#fff;border-radius:6px;padding:9px 16px;font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:.9rem}th{background:var(--azc);text-align:left;padding:10px}td{padding:10px;border-bottom:1px solid var(--b)}
+.dest{outline:2px dashed var(--az);outline-offset:3px}
+.nota{font-size:.85rem;color:#5a5a5a;margin-top:6px}
+</style></head><body>
+
+<div class="tela">
+<span class="rot">ANTES</span>
+<h1>Fontes de dados</h1><p class="sub">Consulte as fontes cadastradas (sistemas, planilhas e dashboards) e seus vínculos com dados e informações.</p>
+<div class="card abas"><nav><a class="at">Todas as fontes</a><a>Sistemas</a><a>Planilhas</a><a>Dashboards</a></nav><span class="novo">+ Nova fonte</span></div>
+<div class="card"><div class="filtros">
+<label>Tipo de fonte<span class="in" style="color:#000">Todos ▾</span></label>
+<label>Fonte<span class="in">Nome da fonte</span></label>
+<label>Dado<span class="in">Nome do dado</span></label>
+<label>Informação<span class="in">Nome da informação</span></label>
+<label>Área responsável<span class="in" style="color:#000">Todas as áreas ▾</span></label>
+<label>Status<span class="in" style="color:#000">Todos ▾</span></label></div>
+<div class="rodape"><label class="chk"><input type="checkbox"> Incluir inativas</label><span class="btn-o">Limpar filtros</span></div></div>
+</div>
+
+<div class="tela">
+<span class="rot" style="background:var(--az)">DEPOIS (proposta)</span>
+<h1>Fontes de dados</h1><p class="sub">Consulte as fontes cadastradas (sistemas, planilhas e dashboards) e seus vínculos com dados e informações.</p>
+<div class="card"><div class="filtros">
+<label>Fonte<span class="in">Nome da fonte</span></label>
+<label>Dado<span class="in">Nome do dado</span></label>
+<label>Informação<span class="in">Nome da informação</span></label>
+<label>Área responsável<span class="in" style="color:#000">Todas as áreas ▾</span></label>
+<label>Status<span class="in" style="color:#000">Todos ▾</span></label>
+<span></span></div>
+<div class="rodape"><label class="chk"><input type="checkbox"> Incluir inativas</label><span class="btn-o">Limpar filtros</span></div></div>
+<div class="card abas dest"><nav><a class="at">Todas as fontes</a><a>Sistemas</a><a>Planilhas</a><a>Dashboards</a></nav><span class="novo">+ Nova fonte</span></div>
+<div class="card"><table><thead><tr><th>Tipo</th><th>Fonte</th><th>Área</th><th>Status</th></tr></thead>
+<tbody><tr><td>Planilha</td><td>Hora Estrutural Ferro+ Janeiro a Dezembro</td><td>GERENCIA DE RECURSOS HUMANOS</td><td>Rascunho</td></tr>
+<tr><td>Sistema</td><td>Folha de pagamento</td><td>GERENCIA DE RECURSOS HUMANOS</td><td>Publicado</td></tr></tbody></table></div>
+<p class="nota">Tracejado = elemento movido. Filtro "Tipo de fonte" removido: a escolha passa a ser feita pelos botões Todas as fontes / Sistemas / Planilhas / Dashboards, agora abaixo dos filtros.</p>
+</div>
+</body></html>
