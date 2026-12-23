@@ -19,6 +19,14 @@ describe('planilhas: cadastro (#23)', () => {
     expect(r.json).toMatchObject({ origem_nome: 'Extração mensal do Senior' });
   });
 
+  it('guarda a descrição da origem (opcional, até 500 caracteres)', async () => {
+    const r = await criar(novo({ origem_nome: 'Senior', origem_descricao: 'Módulo Folha de pagamento' }));
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ origem_descricao: 'Módulo Folha de pagamento' });
+    expect((await criar(novo({ nome: 'Sem descrição' }))).json).toMatchObject({ origem_descricao: null });
+    expect((await criar(novo({ nome: 'Longa', origem_descricao: 'x'.repeat(501) }))).status).toBe(400);
+  });
+
   it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
     const r = await criar(
       novo({ finalidade: 'Planejar férias', localizacao: LINK, freq_recertificacao: 'ANUAL' }),

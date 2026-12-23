@@ -16,6 +16,7 @@ type Dashboard = {
   nome: string;
   localizacao: string | null;
   origem_nome: string | null; // Origem dos dados brutos
+  origem_descricao: string | null;
   finalidade: string | null;
   area_id: string;
   area_nome: string | null;
@@ -50,6 +51,7 @@ const VAZIO = {
   area_id: '',
   localizacao: '',
   origem_nome: '',
+  origem_descricao: '',
   dados_ids: [] as string[], // Dado vinculado (vários)
   indicadores_ids: [] as string[], // Informação vinculada (várias)
   ativo: true,
@@ -148,6 +150,7 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
       area_id: s.area_id,
       localizacao: s.localizacao ?? '',
       origem_nome: s.origem_nome ?? '',
+      origem_descricao: s.origem_descricao ?? '',
       dados_ids: v.dados_ids,
       indicadores_ids: v.indicadores_ids,
       ativo: Boolean(s.ativo),
@@ -236,6 +239,11 @@ export function Dashboards({ perfis }: { perfis: Perfil[] }) {
           <label className="largo">
             Origem dos dados brutos
             <input required maxLength={150} {...campo('origem_nome')} />
+          </label>
+          <label className="largo">
+            Descrição da origem (opcional)
+            <textarea maxLength={500} rows={2} {...campo('origem_descricao')} />
+            <span className="ajuda">Informe mais detalhes sobre a origem. Ex.: módulo do sistema, nome do relatório.</span>
           </label>
           <MaisLista titulo="Dado vinculado" vazio="Escolha um dado" opcoes={rasc.opcoesDados(dadosOpcoes)} valor={form.dados_ids} onChange={(v) => setForm({ ...form, dados_ids: v })} aoCadastrar={areasEscrita.length ? () => setJanela('dado') : undefined} />
           <MaisLista titulo="Informação vinculada" vazio="Escolha uma informação" opcoes={rasc.opcoesInfos(infosOpcoes)} valor={form.indicadores_ids} onChange={(v) => setForm({ ...form, indicadores_ids: v })} aoCadastrar={areasEscrita.length ? () => setJanela('info') : undefined} rotuloCadastrar="Cadastrar nova informação" />
