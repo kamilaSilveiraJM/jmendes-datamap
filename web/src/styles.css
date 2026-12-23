@@ -328,5 +328,5 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .modal-dado { width: min(720px, 94vw); max-height: 90vh; overflow-y: auto; border: 1px solid var(--borda); border-radius: 8px; padding: 20px; }
 .modal-dado h2, .modal-dado .ajuda, .modal-dado .aviso { flex-basis: 100%; margin: 0; }
 .modal-dado .aviso { box-sizing: border-box; }
-.modal-dado .rodape-modal { flex-basis: 100%; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borda); }
+.rodape-modal { flex-basis: 100%; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borda); }
 .modal-dado::backdrop { background: rgba(0, 0, 0, 0.55); }

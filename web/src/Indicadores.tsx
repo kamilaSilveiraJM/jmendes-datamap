@@ -501,7 +501,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
               }}
             />
           )}
-          <div className="acoes">
+          <div className="acoes rodape-modal">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={cancelar}>
               Cancelar
