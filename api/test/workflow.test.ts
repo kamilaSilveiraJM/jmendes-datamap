@@ -52,7 +52,7 @@ describe('registro sem fluxo de aprovação (18/12/2026)', () => {
 
   it('informação não tem responsáveis atribuídos', async () => {
     const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pessoa('dona'), papel: 'DONO' });
-    expect(r.json.erro).toBe('informacao_sem_responsaveis');
+    expect(r.json.erro).toBe('tipo_ativo_invalido');
   });
 });
 

@@ -12,10 +12,6 @@ beforeEach(async () => {
 const novo = (extra: Record<string, unknown> = {}) => ({ nome: 'Sistema de folha', area_id: 'ti', ...extra });
 const criar = (corpo: Record<string, unknown> = novo(), oid?: string) => amb.chamar('POST', '/sistemas', corpo, oid);
 const pessoa = (oid: string) => (amb.db.sql.prepare('SELECT id FROM pessoa WHERE entra_oid = ?').get(oid) as { id: string }).id;
-const atribuir = async (tipo: string, id: string, oid: string, papel: string) => {
-  const r = await amb.chamar('POST', '/responsaveis', { tipo_ativo: tipo, ativo_id: id, pessoa_id: pessoa(oid), papel });
-  expect(r.status, JSON.stringify(r.json)).toBe(201);
-};
 
 describe('sistemas: cadastro (RF-SIS-001)', () => {
   it('cria como PUBLICADO (Ativo) com todos os campos e auditoria', async () => {
@@ -77,8 +73,7 @@ describe('sistemas: permissões, edição e pendências', () => {
     await amb.chamar('GET', '/me', undefined, 'tecnico');
     const id = (await criar()).json.id;
     expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual([]);
-    await atribuir('SISTEMA', id, 'tecnico', 'TECNICO');
-    expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual([]);
+    expect((await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: id, pessoa_id: pessoa('tecnico'), papel: 'TECNICO' })).status).toBe(400); // sistema não tem responsáveis (#191)
     expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'X' }), 'curadora')).status).toBe(200);
     expect((await amb.chamar('POST', `/workflow/sistema/${id}/submeter`, undefined, 'curadora')).status).toBe(404);
     expect((await amb.chamar('POST', `/workflow/sistema/${id}/inativar`, undefined, 'leitor')).status).toBe(403);

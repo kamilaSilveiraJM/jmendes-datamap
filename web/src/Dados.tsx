@@ -2,7 +2,7 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
-import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
+import { ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
@@ -54,7 +54,7 @@ const fontesDoDado = (d: Dado) => [
   ...(d.fonte_dashboards?.split('; ') ?? []).map((nome) => ({ tipo: 'Dashboard', nome })),
 ];
 
-const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', lgpd: 'classificação LGPD', tecnico: 'Responsável técnico', fonte: 'ao menos uma fonte (sistema, planilha ou dashboard)' };
+const PENDENCIA: Record<string, string> = { dono: 'Dono', curador: 'Curador', lgpd: 'classificação LGPD', fonte: 'ao menos uma fonte (sistema, planilha ou dashboard)' };
 
 const VAZIO = {
   nome: '',
@@ -397,7 +397,7 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
               </optgroup>
             </select>
           </label>
-          {form.id && <ResponsaveisAtivo tipo="DADO" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
+          {form.id && <ResponsaveisAtivo id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => setForm(null)}>

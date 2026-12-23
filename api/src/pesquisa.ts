@@ -96,7 +96,7 @@ export function rotasPesquisa() {
           `SELECT r.papel, p.id AS pessoa_id, r.equipe_id, COALESCE(p.nome, e.nome) AS nome, p.cargo
            FROM ativo_responsavel r LEFT JOIN pessoa p ON p.id = r.pessoa_id LEFT JOIN equipe e ON e.id = r.equipe_id
            WHERE r.tipo_ativo = ? AND r.ativo_id = ?
-           ORDER BY CASE r.papel WHEN 'DONO' THEN 1 WHEN 'CURADOR' THEN 2 WHEN 'TECNICO' THEN 3 ELSE 4 END, COALESCE(p.nome, e.nome) COLLATE NOCASE`,
+           ORDER BY CASE r.papel WHEN 'DONO' THEN 1 ELSE 2 END, COALESCE(p.nome, e.nome) COLLATE NOCASE`,
         )
         .bind(tipo, id)
         .all(),

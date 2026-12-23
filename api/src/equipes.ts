@@ -17,7 +17,6 @@ const TIPOS = ['EQUIPE', 'GRUPO'];
 
 const SELECT = `SELECT e.id, e.nome, e.tipo, e.area_id, a.nome AS area_nome, e.descricao, e.ativo,
   (SELECT COUNT(*) FROM equipe_membro m JOIN pessoa p ON p.id = m.pessoa_id AND p.ativo = 1 WHERE m.equipe_id = e.id) AS n_membros,
-  (SELECT COUNT(*) FROM ativo_responsavel r WHERE r.equipe_id = e.id) AS n_responsabilidades,
   (SELECT COUNT(*) FROM indicador_consumidor ic WHERE ic.equipe_id = e.id) AS n_consumos
   FROM equipe e LEFT JOIN area a ON a.id = e.area_id`;
 

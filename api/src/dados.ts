@@ -88,7 +88,6 @@ export async function pendenciasDado(db: D1Database, id: string): Promise<string
   if (!papeis.includes('DONO')) faltam.push('dono');
   if (!papeis.includes('CURADOR')) faltam.push('curador');
   if (!d.lgpd && cfg.exigir_lgpd) faltam.push('lgpd');
-  if (cfg.exigir_tecnico && !papeis.includes('TECNICO')) faltam.push('tecnico');
   if (cfg.exigir_vinculo) {
     const fonte = await db
       .prepare(

@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { useParametroRota } from './navegacao';
 import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
-import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { type Tipo, VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
 import { CampoLocalizacao } from './CampoLocalizacao';
@@ -37,7 +36,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { localizacao: 'localização', tecnico: 'Responsável técnico' };
+const PENDENCIA: Record<string, string> = { localizacao: 'localização' };
 
 /** Vizinhos da planilha (botões da linha). */
 const VIZINHOS: [Tipo, string][] = [
@@ -68,7 +67,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
   const [filtro, setFiltro] = useState({ q: '', area_id: '' });
   const [vinculo, setVinculo] = useState<{ item: Planilha; para: Tipo } | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Planilha | null>(null);
-  const [responsaveisDe, setResponsaveisDe] = useState<Planilha | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [dadosOpcoes, setDadosOpcoes] = useState<OpcaoMais[]>([]);
   const [infosOpcoes, setInfosOpcoes] = useState<OpcaoMais[]>([]);
@@ -267,7 +265,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
             aoAdicionarDado={(id) => setForm({ ...form, dados_ids: [...form.dados_ids, id] })}
             aoAdicionarInfo={(id) => setForm({ ...form, indicadores_ids: [...form.indicadores_ids, id] })}
           />
-          {form.id && <ResponsaveisAtivo tipo="PLANILHA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => {
@@ -340,9 +337,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
                     <button type="button" className="neutro" onClick={() => setFluxoDe(s)}>
                       Histórico
                     </button>
-                    <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
-                      Responsáveis
-                    </button>
                     {VIZINHOS.map(([para, rotuloBotao]) => (
                       <button key={para} type="button" className="neutro" onClick={() => setVinculo({ item: s, para })}>
                         {rotuloBotao}
@@ -359,16 +353,6 @@ export function Planilhas({ perfis }: { perfis: Perfil[] }) {
             </tbody>
           </table>
         </div>
-      )}
-      {responsaveisDe && (
-        <PainelResponsaveis
-          key={responsaveisDe.id}
-          tipo="PLANILHA"
-          id={responsaveisDe.id}
-          nome={responsaveisDe.nome}
-          editavel={podeEscrever(perfis, responsaveisDe.area_id) && Boolean(responsaveisDe.ativo)}
-          fechar={() => setResponsaveisDe(null)}
-        />
       )}
       {fluxoDe && (
         <FluxoAtivo key={fluxoDe.id} tipo="PLANILHA" id={fluxoDe.id} nome={fluxoDe.nome} status={fluxoDe.status} aoMudar={carregar} fechar={() => setFluxoDe(null)} />

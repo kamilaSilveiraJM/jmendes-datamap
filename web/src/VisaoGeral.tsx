@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import type { Area, ItemLista, Perfil } from './Indicadores';
+import type { Area, ItemLista } from './Indicadores';
 import { ListaBusca } from './ListaBusca';
-import { Governanca } from './Responsaveis';
 
 /** Visão geral (Etapa 6): página inicial com os números do catálogo. Só consulta. */
 
@@ -36,7 +35,7 @@ function Cartao({ icone, titulo, valor, detalhe }: { icone: string; titulo: stri
   );
 }
 
-export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string }) {
+export function VisaoGeral() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [consumidores, setConsumidores] = useState<{ tipo: string; id: string; nome: string }[]>([]);
@@ -231,9 +230,6 @@ export function VisaoGeral({ perfis, meuId }: { perfis: Perfil[]; meuId: string 
               </ul>
             </section>
           </div>
-
-          {/* Antiga aba "Sem Dono e por pessoa" do módulo Responsáveis (removido do menu em 14/12/2026). */}
-          <Governanca perfis={perfis} meuId={meuId} />
         </>
       )}
     </>

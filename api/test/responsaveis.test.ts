@@ -27,15 +27,14 @@ beforeEach(async () => {
 });
 
 describe('responsáveis: atribuição (#25)', () => {
-  it('atribui Dono, Curador e Técnico com auditoria', async () => {
+  it('atribui Dono e Curador com auditoria', async () => {
     expect((await atribuir(vinculo('dono-rh', 'DONO'))).status).toBe(201);
-    expect((await atribuir(vinculo('cur-rh', 'CURADOR'))).status).toBe(201);
-    const r = await atribuir(vinculo('tecnico', 'TECNICO'));
+    const r = await atribuir(vinculo('cur-rh', 'CURADOR'));
     expect(r.status).toBe(201);
-    expect(r.json.map((x: { papel: string }) => x.papel)).toEqual(['DONO', 'CURADOR', 'TECNICO']);
+    expect(r.json.map((x: { papel: string }) => x.papel)).toEqual(['DONO', 'CURADOR']);
     expect(r.json[0]).not.toHaveProperty('email');
     const acoes = amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'DADO' AND acao = 'INCLUSAO'").all();
-    expect(acoes).toHaveLength(4); // cadastro do dado + 3 atribuições
+    expect(acoes).toHaveLength(3); // cadastro do dado + 2 atribuições
   });
 
   it('a pendência de Dono e Curador some depois da atribuição', async () => {
@@ -54,12 +53,22 @@ describe('responsáveis: atribuição (#25)', () => {
     expect((await atribuir(vinculo(oid, papel))).status).toBe(201);
   });
 
-  it('nos demais ativos, Dono e Curador continuam exigindo o perfil na área', async () => {
-    amb.db.sql.exec("INSERT INTO area (id, nome) VALUES ('ti', 'TI')");
+  it('só o dado tem responsáveis: sistema, planilha, dashboard e informação são recusados (#191)', async () => {
     const sistema = (await amb.chamar('POST', '/sistemas', { nome: 'ERP', area_id: 'rh' })).json.id;
     const r = await atribuir({ tipo_ativo: 'SISTEMA', ativo_id: sistema, pessoa_id: pid('tecnico'), papel: 'DONO' });
     expect(r.status).toBe(400);
-    expect(r.json.erro).toBe('pessoa_inelegivel');
+    expect(r.json.erro).toBe('tipo_ativo_invalido');
+    const ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
+    expect((await atribuir({ tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pid('dono-rh'), papel: 'DONO' })).json.erro).toBe('tipo_ativo_invalido');
+    for (const tipo of ['PLANILHA', 'RELATORIO']) expect((await atribuir({ tipo_ativo: tipo, ativo_id: 'x', pessoa_id: pid('dono-rh'), papel: 'DONO' })).status).toBe(400);
+  });
+
+  it('só Dono e Curador, e só pessoas (sem Técnico, Atualização nem equipe)', async () => {
+    expect((await atribuir(vinculo('dono-rh', 'TECNICO'))).json.erro).toBe('papel_invalido');
+    expect((await atribuir(vinculo('dono-rh', 'ATUALIZACAO'))).json.erro).toBe('papel_invalido');
+    const eq = await atribuir({ tipo_ativo: 'DADO', ativo_id: dadoId, equipe_id: 'eq1', papel: 'CURADOR' });
+    expect(eq.status).toBe(400);
+    expect(eq.json.erro).toBe('equipe_nao_permitida');
   });
 
   it('aceita Dono com perfil global', async () => {
@@ -68,7 +77,7 @@ describe('responsáveis: atribuição (#25)', () => {
 
   it('recusa pessoa inativa, papel inválido, tipo inválido e ativo inexistente', async () => {
     amb.db.sql.exec("UPDATE pessoa SET ativo = 0 WHERE entra_oid = 'tecnico'");
-    expect((await atribuir(vinculo('tecnico', 'TECNICO'))).status).toBe(400);
+    expect((await atribuir(vinculo('tecnico', 'CURADOR'))).status).toBe(400);
     expect((await atribuir(vinculo('cur-rh', 'RESPONSAVEL'))).status).toBe(400);
     expect((await atribuir(vinculo('cur-rh', 'CURADOR', { tipo_ativo: 'AREA' }))).status).toBe(400);
     expect((await atribuir(vinculo('cur-rh', 'CURADOR', { ativo_id: 'nao' }))).status).toBe(404);
@@ -91,7 +100,7 @@ describe('responsáveis: atribuição (#25)', () => {
     expect(() => amb.db.sql.prepare(ins).run(pid('dono-global'))).toThrow();
   });
 
-  it('vários Curadores e Técnicos; repetição exata é recusada', async () => {
+  it('vários Curadores; repetição exata é recusada', async () => {
     await amb.darPerfil('cur-global', 'CURADOR', null);
     expect((await atribuir(vinculo('cur-rh', 'CURADOR'))).status).toBe(201);
     expect((await atribuir(vinculo('cur-global', 'CURADOR'))).status).toBe(201);
@@ -119,8 +128,8 @@ describe('responsáveis: permissões', () => {
   it('Curador da área atribui; de outra área e Consulta não', async () => {
     await amb.darPerfil('cur-fin', 'CURADOR', 'fin');
     expect((await atribuir(vinculo('dono-rh', 'DONO'), 'cur-rh')).status).toBe(201);
-    expect((await atribuir(vinculo('tecnico', 'TECNICO'), 'cur-fin')).status).toBe(403);
-    expect((await atribuir(vinculo('tecnico', 'TECNICO'), 'leitor')).status).toBe(403);
+    expect((await atribuir(vinculo('tecnico', 'CURADOR'), 'cur-fin')).status).toBe(403);
+    expect((await atribuir(vinculo('tecnico', 'CURADOR'), 'leitor')).status).toBe(403);
     expect((await amb.chamar('DELETE', '/responsaveis', vinculo('dono-rh', 'DONO'), 'leitor')).status).toBe(403);
   });
 
@@ -132,46 +141,23 @@ describe('responsáveis: permissões', () => {
   });
 });
 
-describe('responsáveis: candidatos, visão por pessoa e ativos sem Dono', () => {
+describe('responsáveis: candidatos (e rotas removidas em #191)', () => {
   it('candidatos do dado sem cadastro (formulário Novo dado): todas as pessoas ativas', async () => {
     const r = await amb.chamar('GET', '/responsaveis/candidatos?tipo_ativo=DADO&papel=DONO', undefined, 'cur-rh');
     expect(r.status).toBe(200);
     expect(r.json.length).toBeGreaterThanOrEqual(6);
   });
 
-  it('candidatos a Dono do dado: qualquer pessoa ativa, sem e-mail', async () => {
+  it('candidatos a Dono e Curador do dado: qualquer pessoa ativa, sem e-mail; outros papéis são recusados', async () => {
     const dono = await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=DONO`, undefined, 'cur-rh');
     expect(dono.json.map((p: { id: string }) => p.id)).toEqual(expect.arrayContaining([pid('dono-rh'), pid('dono-global'), pid('dono-fin'), pid('tecnico')]));
     expect(dono.json[0]).not.toHaveProperty('email');
-    const tec = await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=TECNICO`);
-    expect(tec.json.length).toBeGreaterThanOrEqual(6);
+    expect((await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=CURADOR`)).status).toBe(200);
+    expect((await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=TECNICO`)).status).toBe(400);
   });
 
-  it('visão por pessoa lista ativos e papéis', async () => {
-    await atribuir(vinculo('dono-rh', 'DONO'));
-    await atribuir(vinculo('dono-rh', 'TECNICO'));
-    // A informação não tem responsáveis: só o dado (14/12/2026).
-    const ind = (await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' })).json.id;
-    const neg = await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'INDICADOR', ativo_id: ind, pessoa_id: pid('dono-rh'), papel: 'DONO' });
-    expect(neg.json.erro).toBe('informacao_sem_responsaveis');
-    const r = await amb.chamar('GET', `/responsaveis/pessoa/${pid('dono-rh')}`, undefined, 'leitor');
-    expect(r.json).toEqual([
-      expect.objectContaining({ tipo_ativo: 'DADO', nome: 'Data de admissão', area_nome: 'RH', papel: 'DONO' }),
-      expect.objectContaining({ tipo_ativo: 'DADO', nome: 'Data de admissão', papel: 'TECNICO' }),
-    ]);
-    const pessoas = (await amb.chamar('GET', '/responsaveis/pessoas')).json;
-    expect(pessoas).toEqual([expect.objectContaining({ id: pid('dono-rh'), total: 2 })]);
-  });
-
-  it('lista ativos sem Dono, com filtros', async () => {
-    await amb.chamar('POST', '/indicadores', { nome: 'Turnover', area_id: 'rh' });
-    let r = await amb.chamar('GET', '/responsaveis/sem-dono', undefined, 'leitor');
-    expect(r.json).toEqual([expect.objectContaining({ tipo_ativo: 'DADO', ativo_id: dadoId, area_nome: 'RH' })]);
-    await atribuir(vinculo('dono-rh', 'DONO'));
-    r = await amb.chamar('GET', '/responsaveis/sem-dono');
-    expect(r.json).toEqual([]);
-    expect((await amb.chamar('GET', '/responsaveis/sem-dono?tipo_ativo=DADO')).json).toEqual([]);
-    expect((await amb.chamar('GET', '/responsaveis/sem-dono?area_id=fin')).json).toEqual([]);
-    expect((await amb.chamar('GET', '/responsaveis/sem-dono?tipo_ativo=XYZ')).status).toBe(400);
+  it('não existem mais "Ativos sem Dono", visão por pessoa nem vínculos por equipe', async () => {
+    for (const rota of ['/responsaveis/sem-dono', '/responsaveis/pessoas', `/responsaveis/pessoa/${pid('dono-rh')}`, '/responsaveis/vinculos'])
+      expect((await amb.chamar('GET', rota, undefined, 'leitor')).status, rota).toBe(404);
   });
 });

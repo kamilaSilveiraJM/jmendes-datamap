@@ -33,7 +33,6 @@ describe('mapa de informações (Etapa 10)', () => {
     expect(r.status).toBe(200);
     expect(r.json.informacoes.map((i: { id: string }) => i.id)).toEqual(['i1']);
     expect(r.json.dados.map((d: { id: string }) => d.id)).toEqual(['d2', 'd1']);
-    expect(r.json.dados.find((d: { id: string }) => d.id === 'd1').atualizacao).toEqual(['Pessoa Um']);
     expect(r.json.fontes.map((f: { id: string }) => f.id).sort()).toEqual(['pl1', 'r1', 's1']);
     // Área e categoria (filtros do mapa).
     expect(r.json.informacoes[0]).toMatchObject({ area_id: 'rh', categoria: null });
