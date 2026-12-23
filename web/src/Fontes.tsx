@@ -5,7 +5,7 @@ import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicado
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
-import { PAPEL_SISTEMA, VinculosDadoSistema } from './VinculosDadoSistema';
+import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
 
@@ -264,7 +264,6 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
   const t = TIPOS[tipo];
   const [item, setItem] = useState<Item | null>(null);
   const [vinculos, setVinculos] = useState<Vinculos | null>(null);
-  const [responsaveis, setResponsaveis] = useState<{ nome: string; papel: string }[]>([]);
   const [erro, setErro] = useState(false);
   const [aviso, setAviso] = useState<Aviso | null>(null);
   const secaoPedida = useParametroRota('secao');
@@ -273,14 +272,12 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
 
   const carregar = useCallback(async () => {
     try {
-      const [i, v, r] = await Promise.all([
+      const [i, v] = await Promise.all([
         apiAutenticada<Item>(`/api/v1/${t.rota}/${encodeURIComponent(id)}`),
         apiAutenticada<Vinculos>(`/api/v1/fontes/${tipo}/${encodeURIComponent(id)}/vinculos`),
-        apiAutenticada<{ nome: string; papel: string }[]>(`/api/v1/responsaveis?tipo_ativo=${tipo}&ativo_id=${encodeURIComponent(id)}`).catch(() => []),
       ]);
       setItem(i);
       setVinculos(v);
-      setResponsaveis(r);
     } catch {
       setErro(true);
     }
@@ -298,11 +295,6 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
   }
   if (!item || !vinculos) return <p>Carregando…</p>;
   const editavel = podeEscrever(perfis, item.area_id) && Boolean(item.ativo);
-  const quem = (papel: string) =>
-    responsaveis
-      .filter((r) => r.papel === papel)
-      .map((r) => r.nome)
-      .join(', ') || '—';
   const txt = (k: string) => (item[k] as string | null) || '—';
   const campos: [string, string][] = [
     ['Nome', item.nome],
@@ -310,10 +302,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
     ['Descrição', txt('finalidade')],
     ['Área responsável', item.area_nome ?? '—'],
     ...((tipo === 'SISTEMA'
-      ? [
-          ['Fabricante', txt('fabricante')],
-          ['Responsável técnico', quem('TECNICO')],
-        ]
+      ? [['Fabricante', txt('fabricante')]]
       : tipo === 'PLANILHA'
         ? [
             ['Rótulo da planilha', txt('rotulo')],
@@ -378,12 +367,8 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
                   <Icone nome="documento" /> <strong>{vinculos.informacoes.length}</strong>{' '}
                   {vinculos.informacoes.length === 1 ? 'informação vinculada' : 'informações vinculadas'}
                 </li>
-                <li>
-                  <Icone nome="camadas" /> Consumidores: {vinculos.consumidores.map((c) => c.nome).join(', ') || 'nenhum'}
-                </li>
               </ul>
             </section>
-            {tipo === 'SISTEMA' && <Modulos sistemaId={id} editavel={editavel} avisar={setAviso} aoMudar={carregar} />}
           </div>
         </div>
       )}
@@ -404,80 +389,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
   );
 }
 
-/** Módulos do sistema (Etapa 8): usados como módulo de origem nos vínculos com dados. */
-function Modulos({ sistemaId, editavel, avisar, aoMudar }: { sistemaId: string; editavel: boolean; avisar: (a: Aviso) => void; aoMudar: () => void }) {
-  const url = `/api/v1/sistemas/${encodeURIComponent(sistemaId)}/modulos`;
-  const [modulos, setModulos] = useState<Modulo[]>([]);
-  const [nome, setNome] = useState('');
-  const carregar = useCallback(() => {
-    apiAutenticada<Modulo[]>(url)
-      .then(setModulos)
-      .catch(() => setModulos([]));
-  }, [url]);
-  useEffect(() => {
-    carregar();
-  }, [carregar]);
-
-  const agir = async (f: () => Promise<unknown>, ok: string) => {
-    try {
-      await f();
-      avisar({ tipo: 'ok', texto: ok });
-      carregar();
-      aoMudar();
-    } catch (e) {
-      avisar({ tipo: 'erro', texto: mensagem(e) });
-    }
-  };
-  const incluir = (e: FormEvent) => {
-    e.preventDefault();
-    if (!nome.trim()) return;
-    agir(() => apiAutenticada(url, { metodo: 'POST', corpo: { nome } }), 'Módulo incluído.').then(() => setNome(''));
-  };
-
-  return (
-    <section className="bloco">
-      <h3 className="bloco-titulo">Módulos</h3>
-      <ul className="vinculos">
-        {modulos.length === 0 && <li>Nenhum módulo cadastrado.</li>}
-        {modulos.map((m) => (
-          <li key={m.id}>
-            <span>
-              <strong>{m.nome}</strong> — {m.n_vinculos} {m.n_vinculos === 1 ? 'vínculo' : 'vínculos'}
-            </span>
-            {editavel && (
-              <button type="button" className="neutro" onClick={() => agir(() => apiAutenticada(`${url}/${m.id}`, { metodo: 'DELETE' }), 'Módulo removido.')}>
-                Remover
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-      {editavel && (
-        <form className="formulario" onSubmit={incluir}>
-          <label>
-            Novo módulo
-            <input value={nome} maxLength={100} onChange={(e) => setNome(e.target.value)} placeholder="Ex.: Folha de pagamento" />
-          </label>
-          <div className="acoes">
-            <button type="submit">Incluir módulo</button>
-          </div>
-        </form>
-      )}
-    </section>
-  );
-}
-
-/** Valor do seletor de quem atualiza: id da pessoa ou "e:" + id da equipe. */
-const valorResponsavel = (d: DadoVinculado) =>
-  d.responsavel_atualizacao_equipe_id ? `e:${d.responsavel_atualizacao_equipe_id}` : (d.responsavel_atualizacao_id ?? '');
-const corpoResponsavel = (v: string): Record<string, string | null> =>
-  !v
-    ? { responsavel_atualizacao_id: null, responsavel_atualizacao_equipe_id: null }
-    : v.startsWith('e:')
-      ? { responsavel_atualizacao_equipe_id: v.slice(2) }
-      : { responsavel_atualizacao_id: v };
-
-/** Vínculos da fonte: dado × módulo de origem × responsável pela atualização × informações, e manutenção dos vínculos. */
+/** Vínculos da fonte: dado × módulo de origem (sistema), e manutenção dos vínculos. */
 function VinculosFonte({
   tipo,
   item,
@@ -488,8 +400,6 @@ function VinculosFonte({
 }: { tipo: Tipo; item: Item; vinculos: Vinculos; editavel: boolean; avisar: (a: Aviso) => void; aoMudar: () => void }) {
   const sistema = tipo === 'SISTEMA';
   const [modulos, setModulos] = useState<Modulo[]>([]);
-  const [pessoas, setPessoas] = useState<Ref[]>([]);
-  const [equipes, setEquipes] = useState<Ref[]>([]);
   const [gerenciar, setGerenciar] = useState(false);
 
   useEffect(() => {
@@ -497,15 +407,7 @@ function VinculosFonte({
     apiAutenticada<Modulo[]>(`/api/v1/sistemas/${encodeURIComponent(item.id)}/modulos`)
       .then(setModulos)
       .catch(() => setModulos([]));
-    if (editavel)
-      apiAutenticada<Ref[]>(`/api/v1/responsaveis/candidatos?tipo_ativo=SISTEMA&ativo_id=${encodeURIComponent(item.id)}&papel=TECNICO`)
-        .then(setPessoas)
-        .catch(() => setPessoas([]));
-    if (editavel)
-      apiAutenticada<Ref[]>('/api/v1/equipes')
-        .then(setEquipes)
-        .catch(() => setEquipes([]));
-  }, [sistema, editavel, item.id]);
+  }, [sistema, item.id]);
 
   const alterar = async (d: DadoVinculado, corpo: Record<string, string | null>) => {
     try {
@@ -556,16 +458,13 @@ function VinculosFonte({
             <thead>
               <tr>
                 <th>Dado</th>
-                {sistema && <th>Papel do sistema</th>}
                 {sistema && <th>Módulo de origem</th>}
-                {sistema && <th>Responsável pela atualização</th>}
-                <th>Informações</th>
               </tr>
             </thead>
             <tbody>
               {vinculos.dados.length === 0 && (
                 <tr>
-                  <td colSpan={sistema ? 5 : 2}>Nenhum dado vinculado.</td>
+                  <td colSpan={sistema ? 2 : 1}>Nenhum dado vinculado.</td>
                 </tr>
               )}
               {vinculos.dados.map((d) => (
@@ -573,12 +472,6 @@ function VinculosFonte({
                   <td>
                     <strong>{d.nome}</strong>
                   </td>
-                  {sistema && (
-                    <td>
-                      {PAPEL_SISTEMA[d.papel ?? ''] ?? d.papel}
-                      {d.fonte_oficial ? <span className="subtitulo">Fonte oficial</span> : null}
-                    </td>
-                  )}
                   {sistema && (
                     <td>
                       {editavel ? (
@@ -599,61 +492,16 @@ function VinculosFonte({
                       )}
                     </td>
                   )}
-                  {sistema && (
-                    <td>
-                      {editavel ? (
-                        <select
-                          aria-label={`Responsável pela atualização de ${d.nome}`}
-                          value={valorResponsavel(d)}
-                          onChange={(e) => alterar(d, corpoResponsavel(e.target.value))}
-                        >
-                          <option value="">Não informado</option>
-                          {valorResponsavel(d) && ![...pessoas.map((p) => p.id), ...equipes.map((q) => `e:${q.id}`)].includes(valorResponsavel(d)) && (
-                            <option value={valorResponsavel(d)}>{d.responsavel_atualizacao_nome}</option>
-                          )}
-                          <optgroup label="Pessoas">
-                            {pessoas.map((p) => (
-                              <option key={p.id} value={p.id}>
-                                {p.nome}
-                              </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label="Equipes e grupos">
-                            {equipes.map((q) => (
-                              <option key={q.id} value={`e:${q.id}`}>
-                                {q.nome}
-                              </option>
-                            ))}
-                          </optgroup>
-                        </select>
-                      ) : (
-                        (d.responsavel_atualizacao_nome ?? '—')
-                      )}
-                    </td>
-                  )}
-                  <td>
-                    {d.informacoes.length === 0
-                      ? '—'
-                      : d.informacoes.map((i, n) => (
-                          <span key={i.id}>
-                            {n > 0 && ', '}
-                            <a href={`#/informacoes?id=${encodeURIComponent(i.id)}`}>{i.nome}</a>
-                          </span>
-                        ))}
-                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        {sistema && editavel && modulos.length === 0 && vinculos.dados.length > 0 && (
-          <p className="dica">Cadastre os módulos do sistema em Dados gerais para indicar o módulo de origem de cada dado.</p>
-        )}
       </section>
 
       {gerenciar && (
         <>
-          {sistema && <VinculosDadoSistema lado="SISTEMA" id={item.id} nome={item.nome} editavel={editavel} fechar={fecharGerenciar} />}
+          {sistema && <VinculosDadoSistema lado="SISTEMA" id={item.id} nome={item.nome} editavel={editavel} fechar={fecharGerenciar} semPapel />}
           {!sistema && <VinculosSimples de={tipo} id={item.id} nome={item.nome} para="DADO" editavel={editavel} fechar={fecharGerenciar} />}
           {!sistema && <VinculosSimples de={tipo} id={item.id} nome={item.nome} para="INDICADOR" editavel={editavel} fechar={fecharGerenciar} />}
           {tipo !== 'RELATORIO' && (
@@ -673,15 +521,6 @@ function VinculosFonte({
                   <a href={`#/informacoes?id=${encodeURIComponent(i.id)}`}>{i.nome}</a> · {i.area_nome ?? '—'}
                 </span>
               </li>
-            ))}
-          </ul>
-        </section>
-        <section className="bloco">
-          <h3 className="bloco-titulo">Consumidores</h3>
-          <ul className="vinculos">
-            {vinculos.consumidores.length === 0 && <li>Nenhum consumidor registrado nas informações vinculadas.</li>}
-            {vinculos.consumidores.map((c) => (
-              <li key={c.id}>{c.nome}</li>
             ))}
           </ul>
         </section>

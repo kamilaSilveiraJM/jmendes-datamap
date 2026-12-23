@@ -72,11 +72,11 @@ describe('sistemas: permissões, edição e pendências', () => {
     expect(amb.db.sql.prepare("SELECT acao FROM auditoria WHERE tipo_ativo = 'SISTEMA' ORDER BY rowid DESC LIMIT 1").get()).toEqual({ acao: 'EXCLUSAO' });
   });
 
-  it('pendências indicam o Responsável Técnico (RN-SIS-001), mas não bloqueiam edição nem inativação', async () => {
+  it('sem pendência de Responsável Técnico (campo removido) e sem bloqueio de edição nem inativação', async () => {
     await amb.darPerfil('curadora', 'CURADOR', 'ti');
     await amb.chamar('GET', '/me', undefined, 'tecnico');
     const id = (await criar()).json.id;
-    expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual(['tecnico']);
+    expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual([]);
     await atribuir('SISTEMA', id, 'tecnico', 'TECNICO');
     expect((await amb.chamar('GET', `/sistemas/${id}/pendencias`)).json.pendencias).toEqual([]);
     expect((await amb.chamar('PUT', `/sistemas/${id}`, novo({ nome: 'X' }), 'curadora')).status).toBe(200);

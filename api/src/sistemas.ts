@@ -48,11 +48,10 @@ async function nomeLivre(db: D1Database, areaId: string, nome: string, ignorar =
   if (results.some((s) => chaveNome(s.nome) === chaveNome(nome))) throw conflito('nome_duplicado_na_area');
 }
 
-/** O que falta para submeter o sistema (RN-SIS-001): Responsável Técnico. Usado pelo workflow (#26). */
+/** O que falta para submeter o sistema. Hoje nada: o Responsável Técnico deixou de ser exigido (campo removido da tela). */
 export async function pendenciasSistema(db: D1Database, id: string): Promise<string[]> {
   if (!(await db.prepare('SELECT 1 FROM sistema WHERE id = ?').bind(id).first())) throw naoEncontrado();
-  const tecnico = await db.prepare("SELECT 1 FROM ativo_responsavel WHERE tipo_ativo = 'SISTEMA' AND ativo_id = ? AND papel = 'TECNICO'").bind(id).first();
-  return tecnico ? [] : ['tecnico'];
+  return [];
 }
 
 /** Sistema existente, editável e na área de escrita do usuário (cadastro e vínculos). */

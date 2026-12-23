@@ -55,9 +55,8 @@ describe('responsáveis com equipe e papel Atualização (Etapa 9)', () => {
       (await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: 's1', pessoa_id: 'p1', papel: 'ATUALIZACAO' })).json,
     ).toMatchObject({ erro: 'papel_invalido_para_tipo' });
 
-    // Equipe como Técnico conta para a pendência do sistema.
-    expect((await amb.chamar('GET', '/sistemas/s1/pendencias')).json.pendencias).toContain('tecnico');
     await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: 's1', equipe_id: eq, papel: 'TECNICO' });
+    // O Responsável Técnico deixou de ser exigido: o sistema não tem pendência por isso.
     expect((await amb.chamar('GET', '/sistemas/s1/pendencias')).json.pendencias).not.toContain('tecnico');
 
     // Tela Responsáveis: vínculos com filtros.
