@@ -35,10 +35,6 @@ export const PARAMETROS: Record<string, { descricao: string; validar: (v: unknow
     descricao: 'Exigir ao menos 1 vínculo ao submeter: informação com 1 dado e dado com 1 fonte (1 = sim, 0 = não).',
     validar: sim,
   },
-  exigir_tecnico_na_submissao: {
-    descricao: 'Exigir Responsável técnico ao submeter, além do Dono (1 = sim, 0 = não). Sistema sempre exige.',
-    validar: sim,
-  },
   pagina_inicial: {
     descricao: 'Tela que abre ao entrar no DataMap, para todos os usuários.',
     validar: (v) => {
@@ -61,7 +57,6 @@ export async function lerParametros(db: D1Database) {
     pagina_inicial: v.get('pagina_inicial') ?? 'visao-geral',
     exigir_lgpd: flag('exigir_lgpd_na_submissao', '1'),
     exigir_vinculo: flag('exigir_vinculo_na_submissao', '1'),
-    exigir_tecnico: flag('exigir_tecnico_na_submissao', '0'),
   };
 }
 

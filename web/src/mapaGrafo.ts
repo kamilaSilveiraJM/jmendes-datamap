@@ -9,12 +9,12 @@ export type Tipo = 'RESPONSAVEL' | 'INFORMACAO' | 'ORIGEM' | 'DADO' | 'CONSUMIDO
 
 export type Grafo = {
   informacoes: { id: string; nome: string; descricao: string | null; area_id: string | null; area_nome: string | null; categoria: string | null; criticidade: string | null; status: string }[];
-  dados: { id: string; nome: string; area_id: string | null; area_nome: string | null; criticidade: string | null; lgpd: string | null; status: string; atualizacao: string[] }[];
+  dados: { id: string; nome: string; area_id: string | null; area_nome: string | null; criticidade: string | null; lgpd: string | null; status: string }[];
   fontes: { tipo: 'SISTEMA' | 'PLANILHA' | 'RELATORIO'; id: string; nome: string; area_id: string | null }[];
   responsaveis: { info_id: string; papel: string; tipo: 'PESSOA' | 'EQUIPE'; id: string; nome: string }[];
   consumidores: { info_id: string; tipo: 'AREA' | 'EQUIPE'; id: string; nome: string; equipe_tipo: string | null; finalidade: string | null; forma_consumo_rotulo: string | null }[];
   info_dado: { info_id: string; dado_id: string }[];
-  dado_fonte: { dado_id: string; tipo: string; id: string; papel: string | null; fonte_oficial: number | null; modulo: string | null; atualizacao: string | null }[];
+  dado_fonte: { dado_id: string; tipo: string; id: string; papel: string | null; fonte_oficial: number | null; modulo: string | null }[];
   info_fonte: { info_id: string; tipo: string; id: string }[];
 };
 

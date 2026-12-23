@@ -39,34 +39,13 @@ describe('equipes (Etapa 9)', () => {
   });
 });
 
-describe('responsáveis com equipe e papel Atualização (Etapa 9)', () => {
-  it('equipe só como Técnico ou Atualização; Atualização só em dado', async () => {
+describe('responsáveis: equipe não é mais responsável (#191)', () => {
+  it('equipe não pode ser responsável do dado nem de outros ativos', async () => {
     const eq = await novaEquipe();
     const atribuir = (b: Record<string, unknown>) => amb.chamar('POST', '/responsaveis', { tipo_ativo: 'DADO', ativo_id: 'd1', ...b });
-    expect((await atribuir({ equipe_id: eq, papel: 'DONO' })).json).toMatchObject({ erro: 'equipe_nao_permitida' });
-    expect((await atribuir({ equipe_id: eq, papel: 'CURADOR' })).status).toBe(400);
-    expect((await atribuir({ equipe_id: eq, pessoa_id: 'p1', papel: 'TECNICO' })).json).toMatchObject({ erro: 'responsavel_obrigatorio' });
-    const r = await atribuir({ equipe_id: eq, papel: 'ATUALIZACAO' });
-    expect(r.status).toBe(201);
-    expect(r.json).toEqual([expect.objectContaining({ equipe_id: eq, nome: 'Equipe de dados', papel: 'ATUALIZACAO', responsavel_tipo: 'EQUIPE' })]);
-    expect((await atribuir({ equipe_id: eq, papel: 'ATUALIZACAO' })).status).toBe(409);
-    expect((await atribuir({ pessoa_id: 'p1', papel: 'ATUALIZACAO' })).status).toBe(201);
-    expect(
-      (await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: 's1', pessoa_id: 'p1', papel: 'ATUALIZACAO' })).json,
-    ).toMatchObject({ erro: 'papel_invalido_para_tipo' });
-
-    await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: 's1', equipe_id: eq, papel: 'TECNICO' });
-    // O Responsável Técnico deixou de ser exigido: o sistema não tem pendência por isso.
-    expect((await amb.chamar('GET', '/sistemas/s1/pendencias')).json.pendencias).not.toContain('tecnico');
-
-    // Tela Responsáveis: vínculos com filtros.
-    const v = await amb.chamar('GET', '/responsaveis/vinculos?responsavel_tipo=EQUIPE', undefined, 'leitor');
-    expect(v.json.map((x: { papel: string; item_nome: string }) => `${x.papel}:${x.item_nome}`)).toEqual(['TECNICO:Folha', 'ATUALIZACAO:Matrícula']);
-    expect((await amb.chamar('GET', '/responsaveis/vinculos?papel=ATUALIZACAO&q=pessoa')).json).toHaveLength(1);
-    expect((await amb.chamar('GET', '/responsaveis/vinculos?papel=OUTRO')).status).toBe(400);
-
-    const rem = await amb.chamar('DELETE', '/responsaveis', { tipo_ativo: 'DADO', ativo_id: 'd1', equipe_id: eq, papel: 'ATUALIZACAO' });
-    expect(rem.json).toEqual([expect.objectContaining({ pessoa_id: 'p1', papel: 'ATUALIZACAO' })]);
+    for (const papel of ['DONO', 'CURADOR', 'TECNICO', 'ATUALIZACAO'])
+      expect((await atribuir({ equipe_id: eq, papel })).json).toMatchObject({ erro: 'equipe_nao_permitida' });
+    expect((await amb.chamar('POST', '/responsaveis', { tipo_ativo: 'SISTEMA', ativo_id: 's1', equipe_id: eq, papel: 'TECNICO' })).status).toBe(400);
   });
 
   it('vínculo dado ↔ sistema aceita equipe como responsável pela atualização (uma apaga a outra)', async () => {

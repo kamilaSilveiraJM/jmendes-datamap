@@ -142,7 +142,6 @@ export function Mapa() {
         linhas: [
           campo('Área', d.area_nome),
           campo('LGPD', rotuloLista('lgpd', d.lgpd)),
-          campo('Atualização do dado', d.atualizacao.join(', ')),
         ],
         link: ['#/dados', 'Abrir Dados'],
       };
@@ -154,7 +153,7 @@ export function Mapa() {
       const nomeDado = (did: string) => grafo.dados.find((d) => d.id === did)?.nome ?? did;
       const linhas: [string, ReactNode][] = [campo('Tipo', ROTULO_FONTE[t] ?? t)];
       for (const x of rel.slice(0, 5)) {
-        linhas.push(campo(nomeDado(x.dado_id), [PAPEL_SISTEMA[x.papel ?? ''] ?? x.papel, x.fonte_oficial ? 'fonte oficial' : '', x.modulo ? `módulo ${x.modulo}` : '', x.atualizacao ? `atualiza: ${x.atualizacao}` : ''].filter(Boolean).join(' · ')));
+        linhas.push(campo(nomeDado(x.dado_id), [PAPEL_SISTEMA[x.papel ?? ''] ?? x.papel, x.fonte_oficial ? 'fonte oficial' : '', x.modulo ? `módulo ${x.modulo}` : ''].filter(Boolean).join(' · ')));
       }
       if (rel.length > 5) linhas.push(campo('Outros dados', `+${rel.length - 5}`));
       return { linhas, link: [`#/fontes?tipo=${t}&id=${encodeURIComponent(fid)}`, 'Abrir fonte'] };

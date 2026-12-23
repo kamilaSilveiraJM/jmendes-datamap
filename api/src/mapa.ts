@@ -30,9 +30,7 @@ export function rotasMapa() {
         .all(),
       db
         .prepare(
-          `SELECT d.id, d.nome, d.area_id, a.nome AS area_nome, d.criticidade, d.lgpd, d.status,
-             (SELECT json_group_array(${nomeResp}) FROM ativo_responsavel r LEFT JOIN pessoa p ON p.id = r.pessoa_id LEFT JOIN equipe e ON e.id = r.equipe_id
-              WHERE r.tipo_ativo = 'DADO' AND r.ativo_id = d.id AND r.papel = 'ATUALIZACAO') AS atualizacao
+          `SELECT d.id, d.nome, d.area_id, a.nome AS area_nome, d.criticidade, d.lgpd, d.status
            FROM dado d LEFT JOIN area a ON a.id = d.area_id WHERE d.ativo = 1 ORDER BY d.nome COLLATE NOCASE`,
         )
         .all<Linha>(),
@@ -73,13 +71,12 @@ export function rotasMapa() {
         .all(),
       db
         .prepare(
-          `SELECT x.dado_id, 'SISTEMA' AS tipo, s.id, x.papel, x.fonte_oficial, m.nome AS modulo, COALESCE(pa.nome, ea.nome) AS atualizacao
+          `SELECT x.dado_id, 'SISTEMA' AS tipo, s.id, x.papel, x.fonte_oficial, m.nome AS modulo
            FROM dado_sistema x JOIN dado d ON d.id = x.dado_id AND d.ativo = 1 JOIN sistema s ON s.id = x.sistema_id AND s.ativo = 1
            LEFT JOIN sistema_modulo m ON m.id = x.modulo_id
-           LEFT JOIN pessoa pa ON pa.id = x.responsavel_atualizacao_id LEFT JOIN equipe ea ON ea.id = x.responsavel_atualizacao_equipe_id
-           UNION ALL SELECT y.dado_id, 'PLANILHA', pl.id, NULL, NULL, NULL, NULL
+           UNION ALL SELECT y.dado_id, 'PLANILHA', pl.id, NULL, NULL, NULL
            FROM dado_planilha y JOIN dado d ON d.id = y.dado_id AND d.ativo = 1 JOIN planilha pl ON pl.id = y.planilha_id AND pl.ativo = 1
-           UNION ALL SELECT z.dado_id, 'RELATORIO', rl.id, NULL, NULL, NULL, NULL
+           UNION ALL SELECT z.dado_id, 'RELATORIO', rl.id, NULL, NULL, NULL
            FROM relatorio_dado z JOIN dado d ON d.id = z.dado_id AND d.ativo = 1 JOIN relatorio rl ON rl.id = z.relatorio_id AND rl.ativo = 1`,
         )
         .all(),
@@ -93,7 +90,7 @@ export function rotasMapa() {
     ]);
     return c.json({
       informacoes: informacoes.results,
-      dados: dados.results.map(({ atualizacao, ...d }) => ({ ...d, atualizacao: json<string | null>(atualizacao).filter(Boolean) })),
+      dados: dados.results,
       fontes: fontes.results,
       responsaveis: responsaveis.results,
       consumidores: consumidores.results,

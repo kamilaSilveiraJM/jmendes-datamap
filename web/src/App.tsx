@@ -99,7 +99,7 @@ export function App() {
     const perfis = usuario.perfis;
     switch (`${rota}/${aba?.id ?? ''}`) {
       case 'visao-geral/':
-        return <VisaoGeral perfis={perfis} meuId={usuario.id} />;
+        return <VisaoGeral />;
       case 'informacoes/':
         return <Indicadores perfis={perfis} />;
       case 'dados/':

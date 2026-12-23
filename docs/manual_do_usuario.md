@@ -55,7 +55,7 @@ Para quem vai cadastrar pela primeira vez (Curador, Dono ou Entrevistador). Não
 | **Segurança/Privacidade** | Todas as áreas | Consultar a auditoria detalhada dos itens |
 | **Administrador** | Todas as áreas | Cadastrar áreas, pessoas, perfis e listas de opções |
 
-O **perfil** diz o que você pode fazer numa área. O **papel** (Dono, Curador ou Técnico) diz por quais itens você responde. Os papéis são definidos no próprio item (seção 6).
+O **perfil** diz o que você pode fazer numa área. O **papel** (Dono ou Curador) diz por quais dados você responde. Os papéis são definidos no próprio dado (seção 8).
 
 ## 4. Menu
 O menu fica na barra lateral preta. No topo, o caminho (ex.: **DataMap / Fontes de dados / Sistemas**) mostra onde você está; clique em uma parte dele para voltar.
@@ -105,7 +105,7 @@ Clique em **Ver mais detalhes ›** (ou na quantidade de dados vinculados). O de
 - **Dados vinculados:** relaciona os dados usados no cálculo. Escolha o dado e clique em **Relacionar**. Ao menos um dado é exigido na submissão.
 - **Origem:** de onde a informação vem. Escolha o **Tipo** (Planilha, Sistema ou Dashboard) e, em **Nome**, um dos registros já cadastrados daquele tipo; clique em **Incluir**. **Remover** desfaz a ligação.
 - **Histórico e auditoria:** histórico, versões e auditoria (seção 9).
- informação não tem responsáveis próprios: Dono, Curador e Técnico ficam nos **dados** que a compõem.  Ser área consumidora não dá permissão de edição nem responsabilidade.
+ informação não tem responsáveis próprios: Dono e Curador ficam nos **dados** que a compõem.  Ser área consumidora não dá permissão de edição nem responsabilidade.
 
 **‹ Voltar para informações** retorna à lista.
 
@@ -177,19 +177,16 @@ Na seção **Vínculos** do sistema, escolha em cada dado o **Módulo de origem*
 2. Clique em uma gerência ou área. À direita aparecem:
    - os totais por tipo (Informação, Dado, Sistema, Planilha, Dashboard). Clique em um total para filtrar a lista;
    - os **ativos**. Ao abrir uma gerência, entram também os ativos das áreas ligadas a ela. Clique no nome para ver a ficha na Pesquisa;
-   - os **responsáveis**: quem é Dono, Curador ou Técnico dos ativos e quem tem perfil na área.
+   - os **responsáveis**: quem é Dono ou Curador dos dados e quem tem perfil na área.
 3. A tela é só de consulta. Para incluir, renomear ou inativar áreas, o Administrador usa a seção **Cadastro de áreas e gerências**.
 
 ## 8. Responsáveis
-Na lista de Dado, Sistema, Planilha ou Dashboard, clique em **Responsáveis** na linha do item. O botão funciona com o item ativo ou inativo. A mesma seção também aparece em **Editar**.
-1. Escolha o papel (**Dono**, **Curador**, **Responsável técnico** ou, nos dados, **Atualização do dado**) e quem o assume, e clique em **Atribuir**.
-   - Responsável técnico e Atualização do dado podem ser uma **pessoa** ou uma **equipe/grupo** (campo **Responsável é**).
-   - Dono e Curador são sempre pessoas: o Dono responde pelo item e o Curador o mantém.
-2. Cada item tem **um único Dono**. Para trocar, escolha a nova pessoa com o papel Dono e clique em **Substituir Dono**.
-3. Para tirar alguém, clique em **Remover**.
+Só o **dado** tem responsáveis, e o único vínculo é **Dono** e **Curador** (sempre pessoas). Sistema, Planilha, Dashboard e Informação não têm responsáveis próprios.
+1. No cadastro do dado (**Novo dado** ou **Editar**, seção **Responsáveis**), escolha o **Dono** e o **Curador** entre as pessoas ativas da lista de **Responsáveis** (Configurações > Cadastros auxiliares). Não é preciso ter perfil na área.
+2. O dado tem **um único Dono**. Para trocar, escolha a nova pessoa; a troca fica registrada na auditoria.
+3. Para tirar alguém, use **Remover**.
 
-Só quem pode cadastrar na área do item vê os botões de alteração; os demais veem apenas a lista. Toda troca fica registrada na auditoria.
-A pessoa precisa ter o perfil correspondente na área do item. Por exemplo, para ser Dono, precisa do perfil Dono naquela área. Se a lista vier vazia, peça o perfil a um Administrador.
+Só quem pode cadastrar na área do dado vê os botões de alteração; os demais veem apenas a lista.
 
 ## 9. Histórico e auditoria
 Abra o item e clique em **Histórico** (ou na aba **Histórico e auditoria**). Ali ficam o histórico do fluxo de aprovação anterior (registros antigos), as versões publicadas e a auditoria de alterações. A aprovação por etapas (submeter, aprovar, devolver) deixou de existir: os registros que estavam em Rascunho, em validação ou Devolvidos passaram a **Ativos**.
@@ -202,8 +199,7 @@ Abra o item e clique em **Histórico** (ou na aba **Histórico e auditoria**). A
 ## 10. Responsáveis e consumidores
 Desde 14/12/2026 não há mais menus próprios de Responsáveis e Consumidores.
 - **Por área ou consumidor:** na lista de **Informações**, use os filtros **Área responsável** e **Consumidor** (área). Para alterar as áreas consumidoras, edite a informação (seção 6). Os responsáveis ficam nos dados (seção 8).
-- **Ativos sem Dono** (na **Visão geral**): lista os itens que ainda não têm Dono, com filtros por tipo e área.
-- **Visão por pessoa** (na **Visão geral**): escolha uma pessoa (ou **Eu**) para ver os itens pelos quais ela responde e o papel em cada um.
+- Os painéis **Ativos sem Dono** e **Visão por pessoa** da Visão geral foram removidos: dado sem Dono ou Curador aparece como pendência no próprio dado.
 
 ## 10.1 Consumidores
 Consumir uma informação não dá permissão de edição nem responsabilidade sobre ela. Filtre na lista de Informações (seção 10).

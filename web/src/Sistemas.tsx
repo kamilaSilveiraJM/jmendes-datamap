@@ -2,7 +2,6 @@ import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
 import { useParametroRota } from './navegacao';
-import { PainelResponsaveis, ResponsaveisAtivo } from './Responsaveis';
 import { VinculosDadoSistema } from './VinculosDadoSistema';
 import { VinculosSimples } from './VinculosSimples';
 import { FluxoAtivo } from './Workflow';
@@ -34,7 +33,6 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) =>
   e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? (e.codigo.endsWith('_invalido') ? 'Valor fora da lista.' : `Erro ao salvar (${e.codigo}).`)) : 'Não foi possível falar com a API.';
 
-const PENDENCIA: Record<string, string> = { tecnico: 'Responsável Técnico' };
 
 const VAZIO = {
   nome: '',
@@ -57,7 +55,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
   const dadoFiltro = useParametroRota('dado_id'); // vindo da tela de Dados (RF-SIS-002)
   const [dadosDe, setDadosDe] = useState<Sistema | null>(null);
   const [fluxoDe, setFluxoDe] = useState<Sistema | null>(null);
-  const [responsaveisDe, setResponsaveisDe] = useState<Sistema | null>(null);
   const [planilhasDe, setPlanilhasDe] = useState<Sistema | null>(null);
   const [form, setForm] = useState<Form | null>(null);
   const [dadosOpcoes, setDadosOpcoes] = useState<OpcaoMais[]>([]);
@@ -259,7 +256,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
             aoAdicionarDado={(id) => setForm({ ...form, dados_ids: [...form.dados_ids, id] })}
             aoAdicionarInfo={(id) => setForm({ ...form, indicadores_ids: [...form.indicadores_ids, id] })}
           />
-          {form.id && <ResponsaveisAtivo tipo="SISTEMA" id={form.id} editavel aoMudar={() => form.id && atualizarPendencias(form.id)} />}
           <div className="acoes">
             <button type="submit">{form.id ? 'Salvar' : 'Cadastrar'}</button>
             <button type="button" className="neutro" onClick={() => {
@@ -326,9 +322,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
                     <button type="button" className="neutro" onClick={() => setPlanilhasDe(s)}>
                       Planilhas
                     </button>
-                    <button type="button" className="neutro" onClick={() => setResponsaveisDe(s)}>
-                      Responsáveis
-                    </button>
                     <button type="button" className="neutro" onClick={() => setDadosDe(s)}>
                       Dados
                     </button>
@@ -353,16 +346,6 @@ export function Sistemas({ perfis }: { perfis: Perfil[] }) {
           para="PLANILHA"
           editavel={podeEscrever(perfis, planilhasDe.area_id) && Boolean(planilhasDe.ativo)}
           fechar={() => setPlanilhasDe(null)}
-        />
-      )}
-      {responsaveisDe && (
-        <PainelResponsaveis
-          key={responsaveisDe.id}
-          tipo="SISTEMA"
-          id={responsaveisDe.id}
-          nome={responsaveisDe.nome}
-          editavel={podeEscrever(perfis, responsaveisDe.area_id) && Boolean(responsaveisDe.ativo)}
-          fechar={() => setResponsaveisDe(null)}
         />
       )}
       {fluxoDe && (
