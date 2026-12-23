@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
 import type { Area, ItemLista } from './Indicadores';
+import { VisaoPorResponsavel } from './Responsaveis';
 import { ListaBusca } from './ListaBusca';
 
 /** Visão geral (Etapa 6): página inicial com os números do catálogo. Só consulta. */
@@ -35,7 +36,7 @@ function Cartao({ icone, titulo, valor, detalhe }: { icone: string; titulo: stri
   );
 }
 
-export function VisaoGeral() {
+export function VisaoGeral({ meuId }: { meuId: string }) {
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
   const [consumidores, setConsumidores] = useState<{ tipo: string; id: string; nome: string }[]>([]);
@@ -230,6 +231,8 @@ export function VisaoGeral() {
               </ul>
             </section>
           </div>
+
+          <VisaoPorResponsavel meuId={meuId} />
         </>
       )}
     </>

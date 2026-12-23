@@ -156,8 +156,27 @@ describe('responsáveis: candidatos (e rotas removidas em #191)', () => {
     expect((await amb.chamar('GET', `/responsaveis/candidatos?tipo_ativo=DADO&ativo_id=${dadoId}&papel=TECNICO`)).status).toBe(400);
   });
 
-  it('não existem mais "Ativos sem Dono", visão por pessoa nem vínculos por equipe', async () => {
-    for (const rota of ['/responsaveis/sem-dono', '/responsaveis/pessoas', `/responsaveis/pessoa/${pid('dono-rh')}`, '/responsaveis/vinculos'])
+  it('visão por responsável: pessoas e dados ativos com o papel (Dono ou Curador)', async () => {
+    await atribuir(vinculo('dono-rh', 'DONO'));
+    await atribuir(vinculo('dono-rh', 'CURADOR'));
+    const outro = (await amb.chamar('POST', '/dados', { nome: 'Lotação', area_id: 'rh' })).json.id;
+    await atribuir({ ...vinculo('dono-rh', 'DONO'), ativo_id: outro });
+    const inativo = (await amb.chamar('POST', '/dados', { nome: 'Antigo', area_id: 'rh' })).json.id;
+    await atribuir({ ...vinculo('dono-rh', 'DONO'), ativo_id: inativo });
+    amb.db.sql.exec(`UPDATE dado SET ativo = 0 WHERE id = '${inativo}'`);
+    const pessoas = (await amb.chamar('GET', '/responsaveis/pessoas', undefined, 'leitor')).json;
+    expect(pessoas).toEqual([expect.objectContaining({ id: pid('dono-rh'), total: 2 })]);
+    const r = await amb.chamar('GET', `/responsaveis/pessoa/${pid('dono-rh')}`, undefined, 'leitor');
+    expect(r.json).toEqual([
+      expect.objectContaining({ nome: 'Data de admissão', area_nome: 'RH', papel: 'DONO' }),
+      expect.objectContaining({ nome: 'Data de admissão', papel: 'CURADOR' }),
+      expect.objectContaining({ nome: 'Lotação', papel: 'DONO' }),
+    ]);
+    expect((await amb.chamar('GET', '/responsaveis/pessoa/inexistente')).json).toEqual([]);
+  });
+
+  it('não existem mais "Ativos sem Dono" nem vínculos por equipe', async () => {
+    for (const rota of ['/responsaveis/sem-dono', '/responsaveis/vinculos'])
       expect((await amb.chamar('GET', rota, undefined, 'leitor')).status, rota).toBe(404);
   });
 });
