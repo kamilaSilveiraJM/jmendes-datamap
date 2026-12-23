@@ -78,11 +78,13 @@ const ROTA_ORIGEM: Record<string, string> = { SISTEMA: 'sistemas', PLANILHA: 'pl
 type Vinculos = { dono_id: string; curador_id: string; origem: string };
 const SEM_VINCULOS: Vinculos = { dono_id: '', curador_id: '', origem: '' };
 
+const FILTRO_VAZIO = { q: '', area_id: '', lgpd: '' };
+
 export function Dados({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Dado[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [filtro, setFiltro] = useState({ q: '', area_id: '', lgpd: '' });
+  const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const indicadorFiltro = useParametroRota('indicador_id'); // vindo da tela de Indicadores (RF-DAD-002)
   const detalheId = useParametroRota('id'); // #/dados?id=… abre a tela de detalhes do dado
   const secaoPedida = useParametroRota('secao');
@@ -421,6 +423,9 @@ export function Dados({ perfis }: { perfis: Perfil[] }) {
             </select>
           </label>
           {filtroLista('lgpd', 'LGPD')}
+          <button type="button" className="neutro" onClick={() => setFiltro(FILTRO_VAZIO)}>
+            Limpar filtros
+          </button>
           {areasEscrita.length > 0 && (
             <div className="acoes alinhar-fim">
               <button type="button" onClick={() => {
