@@ -170,7 +170,7 @@ const posicionarBalao = (e: { currentTarget: HTMLTableRowElement }) => {
   balao.style.left = `${r.left}px`;
 };
 type OpcaoFiltro ={ tipo: 'EQUIPE' | 'AREA'; id: string; nome: string };
-const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '' };
+const FILTRO_VAZIO = { q: '', area_id: '', consumidor: '', categoria: '', classificacao: '' };
 
 export function Indicadores({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Indicador[]>([]);
@@ -218,6 +218,8 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
     if (filtro.area_id) q.set('area_id', filtro.area_id);
     const [tipoCons, idCons] = filtro.consumidor.split(':');
     if (idCons) q.set(tipoCons === 'EQUIPE' ? 'consumidor_equipe_id' : 'consumidor_area_id', idCons);
+    if (filtro.categoria) q.set('categoria', filtro.categoria);
+    if (filtro.classificacao) q.set('classificacao', filtro.classificacao);
     if (dadoFiltro) q.set('dado_id', dadoFiltro);
     try {
       setLista(await apiAutenticada<Indicador[]>(`/api/v1/indicadores?${q}`));
@@ -507,13 +509,6 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
         />
       ) : (
         <>
-          {areasEscrita.length > 0 && (
-            <div className="acoes-pagina">
-              <button type="button" onClick={novo}>
-                <Icone nome="mais" tamanho={18} /> Nova informação
-              </button>
-            </div>
-          )}
           <div className="barra-filtros">
             <label>
               Nome da informação
@@ -542,10 +537,39 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
                 ))}
               </select>
             </label>
+            <label>
+              Categoria da informação
+              <select value={filtro.categoria} onChange={(e) => setFiltro({ ...filtro, categoria: e.target.value })}>
+                <option value="">Todas</option>
+                {opcoes('categoria_informacao').map((o) => (
+                  <option key={o.codigo} value={o.codigo}>
+                    {o.rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Classificação da informação
+              <select value={filtro.classificacao} onChange={(e) => setFiltro({ ...filtro, classificacao: e.target.value })}>
+                <option value="">Todas</option>
+                {opcoes('classificacao_informacao').map((o) => (
+                  <option key={o.codigo} value={o.codigo}>
+                    {o.rotulo}
+                  </option>
+                ))}
+              </select>
+            </label>
             <button type="button" className="neutro" onClick={limpar}>
               Limpar filtros
             </button>
           </div>
+          {areasEscrita.length > 0 && (
+            <div className="acoes-pagina">
+              <button type="button" onClick={novo}>
+                <Icone nome="mais" tamanho={18} /> Nova informação
+              </button>
+            </div>
+          )}
 
           <BlocoLista icone="documento" titulo="Informações cadastradas" total={lista.length} singular="informação encontrada" plural="informações encontradas">
             <div className="tabela">

@@ -168,6 +168,16 @@ export function rotasIndicadores() {
       filtros.push('i.area_id = ?');
       params.push(area);
     }
+    const categoria = c.req.query('categoria');
+    if (categoria) {
+      filtros.push('i.categoria = ?');
+      params.push(categoria);
+    }
+    const classificacao = c.req.query('classificacao');
+    if (classificacao) {
+      filtros.push('i.classificacao = ?');
+      params.push(classificacao);
+    }
     // RF-IND-003: indicadores consumidos por uma área.
     const consumidora = c.req.query('consumidor_area_id');
     if (consumidora) {

@@ -39,6 +39,15 @@ describe('lista de informações (Etapa 7)', () => {
     expect((await amb.chamar('POST', '/indicadores', { ...corpo, nome: 'Outra', classificacao: 'INEXISTENTE' })).status).toBe(400);
   });
 
+  it('filtra por categoria e por classificação', async () => {
+    amb.db.sql.exec("UPDATE indicador SET categoria = 'REMUNERACAO', classificacao = 'INDICADOR' WHERE id = 'i1'");
+    const nomes = async (q: string) => ((await amb.chamar('GET', `/indicadores?${q}`)).json as { nome: string }[]).map((i) => i.nome);
+    expect(await nomes('categoria=REMUNERACAO')).toEqual(['Efetivo']);
+    expect(await nomes('classificacao=INDICADOR&categoria=REMUNERACAO')).toEqual(['Efetivo']);
+    expect(await nomes('categoria=BENEFICIOS')).toEqual([]);
+    expect(await nomes('classificacao=CADASTRO')).toEqual([]);
+  });
+
   it('filtra por área consumidora, com as opções do filtro', async () => {
     const nomes = async (q: string) => (await amb.chamar('GET', `/indicadores?${q}`)).json.map((i: { nome: string }) => i.nome);
     expect(await nomes('consumidor_area_id=dir')).toEqual(['Efetivo']);
