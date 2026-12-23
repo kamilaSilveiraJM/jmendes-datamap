@@ -43,23 +43,17 @@ type DadoVinculado = {
   ativo: number;
   papel: string | null;
   fonte_oficial: number;
-  modulo_id: string | null;
-  modulo_nome: string | null;
   responsavel_atualizacao_id: string | null;
   responsavel_atualizacao_equipe_id: string | null;
   responsavel_atualizacao_nome: string | null;
   informacoes: Ref[];
 };
 type Vinculos = { dados: DadoVinculado[]; informacoes: (Ref & { area_nome: string | null; status_grupo: string })[]; consumidores: Ref[] };
-type Modulo = { id: string; nome: string; n_vinculos: number };
 type Aviso = { tipo: 'erro' | 'ok'; texto: string };
 
 const mensagem = (e: unknown) => {
   if (!(e instanceof ErroApi)) return 'Falha de comunicação com a API.';
   const textos: Record<string, string> = {
-    modulo_duplicado: 'Já existe um módulo com esse nome neste sistema.',
-    modulo_em_uso: 'O módulo está em uso em algum vínculo; troque o módulo desses dados antes de remover.',
-    modulo_invalido: 'Escolha um módulo deste sistema.',
     responsavel_invalido: 'Escolha uma pessoa ativa.',
     sistema_em_fluxo: 'O sistema está em aprovação ou publicado; só é alterado em Rascunho ou Devolvido.',
   };
@@ -364,7 +358,7 @@ function DetalheFonte({ tipo, id, perfis }: { tipo: Tipo; id: string; perfis: Pe
           </div>
         </div>
       )}
-      {secao === 'vinculos' && <VinculosFonte tipo={tipo} item={item} vinculos={vinculos} editavel={editavel} avisar={setAviso} aoMudar={carregar} />}
+      {secao === 'vinculos' && <VinculosFonte tipo={tipo} item={item} vinculos={vinculos} editavel={editavel} aoMudar={carregar} />}
       {secao === 'historico' && (
         <FluxoAtivo
           tipo={tipo}
@@ -381,35 +375,17 @@ function DetalheFonte({ tipo, id, perfis }: { tipo: Tipo; id: string; perfis: Pe
   );
 }
 
-/** Vínculos da fonte: dado × módulo de origem (sistema), e manutenção dos vínculos. */
+/** Vínculos da fonte (dados vinculados) e manutenção dos vínculos. */
 function VinculosFonte({
   tipo,
   item,
   vinculos,
   editavel,
-  avisar,
   aoMudar,
-}: { tipo: Tipo; item: Item; vinculos: Vinculos; editavel: boolean; avisar: (a: Aviso) => void; aoMudar: () => void }) {
+}: { tipo: Tipo; item: Item; vinculos: Vinculos; editavel: boolean; aoMudar: () => void }) {
   const sistema = tipo === 'SISTEMA';
-  const [modulos, setModulos] = useState<Modulo[]>([]);
   const [gerenciar, setGerenciar] = useState(false);
 
-  useEffect(() => {
-    if (!sistema) return;
-    apiAutenticada<Modulo[]>(`/api/v1/sistemas/${encodeURIComponent(item.id)}/modulos`)
-      .then(setModulos)
-      .catch(() => setModulos([]));
-  }, [sistema, item.id]);
-
-  const alterar = async (d: DadoVinculado, corpo: Record<string, string | null>) => {
-    try {
-      await apiAutenticada(`/api/v1/sistemas/${encodeURIComponent(item.id)}/dados/${encodeURIComponent(d.dado_id)}/${d.papel}`, { metodo: 'PUT', corpo });
-      avisar({ tipo: 'ok', texto: 'Vínculo atualizado.' });
-      aoMudar();
-    } catch (e) {
-      avisar({ tipo: 'erro', texto: mensagem(e) });
-    }
-  };
   const fecharGerenciar = () => {
     setGerenciar(false);
     aoMudar();
@@ -449,13 +425,12 @@ function VinculosFonte({
             <thead>
               <tr>
                 <th>Dado</th>
-                {sistema && <th>Módulo de origem</th>}
               </tr>
             </thead>
             <tbody>
               {vinculos.dados.length === 0 && (
                 <tr>
-                  <td colSpan={sistema ? 2 : 1}>Nenhum dado vinculado.</td>
+                  <td>Nenhum dado vinculado.</td>
                 </tr>
               )}
               {vinculos.dados.map((d) => (
@@ -463,26 +438,6 @@ function VinculosFonte({
                   <td>
                     <strong>{d.nome}</strong>
                   </td>
-                  {sistema && (
-                    <td>
-                      {editavel ? (
-                        <select
-                          aria-label={`Módulo de origem de ${d.nome}`}
-                          value={d.modulo_id ?? ''}
-                          onChange={(e) => alterar(d, { modulo_id: e.target.value || null })}
-                        >
-                          <option value="">Não informado</option>
-                          {modulos.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.nome}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        (d.modulo_nome ?? '—')
-                      )}
-                    </td>
-                  )}
                 </tr>
               ))}
             </tbody>
