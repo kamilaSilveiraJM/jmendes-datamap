@@ -576,7 +576,7 @@ export function Indicadores({ perfis }: { perfis: Perfil[] }) {
             </button>
           </div>
           {areasEscrita.length > 0 && (
-            <div className="acoes-pagina">
+            <div className="acoes-pagina abaixo-filtros">
               <button type="button" onClick={novo}>
                 <Icone nome="mais" tamanho={18} /> Nova informação
               </button>

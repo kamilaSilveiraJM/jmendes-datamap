@@ -222,13 +222,6 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
         </form>
       ) : (
         <>
-          {podeNova && (
-            <div className="acoes-pagina">
-              <button type="button" onClick={nova}>
-                <Icone nome="mais" tamanho={18} /> Nova oportunidade
-              </button>
-            </div>
-          )}
           <div className="barra-filtros">
             <label>
               Título
@@ -276,6 +269,13 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
               Limpar filtros
             </button>
           </div>
+          {podeNova && (
+            <div className="acoes-pagina abaixo-filtros">
+              <button type="button" onClick={nova}>
+                <Icone nome="mais" tamanho={18} /> Nova oportunidade
+              </button>
+            </div>
+          )}
 
           <BlocoLista icone="lampada" titulo="Oportunidades registradas" total={lista.length} singular="oportunidade encontrada" plural="oportunidades encontradas">
             <div className="tabela">
