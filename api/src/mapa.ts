@@ -24,13 +24,13 @@ export function rotasMapa() {
     const [informacoes, dados, fontes, responsaveis, consumidores, infoDado, dadoFonte, infoFonte] = await Promise.all([
       db
         .prepare(
-          `SELECT i.id, i.nome, i.descricao, a.nome AS area_nome, i.criticidade, i.status
+          `SELECT i.id, i.nome, i.descricao, i.area_id, a.nome AS area_nome, i.categoria, i.criticidade, i.status
            FROM indicador i LEFT JOIN area a ON a.id = i.area_id WHERE i.ativo = 1 ORDER BY i.nome COLLATE NOCASE`,
         )
         .all(),
       db
         .prepare(
-          `SELECT d.id, d.nome, a.nome AS area_nome, d.criticidade, d.lgpd, d.status,
+          `SELECT d.id, d.nome, d.area_id, a.nome AS area_nome, d.criticidade, d.lgpd, d.status,
              (SELECT json_group_array(${nomeResp}) FROM ativo_responsavel r LEFT JOIN pessoa p ON p.id = r.pessoa_id LEFT JOIN equipe e ON e.id = r.equipe_id
               WHERE r.tipo_ativo = 'DADO' AND r.ativo_id = d.id AND r.papel = 'ATUALIZACAO') AS atualizacao
            FROM dado d LEFT JOIN area a ON a.id = d.area_id WHERE d.ativo = 1 ORDER BY d.nome COLLATE NOCASE`,
@@ -38,9 +38,9 @@ export function rotasMapa() {
         .all<Linha>(),
       db
         .prepare(
-          `SELECT 'SISTEMA' AS tipo, id, nome FROM sistema WHERE ativo = 1
-           UNION ALL SELECT 'PLANILHA', id, nome FROM planilha WHERE ativo = 1
-           UNION ALL SELECT 'RELATORIO', id, nome FROM relatorio WHERE ativo = 1
+          `SELECT 'SISTEMA' AS tipo, id, nome, area_id FROM sistema WHERE ativo = 1
+           UNION ALL SELECT 'PLANILHA', id, nome, area_id FROM planilha WHERE ativo = 1
+           UNION ALL SELECT 'RELATORIO', id, nome, area_id FROM relatorio WHERE ativo = 1
            ORDER BY 3 COLLATE NOCASE`,
         )
         .all(),

@@ -8,9 +8,9 @@
 export type Tipo = 'RESPONSAVEL' | 'INFORMACAO' | 'ORIGEM' | 'DADO' | 'CONSUMIDOR';
 
 export type Grafo = {
-  informacoes: { id: string; nome: string; descricao: string | null; area_nome: string | null; criticidade: string | null; status: string }[];
-  dados: { id: string; nome: string; area_nome: string | null; criticidade: string | null; lgpd: string | null; status: string; atualizacao: string[] }[];
-  fontes: { tipo: 'SISTEMA' | 'PLANILHA' | 'RELATORIO'; id: string; nome: string }[];
+  informacoes: { id: string; nome: string; descricao: string | null; area_id: string | null; area_nome: string | null; categoria: string | null; criticidade: string | null; status: string }[];
+  dados: { id: string; nome: string; area_id: string | null; area_nome: string | null; criticidade: string | null; lgpd: string | null; status: string; atualizacao: string[] }[];
+  fontes: { tipo: 'SISTEMA' | 'PLANILHA' | 'RELATORIO'; id: string; nome: string; area_id: string | null }[];
   responsaveis: { info_id: string; papel: string; tipo: 'PESSOA' | 'EQUIPE'; id: string; nome: string }[];
   consumidores: { info_id: string; tipo: 'AREA' | 'EQUIPE'; id: string; nome: string; equipe_tipo: string | null; finalidade: string | null; forma_consumo_rotulo: string | null }[];
   info_dado: { info_id: string; dado_id: string }[];
@@ -49,17 +49,24 @@ export function consumidorSubtipo(c: { tipo: string; equipe_tipo: string | null 
   return c.tipo === 'AREA' ? 'Área' : c.equipe_tipo === 'GRUPO' ? 'Grupo' : 'Equipe';
 }
 
-/** Recursos que o usuário pode escolher para cada tipo (valor = id usado na rota). */
-export function opcoes(g: Grafo, tipo: Tipo): { id: string; rotulo: string }[] {
+/** Redução das listas pelos filtros Área responsável (informação, dado e fonte) e Categoria da informação (informação). */
+export type Reducao = { area: string; categoria: string };
+export const SEM_REDUCAO: Reducao = { area: '', categoria: '' };
+
+/** Recursos que o usuário pode escolher para cada tipo (valor = id usado na rota). `fonte` restringe a Origem a um tipo de fonte. */
+export function opcoes(g: Grafo, tipo: Tipo, r: Reducao = SEM_REDUCAO, fonte?: 'SISTEMA' | 'PLANILHA' | 'RELATORIO'): { id: string; rotulo: string }[] {
+  const daArea = (areaId: string | null) => !r.area || areaId === r.area;
   const lista: { id: string; rotulo: string }[] =
     tipo === 'INFORMACAO'
-      ? g.informacoes.map((i) => ({ id: i.id, rotulo: `${i.nome}${i.area_nome ? ` · ${i.area_nome}` : ''}` }))
+      ? g.informacoes.filter((i) => daArea(i.area_id) && (!r.categoria || i.categoria === r.categoria)).map((i) => ({ id: i.id, rotulo: `${i.nome}${i.area_nome ? ` · ${i.area_nome}` : ''}` }))
       : tipo === 'DADO'
-        ? g.dados.map((d) => ({ id: d.id, rotulo: `${d.nome}${d.area_nome ? ` · ${d.area_nome}` : ''}` }))
+        ? g.dados.filter((d) => daArea(d.area_id)).map((d) => ({ id: d.id, rotulo: `${d.nome}${d.area_nome ? ` · ${d.area_nome}` : ''}` }))
         : tipo === 'ORIGEM'
-          ? g.fontes.map((f) => ({ id: `${f.tipo}:${f.id}`, rotulo: `${f.nome} · ${ROTULO_FONTE[f.tipo]}` }))
+          ? g.fontes
+              .filter((f) => daArea(f.area_id) && (!fonte || f.tipo === fonte))
+              .map((f) => ({ id: `${f.tipo}:${f.id}`, rotulo: fonte ? f.nome : `${f.nome} · ${ROTULO_FONTE[f.tipo]}` }))
           : tipo === 'RESPONSAVEL'
-            ? [...new Map(g.responsaveis.map((r) => [`${r.tipo}:${r.id}`, { id: `${r.tipo}:${r.id}`, rotulo: `${r.nome} · ${ROTULO_RESP[r.tipo]}` }])).values()]
+            ? [...new Map(g.responsaveis.map((x) => [`${x.tipo}:${x.id}`, { id: `${x.tipo}:${x.id}`, rotulo: `${x.nome} · ${ROTULO_RESP[x.tipo]}` }])).values()]
             : [...new Map(g.consumidores.map((c) => [`${c.tipo}:${c.id}`, { id: `${c.tipo}:${c.id}`, rotulo: `${c.nome} · ${consumidorSubtipo(c)}` }])).values()];
   return lista.sort((a, b) => ordenar(a.rotulo, b.rotulo));
 }
