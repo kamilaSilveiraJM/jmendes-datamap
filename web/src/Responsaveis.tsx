@@ -58,7 +58,9 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
   const [equipes, setEquipes] = useState<EquipeResumo[]>([]);
   const [aviso, setAviso] = useState<string | null>(null);
   const ativo = `tipo_ativo=${tipo}&ativo_id=${encodeURIComponent(id)}`;
-  const papeis = Object.keys(PAPEL).filter((p) => p !== 'ATUALIZACAO' || tipo === 'DADO');
+  // O Responsável técnico não é mais usado nas fontes (sistema, planilha, dashboard).
+  const fonte = ['SISTEMA', 'PLANILHA', 'RELATORIO'].includes(tipo);
+  const papeis = Object.keys(PAPEL).filter((p) => (p !== 'ATUALIZACAO' || tipo === 'DADO') && !(fonte && p === 'TECNICO'));
   const aceitaEquipe = PAPEIS_EQUIPE.includes(papel);
   const porEquipe = aceitaEquipe && quem === 'EQUIPE';
 
@@ -116,7 +118,9 @@ export function ResponsaveisAtivo({ tipo, id, editavel, aoMudar }: { tipo: strin
         <p className="ajuda">Nenhum responsável atribuído.</p>
       ) : (
         <ul>
-          {lista.map((r) => (
+          {lista
+            .filter((r) => !(fonte && r.papel === 'TECNICO'))
+            .map((r) => (
             <li key={`${r.papel}-${r.pessoa_id ?? r.equipe_id}`}>
               <strong>{PAPEL[r.papel] ?? r.papel}:</strong> {r.nome}
               {r.responsavel_tipo === 'EQUIPE' ? ' (equipe)' : r.cargo ? ` (${r.cargo})` : ''}{' '}

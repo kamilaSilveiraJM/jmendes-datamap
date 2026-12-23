@@ -32,7 +32,7 @@ const MENSAGEM: Record<string, string> = {
 };
 const mensagem = (e: unknown) => (e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.');
 
-export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado: Lado; id: string; nome: string; editavel: boolean; fechar: () => void }) {
+export function VinculosDadoSistema({ lado, id, nome, editavel, fechar, semPapel }: { lado: Lado; id: string; nome: string; editavel: boolean; fechar: () => void; semPapel?: boolean }) {
   const doDado = lado === 'DADO';
   const base = doDado ? `/api/v1/dados/${id}/sistemas` : `/api/v1/sistemas/${id}/dados`;
   const outro = doDado ? 'sistema' : 'dado';
@@ -107,7 +107,8 @@ export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado
         {itens?.map((v) => (
           <li key={`${v.dado_id}-${v.sistema_id}-${v.papel}`}>
             <span>
-              <strong>{v.nome}</strong> — {PAPEL_SISTEMA[v.papel] ?? v.papel}
+              <strong>{v.nome}</strong>
+              {semPapel ? '' : ` — ${PAPEL_SISTEMA[v.papel] ?? v.papel}`}
               {v.fonte_oficial ? ', fonte oficial' : ''}
               {v.conflito_fonte_oficial ? ' (conflito)' : ''} · {v.area_nome ?? '—'}
             </span>
@@ -146,6 +147,7 @@ export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado
               ))}
             </select>
           </label>
+          {!semPapel && (
           <label>
             Papel do sistema
             <select value={novo.papel} onChange={(e) => setNovo({ ...novo, papel: e.target.value })}>
@@ -156,6 +158,7 @@ export function VinculosDadoSistema({ lado, id, nome, editavel, fechar }: { lado
               ))}
             </select>
           </label>
+          )}
           <label className="marcar">
             <input type="checkbox" checked={novo.fonte_oficial} onChange={(e) => setNovo({ ...novo, fonte_oficial: e.target.checked })} />
             Fonte oficial
