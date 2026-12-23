@@ -1,4 +1,5 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react';
+import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
@@ -11,6 +12,7 @@ type Oportunidade = {
   indicador_id: string;
   informacao_nome: string;
   classificacao_informacao: string | null;
+  categoria_informacao: string | null;
   area_id: string | null;
   area_nome: string | null;
   classificacao_iniciativa: string;
@@ -19,7 +21,7 @@ type Oportunidade = {
   responsavel_cargo: string | null;
   registrado_em: string;
 };
-type Informacao = { id: string; nome: string; area_id: string | null; area_nome: string | null; classificacao: string | null };
+type Informacao = { id: string; nome: string; area_id: string | null; area_nome: string | null; categoria: string | null };
 type Responsavel = { id: string; nome: string; cargo: string | null };
 
 // Mesma regra da API (api/src/oportunidades.ts); a API é quem decide de fato.
@@ -44,6 +46,31 @@ const VAZIO = { titulo: '', descricao: '', indicador_id: '', classificacao_inici
 type Form = typeof VAZIO & { id?: string; registrado_em?: string };
 const FILTRO_VAZIO = { titulo: '', informacao: '', area_id: '', classificacao_iniciativa: '', responsavel: '', de: '', ate: '' };
 
+function MaisInformacoes({ o, categoria, aoFechar }: { o: Oportunidade; categoria: string; aoFechar: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    ref.current?.showModal();
+  }, []);
+  return createPortal(
+    <dialog ref={ref} className="modal-dado" onClose={aoFechar}>
+      <h2>{o.titulo}</h2>
+      <p>
+        <strong>Informação:</strong> {o.informacao_nome}
+        <br />
+        <strong>Categoria da informação:</strong> {categoria}
+      </p>
+      <h3>Descrição da dor ou problema</h3>
+      <p style={{ whiteSpace: 'pre-wrap' }}>{o.descricao}</p>
+      <div className="acoes">
+        <button type="button" onClick={() => ref.current?.close()}>
+          Fechar
+        </button>
+      </div>
+    </dialog>,
+    document.body,
+  );
+}
+
 export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
   const [lista, setLista] = useState<Oportunidade[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
@@ -52,6 +79,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
   const [responsaveis, setResponsaveis] = useState<Responsavel[]>([]);
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [form, setForm] = useState<Form | null>(null);
+  const [detalhe, setDetalhe] = useState<Oportunidade | null>(null);
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'erro'; texto: string } | null>(null);
 
   const opcoes = (l: string) => itens.filter((i) => i.lista === l);
@@ -159,7 +187,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {somenteLeitura('Classificação da informação', info ? rotulo('classificacao_informacao', info.classificacao) : '', 'Vem da informação escolhida.')}
+          {somenteLeitura('Categoria da informação', info ? rotulo('categoria_informacao', info.categoria) : '', 'Vem da informação escolhida.')}
           {somenteLeitura('Área', info?.area_nome ?? '', 'Herdada da informação escolhida.')}
           <label>
             Classificação da iniciativa
@@ -256,7 +284,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
                   <tr>
                     <th>Título</th>
                     <th>Informação</th>
-                    <th>Classificação da informação</th>
+                    <th>Categoria da informação</th>
                     <th>Área</th>
                     <th>Iniciativa</th>
                     <th>Identificada por</th>
@@ -274,11 +302,9 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
                     <tr key={o.id}>
                       <td>
                         <strong>{o.titulo}</strong>
-                        <br />
-                        <small>{o.descricao}</small>
                       </td>
                       <td>{o.informacao_nome}</td>
-                      <td>{rotulo('classificacao_informacao', o.classificacao_informacao)}</td>
+                      <td>{rotulo('categoria_informacao', o.categoria_informacao)}</td>
                       <td>{o.area_nome ?? '—'}</td>
                       <td>{rotulo('classificacao_iniciativa', o.classificacao_iniciativa)}</td>
                       <td>
@@ -292,6 +318,9 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
                       </td>
                       <td>{data(o.registrado_em)}</td>
                       <td>
+                        <button type="button" className="neutro" onClick={() => setDetalhe(o)}>
+                          Mais informações
+                        </button>{' '}
                         {podeEscrever(perfis, o.area_id) && (
                           <button type="button" className="neutro" onClick={() => editar(o)}>
                             Editar
@@ -307,6 +336,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
           </BlocoLista>
         </>
       )}
+      {detalhe && <MaisInformacoes o={detalhe} categoria={rotulo('categoria_informacao', detalhe.categoria_informacao)} aoFechar={() => setDetalhe(null)} />}
     </>
   );
 }
