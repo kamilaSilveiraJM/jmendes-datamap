@@ -40,6 +40,9 @@ type Ref = { id: string; nome: string };
 type DadoVinculado = {
   dado_id: string;
   nome: string;
+  descricao: string | null;
+  dono_nome: string | null;
+  curador_nome: string | null;
   ativo: number;
   papel: string | null;
   fonte_oficial: number;
@@ -425,18 +428,28 @@ function VinculosFonte({
             <thead>
               <tr>
                 <th>Dado</th>
+                <th>Dono do dado</th>
+                <th>Curador do dado</th>
+                <th />
               </tr>
             </thead>
             <tbody>
               {vinculos.dados.length === 0 && (
                 <tr>
-                  <td>Nenhum dado vinculado.</td>
+                  <td colSpan={4}>Nenhum dado vinculado.</td>
                 </tr>
               )}
               {vinculos.dados.map((d) => (
-                <tr key={`${d.dado_id}-${d.papel ?? ''}`}>
+                <tr key={`${d.dado_id}-${d.papel ?? ''}`} title={d.descricao ?? undefined}>
                   <td>
                     <strong>{d.nome}</strong>
+                  </td>
+                  <td>{d.dono_nome || '—'}</td>
+                  <td>{d.curador_nome || '—'}</td>
+                  <td className="acoes">
+                    <a className="botao-detalhes" href={`#/dados?id=${encodeURIComponent(d.dado_id)}`}>
+                      Abrir dado
+                    </a>
                   </td>
                 </tr>
               ))}

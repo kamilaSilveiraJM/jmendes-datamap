@@ -23,6 +23,21 @@ beforeEach(async () => {
 });
 
 describe('lista de fontes (Etapa 8)', () => {
+  it('dados vinculados trazem descrição, Dono e Curador do dado (#193)', async () => {
+    amb.db.sql.exec(`UPDATE dado SET descricao = 'Número de registro do colaborador' WHERE id = 'd1';
+      INSERT INTO pessoa (id, nome) VALUES ('p3', 'Pessoa Três');
+      INSERT INTO ativo_responsavel (tipo_ativo, ativo_id, pessoa_id, papel) VALUES ('DADO', 'd1', 'p1', 'DONO'), ('DADO', 'd1', 'p3', 'CURADOR');
+      INSERT INTO dado_planilha (dado_id, planilha_id) VALUES ('d1', 'pl1'), ('d2', 'pl1')`);
+    const sis = await amb.chamar('GET', '/fontes/SISTEMA/s1/vinculos', undefined, 'leitor');
+    expect(sis.json.dados.find((d: { dado_id: string }) => d.dado_id === 'd1')).toMatchObject({
+      descricao: 'Número de registro do colaborador',
+      dono_nome: 'Pessoa Um',
+      curador_nome: 'Pessoa Três',
+    });
+    const pl = await amb.chamar('GET', '/fontes/PLANILHA/pl1/vinculos', undefined, 'leitor');
+    expect(pl.json.dados.map((d: { nome: string; dono_nome: string | null }) => [d.nome, d.dono_nome])).toEqual([['Lotação', null], ['Matrícula', 'Pessoa Um']]);
+  });
+
   it('junta sistemas, planilhas e dashboards com dados e informações ativos', async () => {
     const r = await amb.chamar('GET', '/fontes', undefined, 'leitor');
     expect(r.status).toBe(200);

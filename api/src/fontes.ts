@@ -106,9 +106,12 @@ export function rotasFontes() {
 
     const informacoesDoDado = `(SELECT json_group_array(json_object('id', i.id, 'nome', i.nome)) FROM indicador_dado y
       JOIN indicador i ON i.id = y.indicador_id AND i.ativo = 1 WHERE y.dado_id = d.id)`;
+    const responsavelDoDado = (papel: string) => `(SELECT group_concat(p.nome, '; ') FROM ativo_responsavel r JOIN pessoa p ON p.id = r.pessoa_id
+      WHERE r.tipo_ativo = 'DADO' AND r.ativo_id = d.id AND r.papel = '${papel}')`;
+    const doDado = `d.descricao, ${responsavelDoDado('DONO')} AS dono_nome, ${responsavelDoDado('CURADOR')} AS curador_nome`;
     const dadosSql =
       tipo === 'SISTEMA'
-        ? `SELECT d.id AS dado_id, d.nome, d.status, d.ativo, x.papel, x.fonte_oficial, x.modulo_id, m.nome AS modulo_nome,
+        ? `SELECT d.id AS dado_id, d.nome, ${doDado}, d.status, d.ativo, x.papel, x.fonte_oficial, x.modulo_id, m.nome AS modulo_nome,
              x.responsavel_atualizacao_id, x.responsavel_atualizacao_equipe_id, COALESCE(p.nome, eq.nome) AS responsavel_atualizacao_nome,
              ${informacoesDoDado} AS informacoes
            FROM dado_sistema x JOIN dado d ON d.id = x.dado_id
@@ -116,7 +119,7 @@ export function rotasFontes() {
            LEFT JOIN equipe eq ON eq.id = x.responsavel_atualizacao_equipe_id
            WHERE x.sistema_id = ?
            ORDER BY d.nome COLLATE NOCASE, CASE x.papel WHEN 'ORIGEM' THEN 1 WHEN 'DESTINO' THEN 2 ELSE 3 END`
-        : `SELECT d.id AS dado_id, d.nome, d.status, d.ativo, NULL AS papel, 0 AS fonte_oficial, NULL AS modulo_id, NULL AS modulo_nome,
+        : `SELECT d.id AS dado_id, d.nome, ${doDado}, d.status, d.ativo, NULL AS papel, 0 AS fonte_oficial, NULL AS modulo_id, NULL AS modulo_nome,
              NULL AS responsavel_atualizacao_id, NULL AS responsavel_atualizacao_equipe_id, NULL AS responsavel_atualizacao_nome, ${informacoesDoDado} AS informacoes
            FROM ${tipo === 'PLANILHA' ? 'dado_planilha' : 'relatorio_dado'} x JOIN dado d ON d.id = x.dado_id
            WHERE x.${tipo === 'PLANILHA' ? 'planilha_id' : 'relatorio_id'} = ? ORDER BY d.nome COLLATE NOCASE`;
