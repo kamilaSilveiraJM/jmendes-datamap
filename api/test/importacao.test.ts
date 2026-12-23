@@ -25,8 +25,8 @@ const arquivo = () => ({
       { _linha: 3, nome: 'Admissões', area: 'RH', origem: 'Controle' },
     ],
     sistemas: [{ _linha: 2, nome: 'Folha', area: 'RH', descricao: 'Folha de pagamento', fabricante: 'Fornecedor X', dados: 'Salário base', informacoes: 'Turnover' }],
-    planilhas: [{ _linha: 2, nome: 'Controle', area: 'RH', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração do ponto', dados: 'Admissões', informacoes: 'Turnover' }],
-    dashboards: [{ _linha: 2, nome: 'Painel RH', area: 'RH', localizacao: 'https://exemplo.com/painel', origem_bruta: 'Folha' }],
+    planilhas: [{ _linha: 2, nome: 'Controle', area: 'RH', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração do ponto', origem_descricao: 'Sistema Ponto, módulo Marcações', dados: 'Admissões', informacoes: 'Turnover' }],
+    dashboards: [{ _linha: 2, nome: 'Painel RH', area: 'RH', localizacao: 'https://exemplo.com/painel', origem_bruta: 'Folha', origem_descricao: 'Relatório de headcount' }],
   },
 });
 
@@ -79,9 +79,28 @@ describe('Importação Excel (Etapa 12)', () => {
     expect(conta("SELECT COUNT(*) n FROM dado_sistema WHERE papel = 'ORIGEM' AND fonte_oficial = 0")).toBe(1);
     expect(conta('SELECT COUNT(*) n FROM dado_planilha')).toBe(1);
     expect(amb.db.sql.prepare('SELECT nome FROM relatorio').get()).toEqual({ nome: 'Painel RH' }); // Plataforma, audiência, workspace e criticidade saíram do módulo Dashboards
-    expect(amb.db.sql.prepare("SELECT localizacao, origem_nome FROM planilha WHERE nome = 'Controle'").get()).toEqual({ localizacao: 'https://exemplo.com/controle', origem_nome: 'Extração do ponto' });
+    expect(amb.db.sql.prepare("SELECT localizacao, origem_nome, origem_descricao FROM planilha WHERE nome = 'Controle'").get()).toEqual({
+      localizacao: 'https://exemplo.com/controle',
+      origem_nome: 'Extração do ponto',
+      origem_descricao: 'Sistema Ponto, módulo Marcações',
+    });
+    expect(amb.db.sql.prepare("SELECT origem_descricao FROM relatorio WHERE nome = 'Painel RH'").get()).toEqual({ origem_descricao: 'Relatório de headcount' });
     expect(conta("SELECT COUNT(*) n FROM ativo_responsavel WHERE tipo_ativo = 'DADO' AND ((papel = 'DONO' AND pessoa_id = 'p-ana') OR (papel = 'CURADOR' AND pessoa_id = 'p-caio'))")).toBe(2);
     expect(conta("SELECT COUNT(*) n FROM auditoria WHERE acao = 'IMPORTACAO'")).toBe(1);
+  });
+
+  it('Origem do dado aceita Dashboard (do arquivo ou do catálogo) e a descrição da origem é opcional', async () => {
+    const a = arquivo();
+    a.abas.dados.push({ _linha: 4, nome: 'Headcount', area: 'RH', origem: 'Dashboard: Painel RH' } as never);
+    a.abas.planilhas.push({ _linha: 3, nome: 'Sem descrição', area: 'RH', localizacao: 'https://exemplo.com/x' } as never);
+    const c = await amb.chamar('POST', '/importacao/confirmar', a, 'curadora');
+    expect(c.status, JSON.stringify(c.json)).toBe(201);
+    expect(conta('SELECT COUNT(*) n FROM relatorio_dado')).toBe(1);
+    expect(amb.db.sql.prepare("SELECT origem_descricao FROM planilha WHERE nome = 'Sem descrição'").get()).toEqual({ origem_descricao: null });
+    const longa = arquivo();
+    longa.abas.planilhas[0].origem_descricao = 'x'.repeat(501);
+    const v = await amb.chamar('POST', '/importacao/validar', longa, 'curadora');
+    expect(v.json.resultados.find((r: { aba: string }) => r.aba === 'planilhas').erro).toBe('origem_descricao_invalido');
   });
 
   it('aponta duplicidades (catálogo e arquivo), referências e regras por linha; com erro, nada é gravado', async () => {

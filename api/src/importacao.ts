@@ -33,6 +33,7 @@ const DADOS_VINC: Col = { chave: 'dados', titulo: 'Dados vinculados', multi: tru
 const INFOS_VINC: Col = { chave: 'informacoes', titulo: 'Informações vinculadas', multi: true, ajuda: 'Nomes de informações do catálogo ou da aba Informações, separados por ;' };
 const LOCALIZACAO: Col = { chave: 'localizacao', titulo: 'Localização (link ou caminho)', ajuda: 'Link (https://...) ou caminho de rede; só a referência, nunca o conteúdo' };
 const ORIGEM_BRUTA: Col = { chave: 'origem_bruta', titulo: 'Origem dos dados brutos', ajuda: 'Texto livre' };
+const ORIGEM_DESCRICAO: Col = { chave: 'origem_descricao', titulo: 'Descrição da origem', ajuda: 'Texto livre, opcional (até 500 caracteres). Ex.: módulo do sistema, nome do relatório' };
 
 export const ABAS: Aba[] = [
   {
@@ -66,7 +67,7 @@ export const ABAS: Aba[] = [
       { chave: 'dono_cargo', titulo: 'Dono do Dado - Cargo', ajuda: 'Só conferência: deve ser o cargo da pessoa no cadastro' },
       { chave: 'curador_nome', titulo: 'Curador do Dado - Nome', opcoes: 'responsavel', ajuda: 'Pessoa ativa do cadastro de Responsáveis (uma só)' },
       { chave: 'curador_cargo', titulo: 'Curador do Dado - Cargo', ajuda: 'Só conferência: deve ser o cargo da pessoa no cadastro' },
-      { chave: 'origem', titulo: 'Origem do dado', ajuda: 'Uma só fonte (sistema ou planilha) do catálogo ou deste arquivo. Sistema entra como Origem' },
+      { chave: 'origem', titulo: 'Origem do dado', ajuda: 'Uma só fonte (sistema, planilha ou dashboard) do catálogo ou deste arquivo. Se o nome se repetir entre tipos, use Tipo: Nome. Sistema entra como Origem' },
     ],
   },
   {
@@ -90,6 +91,7 @@ export const ABAS: Aba[] = [
       AREA,
       LOCALIZACAO,
       ORIGEM_BRUTA,
+      ORIGEM_DESCRICAO,
       DADOS_VINC,
       INFOS_VINC,
     ],
@@ -103,6 +105,7 @@ export const ABAS: Aba[] = [
       AREA,
       LOCALIZACAO,
       ORIGEM_BRUTA,
+      ORIGEM_DESCRICAO,
       DADOS_VINC,
       INFOS_VINC,
     ],
@@ -306,7 +309,7 @@ async function processar(dbReal: D1Database, u: Usuario, abas: Record<string, Li
           // Sistemas, Planilhas e Dashboards: só os campos do formulário de cada um.
           Object.assign(b, { finalidade: vazioNulo(l.descricao) });
           if (tipo === 'SISTEMA') b.fabricante = vazioNulo(l.fabricante);
-          else Object.assign(b, { localizacao: vazioNulo(l.localizacao), origem_nome: vazioNulo(l.origem_bruta) });
+          else Object.assign(b, { localizacao: vazioNulo(l.localizacao), origem_nome: vazioNulo(l.origem_bruta), origem_descricao: vazioNulo(l.origem_descricao) });
           refDados = varios(l.dados);
           refInfos = varios(l.informacoes);
         }

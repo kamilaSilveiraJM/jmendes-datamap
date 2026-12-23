@@ -10,7 +10,7 @@ import { type DadoRasc, type FonteRasc, novoIdRasc } from './rascunhos';
 
 const mensagem = (e: unknown) => (e instanceof ErroApi ? `Erro ao carregar (${e.codigo}).` : 'Não foi possível falar com a API.');
 
-const VAZIO = { nome: '', finalidade: '', area_id: '', fabricante: '', localizacao: '', origem_nome: '', dados_ids: [] as string[] };
+const VAZIO = { nome: '', finalidade: '', area_id: '', fabricante: '', localizacao: '', origem_nome: '', origem_descricao: '', dados_ids: [] as string[] };
 const TIPOS_FONTE: Tipo[] = ['SISTEMA', 'PLANILHA', 'RELATORIO'];
 
 /**
@@ -63,7 +63,7 @@ export function NovaFonteModal({
     const corpo: Record<string, string> =
       tipo === 'SISTEMA'
         ? { nome, finalidade: resto.finalidade, area_id: resto.area_id, fabricante: resto.fabricante }
-        : { nome, finalidade: resto.finalidade, area_id: resto.area_id, localizacao: resto.localizacao, origem_nome: resto.origem_nome };
+        : { nome, finalidade: resto.finalidade, area_id: resto.area_id, localizacao: resto.localizacao, origem_nome: resto.origem_nome, origem_descricao: resto.origem_descricao };
     const proprios = dadosNovos.filter((d) => dados_ids.includes(d.id)).map((d) => ({ ...d, origem: `${tipo}:${idFonte}` }));
     aoCriar({ id: idFonte, tipo, nome, corpo, dados_ids }, proprios);
   };
@@ -118,6 +118,11 @@ export function NovaFonteModal({
             <label>
               Origem dos dados brutos
               <input required maxLength={300} {...campo('origem_nome')} />
+            </label>
+            <label className="largo">
+              Descrição da origem (opcional)
+              <textarea maxLength={500} rows={2} {...campo('origem_descricao')} />
+              <span className="ajuda">Informe mais detalhes sobre a origem. Ex.: módulo do sistema, nome do relatório.</span>
             </label>
           </>
         )}

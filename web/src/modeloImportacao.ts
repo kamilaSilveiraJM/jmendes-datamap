@@ -46,8 +46,8 @@ const EXEMPLOS: Record<string, Record<string, string>[]> = {
     },
   ],
   sistemas: [{ nome: 'Folha de pagamento', descricao: 'Folha e ponto', area: '(nome da área)', fabricante: 'Fornecedor X', dados: 'Admissões', informacoes: 'Taxa de turnover' }],
-  planilhas: [{ nome: 'Controle de quadro', descricao: 'Planilha mensal do quadro', area: '(nome da área)', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração da folha', dados: 'Admissões' }],
-  dashboards: [{ nome: 'Painel de pessoas', descricao: 'Painel gerencial', area: '(nome da área)', localizacao: 'https://exemplo.com/painel', origem_bruta: 'Folha de pagamento', informacoes: 'Taxa de turnover' }],
+  planilhas: [{ nome: 'Controle de quadro', descricao: 'Planilha mensal do quadro', area: '(nome da área)', localizacao: 'https://exemplo.com/controle', origem_bruta: 'Extração da folha', origem_descricao: 'Sistema Folha, módulo Ponto', dados: 'Admissões' }],
+  dashboards: [{ nome: 'Painel de pessoas', descricao: 'Painel gerencial', area: '(nome da área)', localizacao: 'https://exemplo.com/painel', origem_bruta: 'Folha de pagamento', origem_descricao: 'Relatório mensal de headcount', informacoes: 'Taxa de turnover' }],
 };
 
 export function gerarModelo(m: Modelo): Blob {
@@ -76,7 +76,7 @@ export function gerarModelo(m: Modelo): Blob {
     [''],
     ['REGRAS IMPORTANTES'],
     ['•', 'Dono e Curador do dado: um de cada, qualquer pessoa ativa do cadastro de Responsáveis (Configurações > Cadastros auxiliares). O Cargo é só conferência e precisa bater com o cadastro.'],
-    ['•', 'Origem da Informação e Origem do dado: uma só fonte, que pode já estar no catálogo ou ser uma linha das abas Sistemas ou Planilhas (Informações aceita também Dashboards).'],
+    ['•', 'Origem da Informação e Origem do dado: uma só fonte, que pode já estar no catálogo ou ser uma linha das abas Sistemas, Planilhas ou Dashboards.'],
     ['•', 'Sistemas, Planilhas e Dashboards: o vínculo com dados entra uma vez só, mesmo que apareça nas duas abas. Sistema ligado a dado entra como Origem, sem fonte oficial.'],
     ['•', `Limite: ${m.max_linhas} linhas por arquivo (somando as abas).`],
     [''],
