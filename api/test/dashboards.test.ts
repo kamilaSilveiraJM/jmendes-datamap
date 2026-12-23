@@ -21,6 +21,14 @@ describe('dashboards: catálogo (#22)', () => {
     expect((await criar(novo({ nome: 'Outro', localizacao: 'texto solto' }))).status).toBe(400);
   });
 
+  it('guarda a descrição da origem (opcional, até 500 caracteres)', async () => {
+    const r = await criar(novo({ origem_nome: 'Senior', origem_descricao: 'Relatório de headcount' }));
+    expect(r.status, JSON.stringify(r.json)).toBe(201);
+    expect(r.json).toMatchObject({ origem_descricao: 'Relatório de headcount' });
+    expect((await criar(novo({ nome: 'Sem descrição' }))).json).toMatchObject({ origem_descricao: null });
+    expect((await criar(novo({ nome: 'Longa', origem_descricao: 'x'.repeat(501) }))).status).toBe(400);
+  });
+
   it('cria como PUBLICADO (Ativo) com auditoria; sem campo tipo (AV-04)', async () => {
     const r = await criar(novo({ finalidade: 'Acompanhar headcount' }));
     expect(r.status, JSON.stringify(r.json)).toBe(201);

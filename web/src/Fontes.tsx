@@ -415,9 +415,8 @@ function VinculosFonte({
     aoMudar();
   };
 
-  const ORIGEM: Record<string, string> = { SISTEMA: 'Sistema', PLANILHA: 'Planilha', RELATORIO: 'Dashboard' };
-  const origemTipo = item.origem_tipo as string | null;
   const origemNome = item.origem_nome as string | null;
+  const origemDescricao = item.origem_descricao as string | null;
 
   return (
     <>
@@ -426,12 +425,12 @@ function VinculosFonte({
           <h3 className="bloco-titulo">Origem dos dados brutos</h3>
           <dl className="ficha ficha-lado">
             <div>
-              <dt>Tipo</dt>
-              <dd>{(origemTipo && ORIGEM[origemTipo]) || '—'}</dd>
-            </div>
-            <div>
               <dt>Nome</dt>
               <dd>{origemNome || '—'}</dd>
+            </div>
+            <div>
+              <dt>Descrição</dt>
+              <dd>{origemDescricao || '—'}</dd>
             </div>
           </dl>
         </section>

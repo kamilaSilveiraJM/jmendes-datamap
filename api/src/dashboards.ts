@@ -21,12 +21,12 @@ import { rotasVinculos } from './vinculos';
 
 // Plataforma, Criticidade, Frequência de uso, Workspace, Tipo e Nome do item, Origem — tipo, Visões e Audiência saíram do módulo
 // (as colunas seguem no banco, sem uso). origem_nome guarda o texto "Origem dos dados brutos".
-const COLUNAS = ['nome', 'area_id', 'finalidade', 'localizacao', 'origem_nome'] as const;
+const COLUNAS = ['nome', 'area_id', 'finalidade', 'localizacao', 'origem_nome', 'origem_descricao'] as const;
 
 type Dashboard = { id: string; nome: string; area_id: string; status: string; ativo: number } & Record<string, unknown>;
 
 const SELECT =
-  "SELECT p.id, p.nome, p.finalidade, p.localizacao, p.origem_nome, p.area_id, a.nome AS area_nome, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM relatorio p LEFT JOIN area a ON a.id = p.area_id";
+  "SELECT p.id, p.nome, p.finalidade, p.localizacao, p.origem_nome, p.origem_descricao, p.area_id, a.nome AS area_nome, p.status, p.revisao, p.ativo, p.criado_em, p.atualizado_em FROM relatorio p LEFT JOIN area a ON a.id = p.area_id";
 
 const podeEscrever = (u: Usuario, areaId: string) => temPerfil(u, PERFIS_ESCRITA, areaId);
 const buscar = (db: D1Database, id: string) => db.prepare(`${SELECT} WHERE p.id = ?`).bind(id).first();
@@ -37,6 +37,7 @@ async function lerCampos(db: D1Database, b: Record<string, unknown>) {
   if (!area?.ativo) throw invalido('area_invalida');
   const campos: Record<string, string | null> = {
     origem_nome: texto(b.origem_nome, 'origem_nome', { max: 150 }),
+    origem_descricao: texto(b.origem_descricao, 'origem_descricao', { max: 500 }),
     nome: texto(b.nome, 'nome', { obrigatorio: true, max: 150 }),
     area_id: areaId,
     finalidade: texto(b.finalidade, 'finalidade', { max: 2000 }),
