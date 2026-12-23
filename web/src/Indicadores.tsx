@@ -82,11 +82,23 @@ const SEM_VINCULOS: Vinculos = { dados_ids: [], origem: '' };
 /** Lista suspensa com várias escolhas (caixas de seleção dentro de um painel que abre e fecha). */
 export function MultiSelecao({ titulo, opcoes, valor, onChange }: { titulo: string; opcoes: Opcao[]; valor: string[]; onChange: (v: string[]) => void }) {
   const nomes = opcoes.filter((o) => valor.includes(o.id)).map((o) => o.nome);
+  const todas = opcoes.length > 0 && opcoes.every((o) => valor.includes(o.id));
+  const alternarTodas = (e: { preventDefault: () => void }) => {
+    e.preventDefault(); // o botão fica no sumário: não deve abrir nem fechar o painel
+    onChange(todas ? [] : [...valor, ...opcoes.filter((o) => !valor.includes(o.id)).map((o) => o.id)]);
+  };
   return (
     <div className="largo multi">
       <span className="rotulo">{titulo}</span>
       <details>
-        <summary>{nomes.length ? `${nomes.length} selecionada(s): ${nomes.join(', ')}` : 'Escolha uma ou mais'}</summary>
+        <summary>
+          {nomes.length ? `${nomes.length} selecionada(s): ${nomes.join(', ')}` : 'Escolha uma ou mais'}
+          {opcoes.length > 0 && (
+            <button type="button" className="neutro" style={{ float: 'right' }} onClick={alternarTodas}>
+              {todas ? 'Limpar seleção' : 'Selecionar todas'}
+            </button>
+          )}
+        </summary>
         <div className="multi-opcoes">
           {opcoes.map((o) => (
             <label key={o.id} className="marcar">
