@@ -9,8 +9,8 @@ type Oportunidade = {
   id: string;
   titulo: string;
   descricao: string;
-  indicador_id: string;
-  informacao_nome: string;
+  indicador_id: string | null;
+  informacao_nome: string | null;
   classificacao_informacao: string | null;
   categoria_informacao: string | null;
   area_id: string | null;
@@ -31,8 +31,11 @@ const podeEscrever = (perfis: Perfil[], areaId?: string | null) =>
 const MENSAGEM: Record<string, string> = {
   titulo_obrigatorio: 'Informe o título da oportunidade.',
   descricao_obrigatorio: 'Descreva a dor ou o problema.',
-  indicador_id_obrigatorio: 'Escolha a informação.',
   indicador_invalido: 'Escolha uma informação ativa.',
+  categoria_obrigatoria: 'Escolha a categoria da informação.',
+  categoria_invalido: 'Categoria da informação inválida.',
+  area_obrigatoria: 'Escolha a área.',
+  area_invalida: 'Escolha uma área ativa.',
   classificacao_iniciativa_obrigatorio: 'Escolha a classificação da iniciativa.',
   classificacao_iniciativa_invalido: 'Classificação da iniciativa inválida.',
   responsavel_id_obrigatorio: 'Escolha o responsável pela identificação.',
@@ -42,7 +45,7 @@ const MENSAGEM: Record<string, string> = {
 const mensagem = (e: unknown) => (e instanceof ErroApi ? (MENSAGEM[e.codigo] ?? `Erro ao salvar (${e.codigo}).`) : 'Não foi possível falar com a API.');
 
 const data = (iso: string) => new Date(iso).toLocaleDateString('pt-BR');
-const VAZIO = { titulo: '', descricao: '', indicador_id: '', classificacao_iniciativa: '', responsavel_id: '' };
+const VAZIO = { titulo: '', descricao: '', indicador_id: '', categoria: '', area_id: '', classificacao_iniciativa: '', responsavel_id: '' };
 type Form = typeof VAZIO & { id?: string; registrado_em?: string };
 const FILTRO_VAZIO = { titulo: '', informacao: '', area_id: '', classificacao_iniciativa: '', responsavel: '', de: '', ate: '' };
 
@@ -55,7 +58,7 @@ function MaisInformacoes({ o, categoria, aoFechar }: { o: Oportunidade; categori
     <dialog ref={ref} className="modal-dado" onClose={aoFechar}>
       <h2>{o.titulo}</h2>
       <p>
-        <strong>Informação:</strong> {o.informacao_nome}
+        <strong>Informação:</strong> {o.informacao_nome ?? '—'}
         <br />
         <strong>Categoria da informação:</strong> {categoria}
       </p>
@@ -128,7 +131,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
   };
   const nova = () => abrir({ ...VAZIO });
   const editar = (o: Oportunidade) =>
-    abrir({ id: o.id, titulo: o.titulo, descricao: o.descricao, indicador_id: o.indicador_id, classificacao_iniciativa: o.classificacao_iniciativa, responsavel_id: o.responsavel_id, registrado_em: o.registrado_em });
+    abrir({ id: o.id, titulo: o.titulo, descricao: o.descricao, indicador_id: o.indicador_id ?? '', categoria: o.categoria_informacao ?? '', area_id: o.area_id ?? '', classificacao_iniciativa: o.classificacao_iniciativa, responsavel_id: o.responsavel_id, registrado_em: o.registrado_em });
 
   const salvar = async (e: FormEvent) => {
     e.preventDefault();
@@ -178,8 +181,8 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
           </label>
           <label>
             Nome da informação
-            <select required {...campo('indicador_id')}>
-              <option value="">Escolha</option>
+            <select {...campo('indicador_id')}>
+              <option value="">Sem informação (informar categoria e área)</option>
               {informacoesEscrita.map((i) => (
                 <option key={i.id} value={i.id}>
                   {i.nome}
@@ -187,8 +190,40 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
               ))}
             </select>
           </label>
-          {somenteLeitura('Categoria da informação', info ? rotulo('categoria_informacao', info.categoria) : '', 'Vem da informação escolhida.')}
-          {somenteLeitura('Área', info?.area_nome ?? '', 'Herdada da informação escolhida.')}
+          {info?.categoria ? (
+            somenteLeitura('Categoria da informação', rotulo('categoria_informacao', info.categoria), 'Vem da informação escolhida.')
+          ) : (
+            <label>
+              Categoria da informação
+              <select required {...campo('categoria')}>
+                <option value="">Escolha</option>
+                {opcoes('categoria_informacao').map((o) => (
+                  <option key={o.codigo} value={o.codigo}>
+                    {o.rotulo}
+                  </option>
+                ))}
+              </select>
+              <span className="ajuda">{info ? 'A informação escolhida não tem categoria: escolha uma.' : 'Sem informação: escolha a categoria.'}</span>
+            </label>
+          )}
+          {info?.area_id ? (
+            somenteLeitura('Área', info.area_nome ?? '', 'Herdada da informação escolhida.')
+          ) : (
+            <label>
+              Área
+              <select required {...campo('area_id')}>
+                <option value="">Escolha</option>
+                {areas
+                  .filter((a) => podeEscrever(perfis, a.id))
+                  .map((a) => (
+                    <option key={a.id} value={a.id}>
+                      {a.nome}
+                    </option>
+                  ))}
+              </select>
+              <span className="ajuda">{info ? 'A informação escolhida não tem área: escolha uma.' : 'Sem informação: escolha a área.'}</span>
+            </label>
+          )}
           <label>
             Classificação da iniciativa
             <select required {...campo('classificacao_iniciativa')}>
@@ -303,7 +338,7 @@ export function Oportunidades({ perfis }: { perfis: Perfil[] }) {
                       <td>
                         <strong>{o.titulo}</strong>
                       </td>
-                      <td>{o.informacao_nome}</td>
+                      <td>{o.informacao_nome ?? '—'}</td>
                       <td>{rotulo('categoria_informacao', o.categoria_informacao)}</td>
                       <td>{o.area_nome ?? '—'}</td>
                       <td>{rotulo('classificacao_iniciativa', o.classificacao_iniciativa)}</td>
