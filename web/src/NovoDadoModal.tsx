@@ -163,7 +163,7 @@ export function NovoDadoModal({
             <input readOnly tabIndex={-1} value={origemFixa} />
           </label>
         ) : (
-          <label>
+          <label className="largo">
             Origem do dado
             <div className="mais-lista">
               <select required {...campo('origem')}>
@@ -219,7 +219,7 @@ export function NovoDadoModal({
             </div>
           </label>
         )}
-        <div className="acoes">
+        <div className="acoes rodape-modal">
           <button type="submit">
             Adicionar dado
           </button>
