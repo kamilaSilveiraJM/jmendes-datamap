@@ -265,6 +265,12 @@ export function Mapa() {
   const irPara = (t: Tipo, i?: string) => {
     window.location.hash = `#/mapa?tipo=${t}${i ? `&id=${encodeURIComponent(i)}` : ''}`;
   };
+  const temFiltro = Boolean(id || reducao.area || reducao.categoria);
+  // Zera os oito campos: o item que centraliza o mapa (endereço sem parâmetros) e os dois filtros que reduzem as listas.
+  const limparFiltros = () => {
+    setReducao(SEM_REDUCAO);
+    if (id || tipoRota) window.location.hash = '#/mapa';
+  };
   const expandirTudo = () => setEstado((e) => ({ ...e, abertos: new Set(arvore ? todosNos(arvore).map((n) => n.no.chave) : []) }));
   const recuarTudo = () => setEstado((e) => ({ ...e, abertos: new Set(), detalhes: new Set(), foco: null }));
   const naoAchou = grafo && id && !arvore;
@@ -300,7 +306,7 @@ export function Mapa() {
           valor={reducao.categoria}
           onChange={(v) => setReducao({ ...reducao, categoria: v })}
         />
-        <button type="button" className="neutro" onClick={() => setReducao(SEM_REDUCAO)}>
+        <button type="button" className="neutro" disabled={!temFiltro} onClick={limparFiltros}>
           Limpar filtros
         </button>
       </div>
