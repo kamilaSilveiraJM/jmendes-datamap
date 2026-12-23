@@ -16,7 +16,7 @@ export const PERFIS_ESCRITA: readonly Perfil[] = ['ENTREVISTADOR'];
 const podeEscrever = (u: Usuario, areaId: string | null) =>
   areaId === null ? u.perfis.some((p) => p.perfil === 'ADMIN' || PERFIS_ESCRITA.includes(p.perfil)) : temPerfil(u, PERFIS_ESCRITA, areaId);
 
-const SELECT = `SELECT o.id, o.titulo, o.descricao, o.indicador_id, i.nome AS informacao_nome, i.classificacao AS classificacao_informacao,
+const SELECT = `SELECT o.id, o.titulo, o.descricao, o.indicador_id, i.nome AS informacao_nome, i.classificacao AS classificacao_informacao, i.categoria AS categoria_informacao,
     i.area_id, a.nome AS area_nome, o.classificacao_iniciativa, o.responsavel_id, p.nome AS responsavel_nome, p.cargo AS responsavel_cargo,
     o.registrado_em, o.atualizado_em
   FROM oportunidade o JOIN indicador i ON i.id = o.indicador_id LEFT JOIN area a ON a.id = i.area_id LEFT JOIN pessoa p ON p.id = o.responsavel_id`;
