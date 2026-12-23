@@ -78,6 +78,29 @@ export function rotasResponsaveis() {
     return c.json(await listarDoAtivo(c.env.DB, tipo, ativo.id));
   });
 
+  // Visão por responsável (consulta): pessoas que são Dono ou Curador de algum dado ativo, com o total de dados.
+  r.get('/pessoas', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT p.id, p.nome, p.cargo, COUNT(DISTINCT r.ativo_id) AS total FROM ativo_responsavel r
+       JOIN dado d ON d.id = r.ativo_id AND d.ativo = 1 JOIN pessoa p ON p.id = r.pessoa_id
+       WHERE r.tipo_ativo = 'DADO' GROUP BY p.id ORDER BY p.nome COLLATE NOCASE`,
+    ).all();
+    return c.json(results);
+  });
+
+  // Dados ativos de uma pessoa e o papel (Dono ou Curador) em cada um.
+  r.get('/pessoa/:id', async (c) => {
+    const { results } = await c.env.DB.prepare(
+      `SELECT d.id AS dado_id, d.nome, d.area_id, a.nome AS area_nome, r.papel
+       FROM ativo_responsavel r JOIN dado d ON d.id = r.ativo_id AND d.ativo = 1 LEFT JOIN area a ON a.id = d.area_id
+       WHERE r.tipo_ativo = 'DADO' AND r.pessoa_id = ?
+       ORDER BY d.nome COLLATE NOCASE, ${ORDEM_PAPEL}`,
+    )
+      .bind(c.req.param('id'))
+      .all();
+    return c.json(results);
+  });
+
   // Pessoas que podem ser Dono ou Curador do dado (só nome, cargo e área: sem e-mail).
   r.get('/candidatos', async (c) => {
     const papel = c.req.query('papel') as Papel;

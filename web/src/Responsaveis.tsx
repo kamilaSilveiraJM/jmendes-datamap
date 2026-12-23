@@ -128,3 +128,103 @@ export function ResponsaveisAtivo({ id, editavel, aoMudar }: { id: string; edita
     </section>
   );
 }
+
+type PessoaResumo = { id: string; nome: string; total: number };
+type DadoDaPessoa = { dado_id: string; nome: string; area_nome: string | null; papel: string };
+
+/** Visão geral: dados pelos quais uma pessoa responde (Dono ou Curador). Só consulta. */
+export function VisaoPorResponsavel({ meuId }: { meuId: string }) {
+  const [pessoas, setPessoas] = useState<PessoaResumo[]>([]);
+  const [pessoa, setPessoa] = useState('');
+  const [papel, setPapel] = useState('');
+  const [dados, setDados] = useState<DadoDaPessoa[]>([]);
+  const [aviso, setAviso] = useState<string | null>(null);
+
+  useEffect(() => {
+    apiAutenticada<PessoaResumo[]>('/api/v1/responsaveis/pessoas')
+      .then((p) => {
+        setPessoas(p);
+        setPessoa((atual) => atual || (p.some((x) => x.id === meuId) ? meuId : (p[0]?.id ?? '')));
+      })
+      .catch((e) => setAviso(mensagem(e)));
+  }, [meuId]);
+  useEffect(() => {
+    if (!pessoa) {
+      setDados([]);
+      return;
+    }
+    apiAutenticada<DadoDaPessoa[]>(`/api/v1/responsaveis/pessoa/${encodeURIComponent(pessoa)}`)
+      .then(setDados)
+      .catch((e) => setAviso(mensagem(e)));
+  }, [pessoa]);
+
+  const linhas = dados.filter((d) => !papel || d.papel === papel);
+  return (
+    <section className="painel">
+      <h2>Visão por responsável</h2>
+      {aviso && (
+        <p className="aviso erro" role="alert">
+          {aviso}
+        </p>
+      )}
+      <div className="formulario">
+        <label>
+          Pessoa
+          <select value={pessoa} onChange={(e) => setPessoa(e.target.value)}>
+            {pessoas.length === 0 && <option value="">Nenhum dado tem Dono ou Curador</option>}
+            {pessoas.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.nome}
+                {p.id === meuId ? ' (eu)' : ''} — {p.total} {p.total === 1 ? 'dado' : 'dados'}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Papel
+          <select value={papel} onChange={(e) => setPapel(e.target.value)}>
+            <option value="">Todos</option>
+            {Object.entries(PAPEL).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th>Dado</th>
+              <th>Área</th>
+              <th>Papel</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.length === 0 && (
+              <tr>
+                <td colSpan={4}>Nenhum dado sob responsabilidade desta pessoa.</td>
+              </tr>
+            )}
+            {linhas.map((d) => (
+              <tr key={`${d.dado_id}-${d.papel}`}>
+                <td>
+                  <strong>{d.nome}</strong>
+                </td>
+                <td>{d.area_nome ?? '—'}</td>
+                <td>{PAPEL[d.papel] ?? d.papel}</td>
+                <td className="acoes">
+                  <a className="botao-detalhes" href={`#/dados?id=${encodeURIComponent(d.dado_id)}`}>
+                    Abrir dado
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
