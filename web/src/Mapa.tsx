@@ -2,7 +2,9 @@ import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { apiAutenticada } from './auth';
 import { Icone } from './Icone';
 import type { ItemLista } from './Indicadores';
-import { type Arvore, type Grafo, type NoMapa, ROTULO_FONTE, ROTULO_TIPO, type Tipo, consumidorSubtipo, montarArvore, opcoes, todosNos } from './mapaGrafo';
+import type { Area } from './Indicadores';
+import { ListaBusca } from './ListaBusca';
+import { type Arvore, type Grafo, type NoMapa, ROTULO_FONTE, ROTULO_TIPO, type Reducao, SEM_REDUCAO, type Tipo, consumidorSubtipo, montarArvore, opcoes, todosNos } from './mapaGrafo';
 import { useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
 import { PAPEL_SISTEMA } from './VinculosDadoSistema';
@@ -14,7 +16,17 @@ import { PAPEL_SISTEMA } from './VinculosDadoSistema';
  * cada cartão só aparece ao clicar nele. Zoom, ajustar à tela e exportar (PNG e CSV). Só metadados.
  */
 
-const TIPOS: Tipo[] = ['INFORMACAO', 'RESPONSAVEL', 'CONSUMIDOR', 'ORIGEM', 'DADO'];
+const TIPOS: Tipo[] = ['INFORMACAO', 'CONSUMIDOR', 'ORIGEM', 'DADO'];
+type FonteTipo = 'SISTEMA' | 'PLANILHA' | 'RELATORIO';
+/** Campos que escolhem o centro do mapa (um só vale por vez). Planilha, Sistema e Dashboard são os tipos de Origem. */
+const CAMPOS_CENTRO: { rotulo: string; tipo: Tipo; fonte?: FonteTipo }[] = [
+  { rotulo: 'Informação', tipo: 'INFORMACAO' },
+  { rotulo: 'Dado', tipo: 'DADO' },
+  { rotulo: 'Planilha', tipo: 'ORIGEM', fonte: 'PLANILHA' },
+  { rotulo: 'Sistema', tipo: 'ORIGEM', fonte: 'SISTEMA' },
+  { rotulo: 'Dashboard', tipo: 'ORIGEM', fonte: 'RELATORIO' },
+  { rotulo: 'Consumidor', tipo: 'CONSUMIDOR' },
+];
 const MIN = 0.3;
 const MAX = 2;
 const LIMITE_AUTO = 60; // acima disso, abre só dois níveis a partir do centro
@@ -39,11 +51,15 @@ const cortar = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}�
 
 export function Mapa() {
   const tipoRota = useParametroRota('tipo') as Tipo;
-  const tipo: Tipo = TIPOS.includes(tipoRota) ? tipoRota : 'INFORMACAO';
-  const id = useParametroRota('id');
+  const idRota = useParametroRota('id');
+  // Endereços antigos (ex.: tipo=RESPONSAVEL, que saiu dos filtros) abrem sem recurso escolhido.
+  const tipoValido = TIPOS.includes(tipoRota);
+  const tipo: Tipo = tipoValido ? tipoRota : 'INFORMACAO';
+  const id = tipoValido || !tipoRota ? idRota : '';
   const [grafo, setGrafo] = useState<Grafo | null>(null);
   const [itens, setItens] = useState<ItemLista[]>([]);
-  const [busca, setBusca] = useState('');
+  const [areas, setAreas] = useState<Area[]>([]);
+  const [reducao, setReducao] = useState<Reducao>(SEM_REDUCAO);
   const [erro, setErro] = useState<string | null>(null);
   const [escala, setEscala] = useState(1);
   const [natural, setNatural] = useState({ w: 0, h: 0 });
@@ -53,17 +69,16 @@ export function Mapa() {
   const raiz = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    Promise.all([apiAutenticada<Grafo>('/api/v1/mapa/grafo'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
-      .then(([g, l]) => {
+    Promise.all([apiAutenticada<Grafo>('/api/v1/mapa/grafo'), apiAutenticada<ItemLista[]>('/api/v1/listas'), apiAutenticada<Area[]>('/api/v1/areas')])
+      .then(([g, l, a]) => {
         setGrafo(g);
         setItens(l);
+        setAreas(a);
       })
       .catch(() => setErro('Não foi possível carregar o mapa.'));
   }, []);
 
   const arvore = useMemo(() => (grafo && id ? montarArvore(grafo, tipo, id) : null), [grafo, tipo, id]);
-  const lista = useMemo(() => (grafo ? opcoes(grafo, tipo) : []), [grafo, tipo]);
-  const filtradas = lista.filter((o) => !busca.trim() || o.rotulo.toLocaleLowerCase('pt-BR').includes(busca.trim().toLocaleLowerCase('pt-BR')));
 
   // Ao trocar de mapa, recomeça com o padrão de abertura (derivado na renderização, sem efeito extra).
   if (estado.arv !== arvore) {
@@ -249,7 +264,6 @@ export function Mapa() {
 
   const irPara = (t: Tipo, i?: string) => {
     window.location.hash = `#/mapa?tipo=${t}${i ? `&id=${encodeURIComponent(i)}` : ''}`;
-    setBusca('');
   };
   const expandirTudo = () => setEstado((e) => ({ ...e, abertos: new Set(arvore ? todosNos(arvore).map((n) => n.no.chave) : []) }));
   const recuarTudo = () => setEstado((e) => ({ ...e, abertos: new Set(), detalhes: new Set(), foco: null }));
@@ -258,32 +272,37 @@ export function Mapa() {
   return (
     <>
       <div className="barra-filtros">
-        <label>
-          Tipo de recurso
-          <select value={tipo} onChange={(e) => irPara(e.target.value as Tipo)}>
-            {TIPOS.map((t) => (
-              <option key={t} value={t}>
-                {ROTULO_TIPO[t]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Buscar
-          <input type="search" placeholder={`Nome do recurso (${ROTULO_TIPO[tipo].toLocaleLowerCase('pt-BR')})`} value={busca} onChange={(e) => setBusca(e.target.value)} />
-        </label>
-        <label className="largo">
-          {ROTULO_TIPO[tipo]}
-          <select value={id} onChange={(e) => irPara(tipo, e.target.value)}>
-            <option value="">Escolha um recurso</option>
-            {id && !filtradas.some((o) => o.id === id) && arvore && <option value={id}>{arvore.centro.titulo}</option>}
-            {filtradas.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.rotulo}
-              </option>
-            ))}
-          </select>
-        </label>
+        {CAMPOS_CENTRO.map((c) => {
+          // O campo ativo é o do tipo (e, na Origem, do tipo de fonte) do mapa aberto; os outros ficam vazios.
+          const ativo = tipo === c.tipo && (!c.fonte || id.startsWith(`${c.fonte}:`));
+          return (
+            <ListaBusca
+              key={c.rotulo}
+              titulo={c.rotulo}
+              opcoes={grafo ? opcoes(grafo, c.tipo, reducao, c.fonte) : []}
+              valor={ativo ? id : ''}
+              rotuloValor={arvore?.centro.titulo}
+              onChange={(v) => irPara(c.tipo, v || undefined)}
+            />
+          );
+        })}
+        <ListaBusca
+          titulo="Área responsável"
+          vazio="Todas as áreas"
+          opcoes={areas.map((a) => ({ id: a.id, rotulo: a.nome }))}
+          valor={reducao.area}
+          onChange={(v) => setReducao({ ...reducao, area: v })}
+        />
+        <ListaBusca
+          titulo="Categoria da informação"
+          vazio="Todas"
+          opcoes={itens.filter((i) => i.lista === 'categoria_informacao').map((i) => ({ id: i.codigo, rotulo: i.rotulo }))}
+          valor={reducao.categoria}
+          onChange={(v) => setReducao({ ...reducao, categoria: v })}
+        />
+        <button type="button" className="neutro" onClick={() => setReducao(SEM_REDUCAO)}>
+          Limpar filtros
+        </button>
       </div>
       {erro && (
         <p className="aviso erro" role="alert">
@@ -295,7 +314,7 @@ export function Mapa() {
           Recurso não encontrado, inativo ou sem vínculos.
         </p>
       )}
-      {!id && !erro && <p className="aviso info">Escolha o tipo de recurso e o item para ver o fluxo: responsável ou consumidor, informação, origem e dados.</p>}
+      {!id && !erro && <p className="aviso info">Escolha um item em um dos campos (Informação, Dado, Planilha, Sistema, Dashboard ou Consumidor) para ver o fluxo: consumidor, informação, origem e dados.</p>}
 
       {arvore && (
         <section className="bloco mapa-quadro">

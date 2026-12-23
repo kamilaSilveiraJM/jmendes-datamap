@@ -332,3 +332,15 @@ a.botao.neutro { background: var(--branco); color: var(--azul-turquesa); }
 .modal-dado .aviso { box-sizing: border-box; }
 .rodape-modal { flex-basis: 100%; justify-content: flex-end; flex-wrap: wrap; margin-top: 6px; padding-top: 12px; border-top: 1px solid var(--borda); }
 .modal-dado::backdrop { background: rgba(0, 0, 0, 0.55); }
+
+/* Lista de escolha com busca dentro (Mapa de Informação) */
+.lista-busca { position: relative; display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; min-width: 200px; flex: 1 1 200px; }
+.lista-busca .rotulo { font-weight: 600; }
+.lista-busca-botao { display: flex; justify-content: space-between; align-items: center; gap: 8px; font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 4px; background: var(--branco); color: inherit; text-align: left; cursor: pointer; }
+.lista-busca-botao .placeholder { color: #6b7780; }
+.lista-busca-painel { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; margin-top: 2px; background: var(--branco); border: 1px solid var(--azul-turquesa); border-radius: 6px; padding: 6px; }
+.lista-busca-painel input[type='search'] { width: 100%; box-sizing: border-box; font: inherit; font-weight: 400; padding: 6px 8px; border: 1px solid var(--borda); border-radius: 4px; }
+.lista-busca-painel ul { list-style: none; margin: 6px 0 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.lista-busca-painel li button { width: 100%; text-align: left; font: inherit; font-weight: 400; padding: 6px 8px; border: 0; background: transparent; color: inherit; cursor: pointer; border-radius: 4px; }
+.lista-busca-painel li button:hover, .lista-busca-painel li button.marcado { background: var(--azul-claro); }
+.lista-busca-painel .sem-resultado { padding: 6px 8px; color: #6b7780; }
