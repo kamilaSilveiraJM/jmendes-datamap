@@ -1,7 +1,7 @@
 import { type FormEvent, useCallback, useEffect, useState } from 'react';
 import { ErroApi, apiAutenticada } from './auth';
 import { Icone } from './Icone';
-import { type Area, type ItemLista, type Perfil, podeEscrever } from './Indicadores';
+import { type Area, type Perfil, podeEscrever } from './Indicadores';
 import { BlocoLista, Paginacao, usePaginacao } from './Lista';
 import { MENU, useParametroRota } from './navegacao';
 import { PAPEL } from './Responsaveis';
@@ -72,13 +72,12 @@ const FILTRO_VAZIO = { tipo: '', q: '', dado: '', informacao: '', area_id: '' };
 const LISTA_TIPO: Record<Tipo, { titulo: string; singular: string; plural: string; vazio: string; coluna: string | null }> = {
   SISTEMA: { titulo: 'Sistemas cadastrados', singular: 'sistema encontrado', plural: 'sistemas encontrados', vazio: 'Nenhum sistema encontrado.', coluna: 'Fabricante' },
   PLANILHA: { titulo: 'Planilhas cadastradas', singular: 'planilha encontrada', plural: 'planilhas encontradas', vazio: 'Nenhuma planilha encontrada.', coluna: null },
-  RELATORIO: { titulo: 'Dashboards cadastrados', singular: 'dashboard encontrado', plural: 'dashboards encontrados', vazio: 'Nenhum dashboard encontrado.', coluna: 'Plataforma' },
+  RELATORIO: { titulo: 'Dashboards cadastrados', singular: 'dashboard encontrado', plural: 'dashboards encontrados', vazio: 'Nenhum dashboard encontrado.', coluna: null },
 };
 
 export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo }) {
   const [lista, setLista] = useState<Fonte[]>([]);
   const [areas, setAreas] = useState<Area[]>([]);
-  const [itens, setItens] = useState<ItemLista[]>([]);
   const [filtro, setFiltro] = useState(FILTRO_VAZIO);
   const [aviso, setAviso] = useState<Aviso | null>(() => {
     // Mensagem deixada pelo formulário de cadastro/edição (Sistemas, Planilhas, Dashboards).
@@ -104,11 +103,8 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
   }, [filtro, tipoFixo]);
 
   useEffect(() => {
-    Promise.all([apiAutenticada<Area[]>('/api/v1/areas'), apiAutenticada<ItemLista[]>('/api/v1/listas')])
-      .then(([a, l]) => {
-        setAreas(a);
-        setItens(l);
-      })
+    apiAutenticada<Area[]>('/api/v1/areas')
+      .then(setAreas)
       .catch((e) => setAviso({ tipo: 'erro', texto: mensagem(e) }));
   }, []);
   useEffect(() => {
@@ -117,15 +113,13 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
     return () => clearTimeout(t);
   }, [carregar, detalheId]);
 
-  const rotulo = (l: string, codigo: unknown) =>
-    typeof codigo === 'string' && codigo ? (itens.find((i) => i.lista === l && i.codigo === codigo)?.rotulo ?? codigo) : '—';
   const podeCadastrar = areas.some((a) => podeEscrever(perfis, a.id));
   const texto = (k: 'q' | 'dado' | 'informacao') => ({
     value: filtro[k],
     onChange: (e: { target: { value: string } }) => setFiltro({ ...filtro, [k]: e.target.value }),
   });
 
-  if (detalheId && ehTipo(detalheTipo)) return <DetalheFonte tipo={detalheTipo} id={detalheId} perfis={perfis} rotulo={rotulo} />;
+  if (detalheId && ehTipo(detalheTipo)) return <DetalheFonte tipo={detalheTipo} id={detalheId} perfis={perfis} />;
 
   return (
     <>
@@ -223,7 +217,7 @@ export function Fontes({ perfis, tipoFixo }: { perfis: Perfil[]; tipoFixo?: Tipo
                     {!tipoFixo && (
                       <td>
                         {TIPOS[f.tipo].rotulo}
-                        {f.detalhe && <span className="subtitulo">{f.tipo === 'RELATORIO' ? `Plataforma: ${f.detalhe}` : f.detalhe}</span>}
+                        {f.detalhe && f.tipo !== 'RELATORIO' && <span className="subtitulo">{f.detalhe}</span>}
                       </td>
                     )}
                     {tipoFixo && LISTA_TIPO[tipoFixo].coluna && <td>{f.detalhe ?? '—'}</td>}
@@ -260,7 +254,7 @@ const SECOES: [string, string][] = [
 ];
 
 /** Detalhe da fonte. Aberto por #/fontes?tipo=…&id=…&secao=… */
-function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; perfis: Perfil[]; rotulo: (l: string, c: unknown) => string }) {
+function DetalheFonte({ tipo, id, perfis }: { tipo: Tipo; id: string; perfis: Perfil[] }) {
   const t = TIPOS[tipo];
   const [item, setItem] = useState<Item | null>(null);
   const [vinculos, setVinculos] = useState<Vinculos | null>(null);
@@ -305,9 +299,7 @@ function DetalheFonte({ tipo, id, perfis, rotulo }: { tipo: Tipo; id: string; pe
       ? [['Fabricante', txt('fabricante')]]
       : tipo === 'PLANILHA'
         ? [
-            ['Rótulo da planilha', txt('rotulo')],
             ['Caminho do arquivo', txt('localizacao')],
-            ['Frequência de atualização', rotulo('frequencia', item.frequencia)],
           ]
         : [
             ['Workspace', txt('workspace')],
